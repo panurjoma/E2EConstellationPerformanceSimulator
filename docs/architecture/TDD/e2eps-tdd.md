@@ -26,7 +26,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 |---|---|---|---|---|---|
 | 1 | Frontend | Platform | Scenario config, demand/traffic definition, failure injection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
 | 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
-| 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation, demand, placement, link types, faults, run parameters) | Scenario definitions | Versioned scenarios |
+| 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, faults, run parameters) | Scenario definitions | Versioned scenarios |
 | 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, own the clock, apply fault events; no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
 | 5 | Data & Results Store | Platform | Persist scenarios, ephemeris cache, intermediate state, KPI time series; serve queries and replays | Scenarios, ephemeris, KPIs | Query results |
 | 6 | Orbit & Constellation Model | Model (Space) | Orbit propagation, ephemeris, visibility and handover geometry | Constellation definition, time window | Ephemeris, visibility |
@@ -36,8 +36,8 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
 | 11 | Gateway/Network Emulator | Emulation | Real-protocol gateway/core emulation with latency/loss injection | Time-step state, faults | Measured behaviour |
 | 12 | Terminal Emulator | Emulation | Terminal and traffic generator for real or virtual UEs | Time-step state, faults | Measured behaviour |
-| 14 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
-| 13 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
+| 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
+| 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
 
