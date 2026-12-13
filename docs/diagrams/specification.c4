@@ -43,9 +43,19 @@ specification {
     tag SpaceSegment
     tag GroundSegment
     tag UserSegment
+    tag Platform
+    tag Model
+    tag Emulation
+    tag Library
 
     relationship rest { technology 'HTTP+JSON' }
     relationship https { technology 'HTTPS' }
     relationship file { technology 'File exchange' }
     relationship inProcess { technology 'In-process call' }
+    relationship grpc { technology 'gRPC' }
+    relationship websocket { technology 'WebSocket' }
+    relationship jobQueue { technology 'Async job queue' }
+    relationship stream { technology 'Redis Streams' }
+    relationship event { technology 'Event bus' }
+    relationship bulk { technology 'Parquet files' }
 }

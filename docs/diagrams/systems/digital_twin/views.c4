@@ -1,0 +1,63 @@
+views {
+    view e2eps_context of digital_twin {
+        title 'Digital Twin - System Context (L1)'
+        description 'The Digital Twin, its users, and the E2EPS it contains.'
+
+        include *
+
+        autoLayout TopBottom
+    }
+
+    view digital_twin_containers of digital_twin {
+        title 'Digital Twin - Containers (L2)'
+        description 'Platform, models, emulators and libraries of the Digital Twin.'
+
+        include *
+        include digital_twin.*
+
+        autoLayout LeftRight
+    }
+
+    view platform_flow of digital_twin {
+        title 'Digital Twin - Platform and Control (L2)'
+        description 'Frontend to API Gateway to platform services.'
+
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_manager, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
+
+        autoLayout LeftRight
+    }
+
+    view model_flow of digital_twin {
+        title 'Digital Twin - Models and Libraries (L2)'
+        description 'E2EPS composition: segment models, libraries and emulators.'
+
+        include digital_twin.e2eps, digital_twin.orbit_model, digital_twin.space_model, digital_twin.ground_model, digital_twin.user_model, digital_twin.link_library, digital_twin.path_library, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.data_store, digital_twin.event_bus
+
+        autoLayout LeftRight
+    }
+
+    dynamic view e2e_run_workflow {
+        title 'End-to-End Simulation Run (Dynamic)'
+        description 'From scenario definition to KPIs and observability, in simulation mode.'
+
+        systems_engineer -> digital_twin.frontend 'Defines scenario, demand and faults'
+        digital_twin.frontend -> digital_twin.api_gateway 'Submit scenario and start run'
+        digital_twin.api_gateway -> digital_twin.scenario_manager 'Create versioned scenario'
+        digital_twin.scenario_manager -> digital_twin.data_store 'Persist scenario'
+        digital_twin.api_gateway -> digital_twin.orchestrator 'Start run'
+        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load scenario'
+        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch run (job queue)'
+        digital_twin.e2eps -> digital_twin.orbit_model 'Get ephemeris and visibility'
+        digital_twin.e2eps -> digital_twin.path_library 'Select primary and alternative paths'
+        digital_twin.e2eps -> digital_twin.space_model 'Space links and capacity'
+        digital_twin.e2eps -> digital_twin.ground_model 'Ground links and core'
+        digital_twin.e2eps -> digital_twin.user_model 'Demand and user links'
+        digital_twin.e2eps -> digital_twin.event_bus 'Publish time-step state and KPIs'
+        digital_twin.event_bus -> digital_twin.api_gateway 'Live telemetry'
+        digital_twin.api_gateway -> digital_twin.frontend 'Observability dashboards'
+        digital_twin.e2eps -> digital_twin.data_store 'Write KPI results'
+        systems_engineer -> digital_twin.frontend 'Reviews capacity, throughput, latency, availability'
+
+        autoLayout LeftRight
+    }
+}

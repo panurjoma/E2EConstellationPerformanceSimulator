@@ -1,0 +1,119 @@
+// Digital Twin containers (L2). The E2EPS is one container of the Digital Twin.
+// Libraries are in-process dependencies, not runtime services.
+
+model {
+    digital_twin = system 'Digital Twin' 'End-to-end simulation and emulation of the Rivada 600 space, ground and user assets. Contains the E2EPS.' {
+        #Proposed
+
+        // Platform
+        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, failure injection, run control and observability dashboards.' {
+            #Platform
+            technology 'Web UI'
+        }
+        api_gateway = container 'API Gateway' 'Thin entry point for the frontend: one REST/WebSocket API, validation, translation to internal components, live telemetry streaming.' {
+            #Platform
+            technology 'FastAPI'
+        }
+        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation, demand, gateway and terminal placement, link types, faults and run parameters.' {
+            #Platform
+            technology 'Python service'
+        }
+        orchestrator = container 'Orchestrator' 'Accepts run requests, queues and schedules them, drives models in order, selects simulation or emulation mode, keeps the shared simulation clock and applies fault events. Holds no data.' {
+            #Platform
+            technology 'Python service'
+        }
+        data_store = container 'Data & Results Store' 'Stores scenarios, cached ephemeris, intermediate state and KPI time series. Serves queries and replays.' {
+            #Platform
+            technology 'DB + Parquet files'
+        }
+        event_bus = container 'Event Bus' 'Run lifecycle, fault and KPI-ready events, plus high-rate time-step state streams.' {
+            #Platform
+            technology 'Redis Streams'
+        }
+
+        // Models
+        orbit_model = container 'Orbit & Constellation Model' 'Orbit propagation, satellite ephemeris, visibility and handover geometry. Compute-heavy, vectorised and cached.' {
+            #Model
+            #SpaceSegment
+            technology 'Python (numpy)'
+        }
+        space_model = container 'Space Segment Model' 'Payload, antenna beams, inter-satellite links, onboard switching and capacity limits. Owns the space link adapter.' {
+            #Model
+            #SpaceSegment
+            technology 'Python'
+        }
+        ground_model = container 'Ground Segment Model' 'Gateways and ground stations, feeder links, cloud and core network. Owns the ground link adapter.' {
+            #Model
+            #GroundSegment
+            technology 'Python'
+        }
+        user_model = container 'User Segment & Traffic Model' 'Terminal types, geographic demand, traffic profiles and QoS classes. Owns the user link adapter.' {
+            #Model
+            #UserSegment
+            technology 'Python'
+        }
+        e2eps = container 'E2EPS' 'End-to-End Performance Simulator. Composes the segment models per time step using the libraries and produces capacity, throughput, latency and availability KPIs.' {
+            #Model
+            #Proposed
+            technology 'Python'
+        }
+
+        // Emulation
+        gateway_emulator = container 'Gateway/Network Emulator' 'Emulates gateway and core network with real protocols and latency/loss injection.' {
+            #Emulation
+            #GroundSegment
+            technology 'TBD'
+        }
+        terminal_emulator = container 'Terminal Emulator' 'Emulates a terminal and traffic generator so real or virtual user equipment can attach.' {
+            #Emulation
+            #UserSegment
+            technology 'TBD'
+        }
+
+        // Libraries
+        link_library = container 'RF/Link Library' 'Pure link-budget physics behind a link-type interface (RF, optical, laser). Used by the segment link adapters.' {
+            #Library
+            technology 'Python library'
+        }
+        path_library = container 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns primary and alternative paths. Used by E2EPS through a thin adapter.' {
+            #Library
+            technology 'Python library'
+        }
+    }
+
+    // Users
+    systems_engineer -[rest]-> digital_twin.frontend 'Defines scenarios, demand, faults; reviews capacity and availability'
+    rf_engineer -[rest]-> digital_twin.frontend 'Supplies link budget inputs, reviews link performance'
+    network_engineer -[rest]-> digital_twin.frontend 'Supplies network configuration, reviews throughput and latency'
+
+    // Platform
+    digital_twin.frontend -[rest]-> digital_twin.api_gateway 'Scenario, run and KPI requests'
+    digital_twin.api_gateway -[websocket]-> digital_twin.frontend 'Live observability telemetry'
+    digital_twin.api_gateway -[rest]-> digital_twin.scenario_manager 'Create and read scenarios'
+    digital_twin.api_gateway -[rest]-> digital_twin.orchestrator 'Start, stop and query runs'
+    digital_twin.api_gateway -[rest]-> digital_twin.data_store 'Query KPIs and results'
+    digital_twin.scenario_manager -[rest]-> digital_twin.data_store 'Persist versioned scenarios'
+    digital_twin.orchestrator -[rest]-> digital_twin.scenario_manager 'Load scenario for a run'
+    digital_twin.orchestrator -[jobQueue]-> digital_twin.e2eps 'Dispatch long simulation runs'
+    digital_twin.orchestrator -[event]-> digital_twin.event_bus 'Publish run lifecycle and fault events'
+    digital_twin.api_gateway -[stream]-> digital_twin.event_bus 'Subscribe to live telemetry'
+
+    // Models
+    digital_twin.orbit_model -[bulk]-> digital_twin.data_store 'Cache ephemeris'
+    digital_twin.e2eps -[bulk]-> digital_twin.data_store 'Write KPI results'
+    digital_twin.e2eps -[stream]-> digital_twin.event_bus 'Publish time-step state and KPIs'
+    digital_twin.e2eps -[grpc]-> digital_twin.orbit_model 'Get ephemeris and visibility'
+    digital_twin.e2eps -[inProcess]-> digital_twin.space_model 'Evaluate space segment'
+    digital_twin.e2eps -[inProcess]-> digital_twin.ground_model 'Evaluate ground segment'
+    digital_twin.e2eps -[inProcess]-> digital_twin.user_model 'Evaluate demand and traffic'
+    digital_twin.e2eps -[inProcess]-> digital_twin.path_library 'Select primary and alternative paths'
+    digital_twin.space_model -[inProcess]-> digital_twin.link_library 'Link budget (ISL, access beams)'
+    digital_twin.ground_model -[inProcess]-> digital_twin.link_library 'Link budget (feeder links)'
+    digital_twin.user_model -[inProcess]-> digital_twin.link_library 'Link budget (user links)'
+
+    // Emulation
+    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Time-step state, fault events'
+    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Time-step state, fault events'
+    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Measured gateway behaviour'
+    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Measured terminal behaviour'
+}
