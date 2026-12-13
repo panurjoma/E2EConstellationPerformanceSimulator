@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 015 |
+| Related ADRs | ADR-E2EPS-001 to 016 |
 
 ## 2. Scope and Overview
 
@@ -147,6 +147,8 @@ Assumptions (to validate):
 - A5. The constellation is stateless between steps; power delivery, thermal and other onboard-state degradation is not modelled and may be added as configuration (ADR-E2EPS-012).
 - A6. Carriers and terminals may share a beam and channel through contention; the shared-channel model decides which signals a terminal demodulates (detail TBD, ADR-E2EPS-015).
 - A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
+- A9. The only coupling between signals in an asset is the asset's power shared among the signals passing through it. Interference from other carriers is a C/I input per link, not computed from the other signals (ADR-E2EPS-016).
+- A10. Doppler, antenna patterns, a MODCOD table and demand per carrier are required scenario inputs provided by Engineering (ADR-E2EPS-016).
 - A8. The constraint catalogue (spectrum allocations, payload and terminal limits, regulatory limits) is a scenario input provided by Engineering (ADR-E2EPS-014).
 
 Answered:

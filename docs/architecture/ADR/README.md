@@ -14,6 +14,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-008](ADR-E2EPS-008-study-modes-and-mission-planner.md) | Accepted | Study modes and Mission Planner |
 | [ADR-E2EPS-009](ADR-E2EPS-009-emulators-as-per-link-feeds.md) | Accepted | Emulators as per-link impairment and demand feeds |
 | [ADR-E2EPS-010](ADR-E2EPS-010-emulator-configuration-and-calibration.md) | Accepted | Emulator configuration and calibration |
+| [ADR-E2EPS-016](ADR-E2EPS-016-computation-pipeline-and-coupling-assumption.md) | Accepted | E2EPS computation pipeline, computation catalogue and coupling assumption |
 | [ADR-E2EPS-015](ADR-E2EPS-015-plan-model-carrier-beam-assignment.md) | Accepted | Plan model, shared channels and seamless reconfiguration |
 | [ADR-E2EPS-014](ADR-E2EPS-014-hard-constraints-and-plan-validation.md) | Accepted | Hard constraints, plan validation tiers and violation observability |
 | [ADR-E2EPS-013](ADR-E2EPS-013-compute-and-caching-strategy.md) | Accepted | E2EPS compute and caching strategy |

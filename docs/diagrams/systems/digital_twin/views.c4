@@ -61,12 +61,12 @@ views {
         description 'One run: static configuration in, independent time steps through the pipeline, reduced KPIs and metrics out.'
 
         digital_twin.orchestrator -> digital_twin.e2eps.run_manager 'Run job: scenario snapshot, plan, impairment profiles, window and step'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.constraint_validator 'Tier 0: static plan validation (reject before compute)'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.constraint_validator 'Pre-run: static and geometry validation (reject with reasons)'
         digital_twin.e2eps.run_manager -> digital_twin.e2eps.conditions_injector 'Step task (one per time step, parallel)'
         digital_twin.e2eps.conditions_injector -> digital_twin.e2eps.network_state_builder 'Active faults, sampled delay, loss, jitter, attenuation per link'
         digital_twin.e2eps.network_state_builder -> digital_twin.orbit_model 'Positions and visibility at step'
         digital_twin.e2eps.network_state_builder -> digital_twin.link_library 'Link budget per link'
-        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.constraint_validator 'Tier 1 and 2: geometry, EIRP and PFD checks'
+        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.constraint_validator 'Per step: shared power, EIRP and PFD checks'
         digital_twin.e2eps.constraint_validator -> digital_twin.constraint_library 'Evaluate hard-constraint rules'
         digital_twin.e2eps.constraint_validator -> digital_twin.e2eps.results_publisher 'Violations per step'
         digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.path_resolver 'Graph and link state'
@@ -75,6 +75,7 @@ views {
         digital_twin.e2eps.performance_sla_evaluator -> digital_twin.e2eps.results_publisher 'Step result and SLA verdict'
         digital_twin.e2eps.results_publisher -> digital_twin.data_store 'KPIs, per-link and per-area metrics, provenance'
         digital_twin.e2eps.results_publisher -> digital_twin.event_bus 'Time-step state'
+        digital_twin.e2eps.run_manager -> digital_twin.orchestrator 'Run status, validation report or KPIs ready'
 
         autoLayout LeftRight
     }

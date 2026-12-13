@@ -21,12 +21,12 @@ A plan must be checked against constraints before and during evaluation. Some co
 | Tier | When | Needs | Examples |
 |---|---|---|---|
 | 0 | Before the run | Plan and constraint catalogue only | Frequency, bandwidth, polarisation and optical wavelength within the allocation for the link type, direction and segment (SC, GW, terminal); co-frequency reuse between beams (carriers sharing one beam and channel are allowed, ADR-E2EPS-015); terminal, gateway and payload capability for band, polarisation, link type and modulation; beams per satellite, carriers per beam, bandwidth, ISL terminals and simultaneous links; planned power per beam, carrier and terminal, and satellite total power; every assignment references an existing element; each carrier path is continuous over existing links and nodes, with a valid direction, and every node on it supports the carrier; each carrier's terminal set is allowed on the beam; time tags ordered and inside the window, no double-assigned beam |
-| 1 | Per step | Geometry (no link budget) | Minimum elevation, visibility of every hop of the carrier path (slew and dwell checks are out of scope: reconfiguration is seamless, ADR-E2EPS-015) |
-| 2 | Per step | Geometry and transmit power | EIRP and EIRP density, power flux density at the ground, out-of-band emission limits, instantaneous payload power and thermal draw (only if modelled) |
+| 1 | Before the run, over the whole plan window (reject) | Geometry from the position provider (no link budget) | Line of sight, minimum elevation, visibility of every hop of the carrier path (slew and dwell checks are out of scope: reconfiguration is seamless, ADR-E2EPS-015) |
+| 2 | Per step (flag) | Geometry and transmit power | Shared power budget per asset, EIRP and EIRP density, power flux density at the ground, out-of-band emission limits, instantaneous payload power and thermal draw (only if modelled) |
 
 **Behaviour**
-- Tier 0 failure: the plan is rejected before any compute, with a violation report. In Mode B the candidate is marked invalid and skipped. A validate-only run is possible.
-- Tier 1 and 2 violations do not abort the run. Each violation is recorded per step with element, constraint id, measured value, limit and severity. KPIs are still computed for the step and flagged.
+- Tier 0 and tier 1 failure: the plan is rejected before the step simulation, with a violation report returned to the Frontend with the reasons (ADR-E2EPS-016). In Mode B the candidate is marked invalid and skipped. A validate-only run is possible.
+- Tier 2 violations do not abort the run. Each violation is recorded per step with element, constraint id, measured value, limit and severity. KPIs are still computed for the step and flagged.
 - Each plan gets a compliance summary (violations per constraint, per link, per area, per step). Mode B ranking excludes non-compliant plans by default, configurable.
 - Violations are observable: the Results & Metrics Publisher emits them as per-step, per-link and per-area metrics for the dashboards.
 
@@ -49,4 +49,4 @@ A plan must be checked against constraints before and during evaluation. Some co
 
 ## Traceability
 
-ADR-E2EPS-008, 012, 013, 015; C4 `e2eps_components`, `e2eps_run_workflow`, `model_flow`; issue #5.
+ADR-E2EPS-008, 012, 013, 015, 016; C4 `e2eps_components`, `e2eps_run_workflow`, `model_flow`; issue #5.

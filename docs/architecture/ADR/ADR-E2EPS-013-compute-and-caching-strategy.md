@@ -21,6 +21,7 @@ A study evaluates many independent time steps, and mode B repeats that for N can
   - Plan-dependent stages (path resolution, performance, SLA) always recompute.
   - Stochastic impairments are keyed by seed and step index.
   - Cache keys include model and library versions, and emulator profile versions.
+- **Granularity.** The cache key is per carrier hop (carrier, asset, step inputs, power allocated at the asset), so a result already computed for that carrier and asset is never recomputed (ADR-E2EPS-016).
 - **Storage tiers.** Hot: in-process memory and Redis. Warm: chunked columnar files (Parquet or Zarr) in the Data Store. Cached stage outputs are never the source of truth; results and provenance are.
 - **Multi-fidelity pruning for mode B (design-only).** A cheap, coarse evaluation (coarser time step, simplified link model) prunes weak candidate plans, and the exact E2EPS runs on the top K. Pruning results are labelled as approximate.
 - **Adaptive time stepping (design-only).** Fine steps around handovers and events, coarse otherwise.

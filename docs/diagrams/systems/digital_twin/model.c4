@@ -69,8 +69,8 @@ model {
 
             run_manager = component 'Run Manager' 'Accepts the job, loads and validates the static study configuration (frequencies, polarisations, link config, SLAs, plan), owns run lifecycle and fans the window out into independent time-step tasks.'
             conditions_injector = component 'Step Conditions Injector' 'Per step: active faults plus sampled delay, loss, jitter and attenuation per link, seeded per step for reproducibility.'
-            constraint_validator = component 'Constraint Validator' 'Hard constraints. Tier 0: static plan validation before the run (no geometry or link budget). Tiers 1 and 2: per-step geometry and power/PFD checks. Records violations per step; soft metrics are never constraints.'
-            network_state_builder = component 'Network State Builder' 'Per step: network graph from positions (Orbit Model) and the plan, then link budgets through the segment link adapters. Memoises reusable stage outputs by input hash.'
+            constraint_validator = component 'Constraint Validator' 'Hard constraints. Pre-run (reject early with reasons): static plan checks plus line of sight, elevation and hop visibility over the plan window. Per step (flag, not abort): shared power budget, EIRP, PFD, out-of-band and payload limits.'
+            network_state_builder = component 'Network State Builder' 'Per step and carrier hop: positions and geometry (Orbit Model), antenna gain, Doppler, link budget (RF/Link Library), MODCOD selection, shared power per asset. Reuses a hop result already computed for the same inputs (memoised by input hash).'
             path_resolver = component 'Path Binder' 'Binds each carrier planned path (ordered ground and space nodes, shared by its terminals) onto the network graph, checks continuity and node and link availability, and passes the exact configuration on. Uses a backup path only if the plan lists one. Does not choose paths.'
             performance_sla_evaluator = component 'Performance & SLA Evaluator' 'Capacity, throughput, latency and availability per path, link, terminal class and region, with the SLA verdict against the scenario targets.'
             results_publisher = component 'Results & Metrics Publisher' 'Reduces independent step results into KPIs, emits per-link and per-geographic-cell metrics for heatmaps and dashboards, writes provenance and publishes step state.'
@@ -175,12 +175,13 @@ model {
 
     // E2EPS internals (C3)
     digital_twin.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job'
-    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Tier 0: validate plan before run'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Pre-run: validate plan and geometry over the window'
+    digital_twin.e2eps.run_manager -[event]-> digital_twin.orchestrator 'Run status and validation report (rejection reasons)'
     digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.conditions_injector 'Step task'
     digital_twin.e2eps.conditions_injector -[inProcess]-> digital_twin.e2eps.network_state_builder 'Faults and impairments at step'
     digital_twin.e2eps.network_state_builder -[grpc]-> digital_twin.orbit_model 'Positions at step'
     digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.link_library 'Link budget'
-    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.constraint_validator 'Tier 1 and 2: per-step geometry, EIRP and PFD checks'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.constraint_validator 'Per step: shared power, EIRP and PFD checks'
     digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.constraint_library 'Evaluate rules'
     digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.results_publisher 'Violations per step'
     digital_twin.mission_planner -[inProcess]-> digital_twin.constraint_library 'Generate only valid plans'
