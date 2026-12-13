@@ -1,0 +1,122 @@
+views {
+    view e2eps_context of digital_twin {
+        title 'Digital Twin - System Context (L1)'
+        description 'The Digital Twin, its users, and the E2EPS it contains.'
+
+        include *
+
+        autoLayout TopBottom
+    }
+
+    view digital_twin_containers of digital_twin {
+        title 'Digital Twin - Containers (L2)'
+        description 'Platform, models, emulators and libraries of the Digital Twin.'
+
+        include *
+        include digital_twin.*
+
+        autoLayout LeftRight
+    }
+
+    view platform_flow of digital_twin {
+        title 'Digital Twin - Platform and Control (L2)'
+        description 'Frontend to API Gateway to platform services.'
+
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
+
+        autoLayout LeftRight
+    }
+
+    view model_flow of digital_twin {
+        title 'Digital Twin - Models and Libraries (L2)'
+        description 'E2EPS composition: segment models, libraries and emulators.'
+
+        include digital_twin.e2eps, digital_twin.orbit_model, digital_twin.space_model, digital_twin.ground_model, digital_twin.user_model, digital_twin.link_library, digital_twin.path_library, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator, digital_twin.data_store, digital_twin.event_bus
+
+        autoLayout LeftRight
+    }
+
+    view solution_architecture of digital_twin {
+        title 'Digital Twin - Solution Architecture'
+        description 'Simplest end-to-end picture: users, control, evaluation (E2EPS), data and design-only emulation.'
+
+        include systems_engineer, rf_engineer, network_engineer
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.emulator_calibrator, production_tm, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator
+
+        autoLayout LeftRight
+    }
+
+    dynamic view mode_a_design_validation {
+        title 'Mode A - Design Validation (Dynamic)'
+        description 'Does the design (constellation, link types, terminals, gateways) meet the SLAs for the demand, with a fixed or hand-authored plan?'
+
+        systems_engineer -> digital_twin.frontend 'Defines design, demand and SLAs'
+        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
+        digital_twin.api_gateway -> digital_twin.scenario_manager 'Create versioned scenario'
+        digital_twin.scenario_manager -> digital_twin.data_store 'Persist scenario'
+        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode A)'
+        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load scenario and static plan'
+        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch run (job queue)'
+        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs'
+        digital_twin.api_gateway -> digital_twin.data_store 'Query KPIs vs SLAs'
+        digital_twin.api_gateway -> digital_twin.frontend 'Pass/fail, margins, where and when it breaks'
+
+        autoLayout LeftRight
+    }
+
+    dynamic view mode_b_plan_sweep {
+        title 'Mode B - Plan Sweep (Dynamic)'
+        description 'Best achievable performance for a design: generate candidate plans, evaluate each in E2EPS, rank.'
+
+        systems_engineer -> digital_twin.frontend 'Defines design, demand, SLAs; selects plan sweep'
+        network_engineer -> digital_twin.frontend 'Configures emulator profiles (optional, config tab)'
+        digital_twin.frontend -> digital_twin.api_gateway 'Save emulator profiles'
+        digital_twin.api_gateway -> digital_twin.scenario_manager 'Store emulator profiles with the scenario'
+        digital_twin.demand_emulator -> digital_twin.scenario_manager 'Provide demand and traffic profiles'
+        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
+        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode B)'
+        digital_twin.orchestrator -> digital_twin.mission_planner 'Request candidate plans'
+        digital_twin.mission_planner -> digital_twin.scenario_manager 'Read design, demand and SLAs'
+        digital_twin.mission_planner -> digital_twin.data_store 'Store candidate plans'
+        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch one run per plan (job queue)'
+        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs per plan'
+        digital_twin.mission_planner -> digital_twin.data_store 'Read KPIs, rank plans against SLAs'
+        digital_twin.orchestrator -> digital_twin.spacecraft_emulator 'Start per-link emulation (link type from scenario)'
+        digital_twin.spacecraft_emulator -> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
+        digital_twin.gateway_emulator -> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
+        digital_twin.terminal_emulator -> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
+        digital_twin.api_gateway -> digital_twin.frontend 'Plan ranking and design comparison'
+
+        autoLayout LeftRight
+    }
+
+    dynamic view emulator_calibration {
+        title 'Emulator Calibration from Production Telemetry (Dynamic, future)'
+        description 'Closed loop: production telemetry history automatically adjusts the emulator profiles, weighting recent data more. In the Digital Twin today the profiles are set manually in the frontend.'
+
+        production_tm -> digital_twin.emulator_calibrator 'Historical telemetry'
+        digital_twin.emulator_calibrator -> digital_twin.scenario_manager 'Propose recency-weighted emulator profiles'
+        digital_twin.scenario_manager -> digital_twin.data_store 'Persist new profile version'
+        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load profiles for the next study'
+        digital_twin.orchestrator -> digital_twin.gateway_emulator 'Start with calibrated profile'
+
+        autoLayout LeftRight
+    }
+}
+
+views {
+    deployment view deployment_local {
+        title 'Deployment - Local (implemented)'
+        include local.**
+    }
+
+    deployment view deployment_cloud_target {
+        title 'Deployment - Cloud target (vendor-neutral, not implemented)'
+        include cloud.**
+    }
+
+    deployment view deployment_azure_example {
+        title 'Deployment - Microsoft Azure (example mapping, not implemented)'
+        include azure.**
+    }
+}

@@ -33,7 +33,7 @@ make e2eps-build && make e2eps-run   # production image
 ## Documentation and design workflow
 Standards follow the SCoE SOPs (`architecture-main`) and `arc-architecture`; the rules are in `docs/architecture/README.md`.
 - C4 diagrams are LikeC4 sources in `docs/diagrams/` (`specification.c4`, `workspace.c4`, `views.c4`, `systems/<system>/{model,views}.c4`); authoring rules in `docs/diagrams/README.md` (declare tags in the spec, snake_case identifiers, 4-space indent). Use-case behaviour is shown with C4 dynamic views and sequence diagrams.
-- Serve with `make c4-start` (http://localhost:5173), `make c4-preview`; check with `make c4-validate` and `make c4-build`. Image is pinned to `likec4/likec4:1.59.4`.
+- Serve with `make c4-start` (http://localhost:5173), `make c4-preview`; check with `make c4-validate` and `make c4-build`. Image is pinned to `likec4/likec4:1.61.1`.
 - Every decision is an ADR in `docs/architecture/ADR/` named `ADR-E2EPS-NNN-slug.md` (template `ADR-TEMPLATE.md`, listed in the ADR `README.md`; never delete, supersede).
 - The TDD `docs/architecture/TDD/e2eps-tdd.md` is updated in the same change as each ADR. arc42 lives in `Arc42/`; cross-system interfaces are defined only in `ICD/`.
 

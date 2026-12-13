@@ -21,6 +21,65 @@ flowchart LR
     C --> D[Performance KPIs<br/>capacity, throughput,<br/>availability, latency]
 ```
 
+## Solution architecture
+
+The E2EPS evaluates a constellation design, link types, terminals and gateways against the expected demand and SLAs. The wider Digital Twin generates the scenarios and plans it evaluates. The frontend always goes through the API Gateway and the Orchestrator, which runs a *Study* in one of two modes:
+
+- **Mode A, design validation:** does the design meet the SLAs for the demand?
+- **Mode B, plan sweep:** generate candidate mission plans, evaluate each, rank them.
+
+```mermaid
+flowchart LR
+    users["Systems / RF / Network<br/>Engineers"]
+    ptm["Production Telemetry<br/>(external, historical TM)"]
+
+    subgraph platform["Digital Twin: platform"]
+        FE["Frontend<br/>scenario, demand, SLAs, faults,<br/>emulator config tab,<br/>study mode, observability"]
+        GW["API Gateway"]
+        ORC["Orchestrator<br/>runs Studies, owns the clock"]
+        SCN["Scenario & Config Manager<br/>design, demand, SLAs, plans"]
+        MP["Mission Planner & Allocation<br/>(design-only)"]
+        CAL["Emulator Calibration<br/>(design-only, future)"]
+        DS[("Data & Results Store")]
+    end
+
+    subgraph eval["Evaluation"]
+        E2["E2EPS<br/>capacity, throughput,<br/>latency, availability"]
+    end
+
+    subgraph emu["Emulation (design-only, per link, link type from scenario)"]
+        DE["Demand & Traffic<br/>Emulator"]
+        GE["Gateway / Network<br/>Emulator"]
+        TE["Terminal Emulator"]
+        SE["Spacecraft Segment<br/>Emulator (mode B)"]
+    end
+
+    users --> FE
+    FE -->|REST| GW
+    GW -.->|WebSocket telemetry| FE
+    GW -->|REST| SCN
+    GW -->|REST| ORC
+    GW -->|query KPIs| DS
+    SCN --> DS
+    ORC -->|load scenario| SCN
+    ORC -->|"mode B: request plans"| MP
+    MP -->|read design, demand, SLAs| SCN
+    MP -->|store plans, rank KPIs| DS
+    ORC -->|"job queue: one run per plan"| E2
+    E2 -->|KPIs, Parquet| DS
+    ptm -.->|historical TM, future| CAL
+    CAL -.->|recency-weighted emulator profiles| SCN
+    DE -->|demand profiles| SCN
+    ORC -->|"Redis Streams: start per link + profile"| GE
+    ORC -->|"Redis Streams: start per link + profile"| TE
+    ORC -->|"Redis Streams: start per link + profile"| SE
+    GE -->|impairment profile per link| E2
+    TE -->|impairment profile per link| E2
+    SE -->|impairment profile per link| E2
+```
+
+The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Deployment views (local and cloud target) are in the same C4 model. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
+
 ## Scope: three segments
 
 ```mermaid

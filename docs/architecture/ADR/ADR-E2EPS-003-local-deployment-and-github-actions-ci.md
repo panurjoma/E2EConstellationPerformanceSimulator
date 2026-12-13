@@ -23,6 +23,10 @@ ARC deploys services to Kubernetes with Helm through Azure DevOps pipelines. The
 | Simple, reproducible local execution | No cluster deployment path; a future one needs a new ADR |
 | CI mirrors the local make targets | Sonar quality gate not available |
 
+## Update
+
+ADR-E2EPS-011 adds a vendor-neutral cloud target view. This ADR still governs what is implemented.
+
 ## Traceability
 
 `.github/workflows/`, `docker/`, `.github/pull_request_template.md`. TDD section 9.

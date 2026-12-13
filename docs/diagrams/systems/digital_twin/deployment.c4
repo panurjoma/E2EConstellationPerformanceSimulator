@@ -1,0 +1,73 @@
+// Deployment views: local (implemented) and vendor-neutral cloud (target, not implemented).
+
+deployment {
+    environment local 'Local (implemented)' 'Single host running Docker Compose (ADR-E2EPS-003).' {
+        node compose 'Docker Compose' 'Project e2eps.' {
+            instanceOf digital_twin.e2eps
+            instanceOf digital_twin.data_store
+            instanceOf digital_twin.event_bus
+            instanceOf digital_twin.scenario_manager
+            instanceOf digital_twin.orchestrator
+            instanceOf digital_twin.api_gateway
+            instanceOf digital_twin.frontend
+        }
+    }
+
+    environment cloud 'Cloud (target, not implemented)' 'Vendor-neutral target. Scales E2EPS runs horizontally.' {
+        node edge 'Managed web hosting' {
+            instanceOf digital_twin.frontend
+            instanceOf digital_twin.api_gateway
+        }
+        node control 'Container platform: control plane' 'Always-on services.' {
+            instanceOf digital_twin.scenario_manager
+            instanceOf digital_twin.orchestrator
+            instanceOf digital_twin.mission_planner
+            instanceOf digital_twin.emulator_calibrator
+        }
+        node compute 'Container platform: batch workers' 'Autoscaled. One worker per run or per plan in mode B.' {
+            instanceOf digital_twin.e2eps
+            instanceOf digital_twin.orbit_model
+        }
+        node emulation 'Container platform: emulation' 'Optional. One emulator instance per link.' {
+            instanceOf digital_twin.gateway_emulator
+            instanceOf digital_twin.terminal_emulator
+            instanceOf digital_twin.spacecraft_emulator
+            instanceOf digital_twin.demand_emulator
+        }
+        node messaging 'Managed Redis' {
+            instanceOf digital_twin.event_bus
+        }
+        node storage 'Managed database and object storage' {
+            instanceOf digital_twin.data_store
+        }
+    }
+
+    environment azure 'Microsoft Azure (example mapping, not implemented)' 'Illustrative Azure services equivalent to the vendor-neutral target. Not a provider decision.' {
+        node az_edge 'Azure Static Web Apps + API Management' {
+            instanceOf digital_twin.frontend
+            instanceOf digital_twin.api_gateway
+        }
+        node az_control 'Azure Container Apps: control plane' 'Always-on services.' {
+            instanceOf digital_twin.scenario_manager
+            instanceOf digital_twin.orchestrator
+            instanceOf digital_twin.mission_planner
+            instanceOf digital_twin.emulator_calibrator
+        }
+        node az_compute 'Azure Batch / Container Apps jobs (CPU, optional GPU pool)' 'Autoscaled. One task per run or per plan in mode B.' {
+            instanceOf digital_twin.e2eps
+            instanceOf digital_twin.orbit_model
+        }
+        node az_emulation 'Azure Container Apps: emulation' 'Optional. One emulator instance per link.' {
+            instanceOf digital_twin.gateway_emulator
+            instanceOf digital_twin.terminal_emulator
+            instanceOf digital_twin.spacecraft_emulator
+            instanceOf digital_twin.demand_emulator
+        }
+        node az_messaging 'Azure Managed Redis' {
+            instanceOf digital_twin.event_bus
+        }
+        node az_storage 'Azure Database for PostgreSQL + Blob Storage' {
+            instanceOf digital_twin.data_store
+        }
+    }
+}
