@@ -35,18 +35,26 @@ flowchart LR
 | Path | Content |
 |---|---|
 | `docs/challenge/` | Original technical challenge (requirements) |
-| `docs/diagrams/` | C4, sequence and dynamic-flow diagrams |
-| `docs/` (ADR section) | Architecture Decision Records |
-| `docs/` (TDD) | Technical Design Document, updated with every decision |
-| `.github/agents/` | Copilot agents and their [workflow](.github/agents/WORKFLOW.md) |
+| `docs/diagrams/` | C4 (LikeC4), sequence and dynamic-flow diagrams |
+| `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs |
+| `src/e2eps/`, `tests/` | Python package and tests |
+| `docker/`, `Makefile` | Local Docker Compose build, test and diagram targets |
+| `.github/` | Copilot instructions, [agents](.github/agents/WORKFLOW.md), GitHub Actions CI |
 
 ## Status
 
-Early design phase. No code yet.
+Early design phase. Only the project skeleton exists.
 
-## Visualize the diagrams
+## Getting started
 
-Requires Docker. Run `make c4-serve` and open http://localhost:5173 (sources in `docs/diagrams/*.c4`).
+Requires Docker. Run `make help` to list all targets.
+
+```bash
+make e2eps-check     # ruff, mypy, unit tests with coverage (same as CI)
+make e2eps-run       # run the production image
+make c4-start        # serve the C4 diagrams at http://localhost:5173
+make c4-validate     # validate the C4 model
+```
 
 ## License
 

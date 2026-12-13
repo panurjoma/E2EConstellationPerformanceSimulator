@@ -7,7 +7,7 @@ You review each self-contained change before it is committed. Report only meanin
 
 ## Checklist
 - Physics: units, reference frames, formulas and assumptions are correct and stated.
-- Tests exist for new behaviour, including `_`-prefixed private functions; tests pass.
+- Tests exist for new behaviour, including `_`-prefixed private functions; `make e2eps-check` passes (ruff, mypy, tests, 80% coverage). If `docs/diagrams` changed, `make c4-validate` passes.
 - Code follows `.github/copilot-instructions.md` conventions.
 - If a decision was made, its ADR and the TDD were updated and diagrams are consistent.
 
