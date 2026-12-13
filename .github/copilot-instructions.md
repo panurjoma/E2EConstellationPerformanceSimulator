@@ -13,7 +13,7 @@ E2EConstellationPerformanceSimulator (E2EPS) assesses satellite constellation ca
 - Test private (`_`-prefixed) functions too.
 
 ## Documentation and design workflow
-- Challenge diagrams are authored as C4 models. Use-case behaviour is shown with sequence diagrams and C4 dynamic flows. Render and visualize them with the repo's C4 `make` command (to be defined; document the exact target here once it exists).
+- Challenge diagrams are authored as C4 models. Use-case behaviour is shown with sequence diagrams and C4 dynamic flows. Render and visualize them with `make c4-serve` (LikeC4 public Docker image `likec4/likec4`, serves `docs/diagrams/` at http://localhost:5173 with live reload). Other targets: `make c4-validate`, `make c4-build`.
 - Diagram sources live in `docs/diagrams/`.
 - Every decision is recorded as an ADR in the ADR section under `docs/`.
 - A Technical Design Document (TDD) is kept in `docs/` and must be updated every time a decision is made (alongside its ADR).

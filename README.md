@@ -44,6 +44,10 @@ flowchart LR
 
 Early design phase. No code yet.
 
+## Visualize the diagrams
+
+Requires Docker. Run `make c4-serve` and open http://localhost:5173 (sources in `docs/diagrams/*.c4`).
+
 ## License
 
 See [LICENSE](LICENSE).
