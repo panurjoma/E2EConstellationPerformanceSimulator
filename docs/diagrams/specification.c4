@@ -37,6 +37,10 @@ specification {
         }
     }
 
+    deploymentNode environment
+    deploymentNode node
+    deploymentNode service
+
     tag External
     tag Proposed
     tag Accepted

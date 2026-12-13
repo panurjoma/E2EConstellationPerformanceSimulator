@@ -78,7 +78,7 @@ flowchart LR
     SE -->|impairment profile per link| E2
 ```
 
-The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
+The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Deployment views (local and cloud target) are in the same C4 model. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
 
 ## Scope: three segments
 

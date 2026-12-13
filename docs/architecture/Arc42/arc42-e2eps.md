@@ -10,7 +10,7 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | 4 | Solution Strategy | Split by segment; shared pure libraries (RF/Link, Path); hybrid integration; simulation first (ADR-E2EPS-005..008) |
 | 5 | Building Block View | C4 L2 views `digital_twin_containers`, `platform_flow`, `model_flow`; component table in TDD 2.1 |
 | 6 | Runtime View | C4 dynamic view `mode_a_design_validation`, `mode_b_plan_sweep` |
-| 7 | Deployment View | Local Docker Compose (ADR-E2EPS-003) |
+| 7 | Deployment View | Local Docker Compose (ADR-E2EPS-003); cloud target view `deployment_cloud_target` (ADR-E2EPS-011) |
 | 8 | Crosscutting Concepts | TBD |
 | 9 | Architecture Decisions | [ADR index](../ADR/README.md) |
 | 10 | Quality Requirements | TBD |

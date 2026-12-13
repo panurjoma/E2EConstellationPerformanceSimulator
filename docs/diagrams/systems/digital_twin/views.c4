@@ -103,3 +103,15 @@ views {
         autoLayout LeftRight
     }
 }
+
+views {
+    deployment view deployment_local {
+        title 'Deployment - Local (implemented)'
+        include local.**
+    }
+
+    deployment view deployment_cloud_target {
+        title 'Deployment - Cloud target (vendor-neutral, not implemented)'
+        include cloud.**
+    }
+}
