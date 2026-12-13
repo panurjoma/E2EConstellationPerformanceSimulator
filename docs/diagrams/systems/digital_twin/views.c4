@@ -82,9 +82,9 @@ views {
         digital_twin.e2eps -> digital_twin.data_store 'Write KPIs per plan'
         digital_twin.mission_planner -> digital_twin.data_store 'Read KPIs, rank plans against SLAs'
         digital_twin.orchestrator -> digital_twin.spacecraft_emulator 'Start per-link emulation (link type from scenario)'
-        digital_twin.spacecraft_emulator -> digital_twin.e2eps 'Spacecraft delay, loss, jitter per link'
-        digital_twin.gateway_emulator -> digital_twin.e2eps 'Gateway/core delay, loss, jitter per link'
-        digital_twin.terminal_emulator -> digital_twin.e2eps 'Terminal delay, loss, jitter per link'
+        digital_twin.spacecraft_emulator -> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
+        digital_twin.gateway_emulator -> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
+        digital_twin.terminal_emulator -> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
         digital_twin.api_gateway -> digital_twin.frontend 'Plan ranking and design comparison'
 
         autoLayout LeftRight

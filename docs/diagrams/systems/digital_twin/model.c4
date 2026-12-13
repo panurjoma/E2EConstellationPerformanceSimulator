@@ -146,7 +146,7 @@ model {
     digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Start per link with profile and link type from scenario'
     digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Start per link with profile and link type from scenario'
     digital_twin.orchestrator -[stream]-> digital_twin.spacecraft_emulator 'Start per link with profile and link type from scenario (mode B)'
-    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core delay, loss, jitter per link'
-    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal delay, loss, jitter per link'
-    digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft delay, loss, jitter per link'
+    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
+    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
+    digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
 }

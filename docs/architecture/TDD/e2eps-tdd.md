@@ -34,11 +34,11 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 8 | Ground Segment Model | Model (Ground) | Gateways, feeder links, cloud/core network; ground link adapter | Gateway config, paths | Ground link states, core capacity |
 | 9 | User Segment & Traffic Model | Model (User) | Terminals, geographic demand, traffic profiles, QoS; user link adapter | Demand definition | Per-terminal demand, user link states |
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
-| 11 | Gateway/Network Emulator | Emulation | Design-only. Gateway-side and core delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
-| 12 | Terminal Emulator | Emulation | Design-only. Terminal-side delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
+| 11 | Gateway/Network Emulator | Emulation | Design-only. Gateway-side and core delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
+| 12 | Terminal Emulator | Emulation | Design-only. Terminal-side delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
 | 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
-| 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
+| 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
@@ -140,6 +140,12 @@ Assumptions (to validate):
 - A2. Time-step based simulation; step size configurable per scenario.
 - A3. Local single-host deployment (ADR-E2EPS-003).
 
+Answered:
+- Q10 (decision, ADR-E2EPS-010): calibration uses per-link delay, loss, jitter and throughput/availability by link type and segment, daily aggregation. Exact TM channels remain an Engineering question.
+- Q11 (decision): exponentially weighted statistics with a configurable half-life (default 7 days); outliers clipped at the 1st/99th percentile and flagged.
+- Q12 (decision): automatic updates create proposed profile versions; Studies use only engineer-approved versions and record the version used.
+- The E2EPS consumes per-link impairment profiles, not running emulators (ADR-E2EPS-009).
+
 Open questions (design review, to be resolved with Engineering and the architect):
 - Q1. Constellation parameters (Rivada 600: shells, inclination, ISL topology, beam layout) and the source of truth for them.
 - Q2. Required KPI definitions, targets and accuracy (capacity per beam or per user, availability percentile, latency end-to-end or per hop).
@@ -150,6 +156,3 @@ Open questions (design review, to be resolved with Engineering and the architect
 - Q7. Fault model: types, scheduling, and whether faults are deterministic or stochastic.
 - Q8. Authentication and multi-user needs for the Frontend and API Gateway (local-only for now).
 - Q9. Reproducibility: random seeds and scenario/code version pinning in results.
-- Q10. Which production telemetry parameters and sources feed the calibration, and at what cadence?
-- Q11. Weighting scheme for recency (exponential decay half-life, window) and outlier handling.
-- Q12. Should automatic profile updates require engineer approval before use in a Study, for reproducibility?

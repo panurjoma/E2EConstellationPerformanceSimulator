@@ -18,6 +18,7 @@ ADR-E2EPS-007 and ADR-E2EPS-008 described the emulators as a confirmation step t
 - **Spacecraft Segment Emulator:** produces spacecraft delay, loss and jitter (payload processing, ISL) in Study mode B.
 - Impairment emulators are instantiated **per link**. The link type (RF, laser, optical) comes from the scenario, so each terminal, gateway or spacecraft link gets the emulator behaviour matching its type.
 - The Orchestrator starts the emulators and keeps the clock; it does not decide their behaviour.
+- The E2EPS consumes **per-link impairment profiles** (parameters or statistical distributions of delay, loss and jitter), not running emulators. The emulators and the Emulator Calibration are two ways of producing the profiles. The E2EPS can run with configured profiles only, and the emulators are outside the E2EPS (the challenge places emulation in the Digital Twin's other components and excludes packet-level behaviour from the E2EPS).
 - Simulation remains the default; the emulators stay design-only (technology TBD).
 
 ## Consequences

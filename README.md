@@ -73,9 +73,9 @@ flowchart LR
     ORC -->|"Redis Streams: start per link + profile"| GE
     ORC -->|"Redis Streams: start per link + profile"| TE
     ORC -->|"Redis Streams: start per link + profile"| SE
-    GE -->|delay, loss, jitter| E2
-    TE -->|delay, loss, jitter| E2
-    SE -->|delay, loss, jitter| E2
+    GE -->|impairment profile per link| E2
+    TE -->|impairment profile per link| E2
+    SE -->|impairment profile per link| E2
 ```
 
 The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
