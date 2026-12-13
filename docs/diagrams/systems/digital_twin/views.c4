@@ -22,7 +22,7 @@ views {
         title 'Digital Twin - Platform and Control (L2)'
         description 'Frontend to API Gateway to platform services.'
 
-        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_manager, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
 
         autoLayout LeftRight
     }
@@ -36,27 +36,49 @@ views {
         autoLayout LeftRight
     }
 
-    dynamic view e2e_run_workflow {
-        title 'End-to-End Simulation Run (Dynamic)'
-        description 'From scenario definition to KPIs and observability, in simulation mode.'
+    view solution_architecture of digital_twin {
+        title 'Digital Twin - Solution Architecture'
+        description 'Simplest end-to-end picture: users, control, evaluation (E2EPS), data and design-only emulation.'
 
-        systems_engineer -> digital_twin.frontend 'Defines scenario, demand and faults'
-        digital_twin.frontend -> digital_twin.api_gateway 'Submit scenario and start run'
+        include systems_engineer, rf_engineer, network_engineer
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator
+
+        autoLayout LeftRight
+    }
+
+    dynamic view mode_a_design_validation {
+        title 'Mode A - Design Validation (Dynamic)'
+        description 'Does the design (constellation, link types, terminals, gateways) meet the SLAs for the demand, with a fixed or hand-authored plan?'
+
+        systems_engineer -> digital_twin.frontend 'Defines design, demand and SLAs'
+        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
         digital_twin.api_gateway -> digital_twin.scenario_manager 'Create versioned scenario'
         digital_twin.scenario_manager -> digital_twin.data_store 'Persist scenario'
-        digital_twin.api_gateway -> digital_twin.orchestrator 'Start run'
-        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load scenario'
+        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode A)'
+        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load scenario and static plan'
         digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch run (job queue)'
-        digital_twin.e2eps -> digital_twin.orbit_model 'Get ephemeris and visibility'
-        digital_twin.e2eps -> digital_twin.path_library 'Select primary and alternative paths'
-        digital_twin.e2eps -> digital_twin.space_model 'Space links and capacity'
-        digital_twin.e2eps -> digital_twin.ground_model 'Ground links and core'
-        digital_twin.e2eps -> digital_twin.user_model 'Demand and user links'
-        digital_twin.e2eps -> digital_twin.event_bus 'Publish time-step state and KPIs'
-        digital_twin.event_bus -> digital_twin.api_gateway 'Live telemetry'
-        digital_twin.api_gateway -> digital_twin.frontend 'Observability dashboards'
-        digital_twin.e2eps -> digital_twin.data_store 'Write KPI results'
-        systems_engineer -> digital_twin.frontend 'Reviews capacity, throughput, latency, availability'
+        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs'
+        digital_twin.api_gateway -> digital_twin.data_store 'Query KPIs vs SLAs'
+        digital_twin.api_gateway -> digital_twin.frontend 'Pass/fail, margins, where and when it breaks'
+
+        autoLayout LeftRight
+    }
+
+    dynamic view mode_b_plan_sweep {
+        title 'Mode B - Plan Sweep (Dynamic)'
+        description 'Best achievable performance for a design: generate candidate plans, evaluate each in E2EPS, rank.'
+
+        systems_engineer -> digital_twin.frontend 'Defines design, demand, SLAs; selects plan sweep'
+        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
+        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode B)'
+        digital_twin.orchestrator -> digital_twin.mission_planner 'Request candidate plans'
+        digital_twin.mission_planner -> digital_twin.scenario_manager 'Read design, demand and SLAs'
+        digital_twin.mission_planner -> digital_twin.data_store 'Store candidate plans'
+        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch one run per plan (job queue)'
+        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs per plan'
+        digital_twin.mission_planner -> digital_twin.data_store 'Read KPIs, rank plans against SLAs'
+        digital_twin.orchestrator -> digital_twin.gateway_emulator 'Replay best plan (confirmation, optional)'
+        digital_twin.api_gateway -> digital_twin.frontend 'Plan ranking and design comparison'
 
         autoLayout LeftRight
     }

@@ -14,13 +14,18 @@ model {
             #Platform
             technology 'FastAPI'
         }
-        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation, demand, gateway and terminal placement, link types, faults and run parameters.' {
+        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation design, demand, SLA targets per terminal class, gateway and terminal placement, link types, configuration plan, faults and run parameters.' {
             #Platform
             technology 'Python service'
         }
         orchestrator = container 'Orchestrator' 'Accepts run requests, queues and schedules them, drives models in order, selects simulation or emulation mode, keeps the shared simulation clock and applies fault events. Holds no data.' {
             #Platform
             technology 'Python service'
+        }
+        mission_planner = container 'Mission Planner & Allocation' 'Design-only. Generates candidate mission plans (time-tagged beam, frequency, power and gateway assignments) from design, demand and SLAs. Merges scheduling and network-control allocation. Used in plan-sweep mode.' {
+            #Platform
+            #Proposed
+            technology 'Python library + service'
         }
         data_store = container 'Data & Results Store' 'Stores scenarios, cached ephemeris, intermediate state and KPI time series. Serves queries and replays.' {
             #Platform
@@ -98,6 +103,11 @@ model {
     digital_twin.orchestrator -[event]-> digital_twin.event_bus 'Publish run lifecycle and fault events'
     digital_twin.api_gateway -[stream]-> digital_twin.event_bus 'Subscribe to live telemetry'
 
+    // Mission planning (plan-sweep mode)
+    digital_twin.orchestrator -[rest]-> digital_twin.mission_planner 'Request candidate plans'
+    digital_twin.mission_planner -[rest]-> digital_twin.scenario_manager 'Read design, demand and SLAs'
+    digital_twin.mission_planner -[bulk]-> digital_twin.data_store 'Store candidate plans, read KPIs to rank'
+
     // Models
     digital_twin.orbit_model -[bulk]-> digital_twin.data_store 'Cache ephemeris'
     digital_twin.e2eps -[bulk]-> digital_twin.data_store 'Write KPI results'
@@ -112,8 +122,8 @@ model {
     digital_twin.user_model -[inProcess]-> digital_twin.link_library 'Link budget (user links)'
 
     // Emulation
-    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Time-step state, fault events'
-    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Time-step state, fault events'
+    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Replay chosen plan (confirmation step)'
+    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Replay chosen plan (confirmation step)'
     digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Measured gateway behaviour'
     digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Measured terminal behaviour'
 }
