@@ -26,6 +26,8 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | Run | One E2EPS evaluation of a scenario with one plan |
 | Study | A set of runs launched by the Orchestrator in mode A (design validation) or mode B (plan sweep) |
 | SLA target | Per terminal class availability, throughput and latency the design must meet |
+| Carrier ID | Stable identifier of a carrier signal in the plan. One carrier ID may be assigned to several overlapping beams for outage protection (ADR-E2EPS-015) |
+| Transparent / regenerative payload | Satellite amplifies and translates the signal, carrying noise forward, or demodulates and remodulates it; end-to-end SINR combines differently (ADR-E2EPS-017) |
 | Hard constraint | Validity rule for a plan (spectrum, capability, payload, power, regulatory, structure). Checked before and during the run; see ADR-E2EPS-014 |
 | Soft metric | Delay, throughput, availability or capacity: a KPI against the SLA target, never a validity condition |
 | Emulator profile | Delay, loss and jitter parameters per link type and segment; set in the Frontend today, calibrated from production telemetry in the future (ADR-E2EPS-010) |

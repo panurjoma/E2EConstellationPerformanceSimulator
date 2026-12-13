@@ -15,6 +15,7 @@ sequenceDiagram
     participant NS as Network State Builder
     participant OM as Orbit Model
     participant LL as RF/Link Library
+    participant IE as Interference Evaluator
     participant PR as Path Binder
     participant PE as Performance & SLA Evaluator
     participant PF as Performance Primitives Library
@@ -30,9 +31,11 @@ sequenceDiagram
     LL-->>NS: link budget (SINR, throughput) per link
     NS->>CV: per step: shared power, EIRP, PFD
     CV->>RP: violations at t (element, constraint, value, limit)
+    NS->>IE: geometry, power, gains per carrier hop
+    IE-->>NS: aggregate interference per hop (computed or plan dB delta)
     NS->>PR: graph + link state (carrier paths come from the plan)
     PR->>PE: carrier paths with link state
-    PE->>PF: capacity, throughput, delay, availability formulas
+    PE->>PF: C/(N+I), transparent or regenerative combination, MODCOD, capacity, delay, availability
     PF-->>PE: per-path and per-link performance
     PE->>RP: step result + SLA verdict
     RP-->>RM: step done
