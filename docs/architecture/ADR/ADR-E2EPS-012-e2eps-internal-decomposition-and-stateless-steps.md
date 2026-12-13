@@ -12,17 +12,17 @@ The E2EPS is a pure evaluator that measures constellation performance for a scen
 
 ## Decision
 
-- Decompose the E2EPS into 7 components and 2 internal libraries (C4 view `e2eps_components`), deliberately consolidated so one worker process image runs the whole pipeline:
+- Decompose the E2EPS into 7 components and 1 internal library (C4 view `e2eps_components`), deliberately consolidated so one worker process image runs the whole pipeline:
   - Run Manager (run lifecycle, static configuration loading, step fan-out).
   - Constraint Validator (hard-constraint checks and violation records, ADR-E2EPS-014).
   - Step Conditions Injector (faults and per-step impairments).
   - Network State Builder (graph and link budgets; memoises reusable stage outputs by input hash, so no separate cache component).
-  - Path Resolver (adapter over the Path Optimisation Library).
+  - Path Binder (binds each carrier's planned path onto the network graph and checks it; does not choose paths, ADR-E2EPS-015).
   - Performance & SLA Evaluator (capacity, throughput, latency, availability and SLA verdict).
   - Results & Metrics Publisher (KPI reduction, per-link and per-area metrics for observability, provenance and publishing).
 - Static inputs come from the study configuration. Per-step inputs (positions, impairments, attenuation, faults) are injected at each step. Impairments are sampled with a seed derived from the step index, so runs are reproducible.
 - Each time step is independent and can run in parallel. The Step Planner fans out step tasks and the KPI Aggregator reduces the results.
-- The Path Optimisation Library and a new Performance Primitives Library (capacity, throughput, queueing delay, availability maths) live inside the E2EPS because only the E2EPS uses them. They are pure functions behind thin adapters (Path Resolver, Performance Calculator).
+- The Performance Primitives Library (capacity, throughput, queueing delay, availability maths, shared-channel model) lives inside the E2EPS because only the E2EPS uses it. It is a pure-function library behind the Performance & SLA Evaluator. The Path Optimisation Library is not E2EPS-internal: paths are given by the plan, so only the Mission Planner uses it (ADR-E2EPS-015).
 - The RF/Link Library stays outside the E2EPS because the Space, Ground and User models also use it. It moves inside only if that stops being true.
 - Observability is first-class: the Results & Metrics Publisher emits per-link and per-geographic-cell metrics. A design-only Observability & Dashboards container renders heatmaps and dashboards in the Frontend.
 

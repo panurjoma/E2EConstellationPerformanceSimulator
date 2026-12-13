@@ -71,12 +71,9 @@ model {
             conditions_injector = component 'Step Conditions Injector' 'Per step: active faults plus sampled delay, loss, jitter and attenuation per link, seeded per step for reproducibility.'
             constraint_validator = component 'Constraint Validator' 'Hard constraints. Tier 0: static plan validation before the run (no geometry or link budget). Tiers 1 and 2: per-step geometry and power/PFD checks. Records violations per step; soft metrics are never constraints.'
             network_state_builder = component 'Network State Builder' 'Per step: network graph from positions (Orbit Model) and the plan, then link budgets through the segment link adapters. Memoises reusable stage outputs by input hash.'
-            path_resolver = component 'Path Resolver' 'Thin adapter: turns graph, demand and link state into primary and alternative paths using the Path Optimisation Library.'
+            path_resolver = component 'Path Binder' 'Binds each carrier planned path (ordered ground and space nodes, shared by its terminals) onto the network graph, checks continuity and node and link availability, and passes the exact configuration on. Uses a backup path only if the plan lists one. Does not choose paths.'
             performance_sla_evaluator = component 'Performance & SLA Evaluator' 'Capacity, throughput, latency and availability per path, link, terminal class and region, with the SLA verdict against the scenario targets.'
             results_publisher = component 'Results & Metrics Publisher' 'Reduces independent step results into KPIs, emits per-link and per-geographic-cell metrics for heatmaps and dashboards, writes provenance and publishes step state.'
-            path_library = component 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns primary and alternative paths. Used only by the E2EPS.' {
-                #Library
-            }
             perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths, plus the shared-channel (contention) model deciding which carrier signals a terminal demodulates (detail TBD). Used only by the E2EPS.' {
                 #Library
             }
@@ -111,6 +108,10 @@ model {
 
         // Libraries
         link_library = container 'RF/Link Library' 'Pure link-budget physics behind a link-type interface (RF, optical, laser). Used by the segment link adapters.' {
+            #Library
+            technology 'Python library'
+        }
+        path_library = container 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns candidate paths (nodes in order). Used by the Mission Planner to write paths into plans; the E2EPS does not choose paths.' {
             #Library
             technology 'Python library'
         }
@@ -185,11 +186,11 @@ model {
     digital_twin.mission_planner -[inProcess]-> digital_twin.constraint_library 'Generate only valid plans'
     digital_twin.scenario_manager -[inProcess]-> digital_twin.constraint_library 'Validate scenario and plan on save (tier 0)'
     digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.path_resolver 'Graph and link state'
-    digital_twin.e2eps.path_resolver -[inProcess]-> digital_twin.e2eps.path_library 'Select primary and alternative paths'
-    digital_twin.e2eps.path_resolver -[inProcess]-> digital_twin.e2eps.performance_sla_evaluator 'Paths'
+    digital_twin.e2eps.path_resolver -[inProcess]-> digital_twin.e2eps.performance_sla_evaluator 'Carrier paths with link state'
     digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.perf_library 'Capacity, throughput, delay, availability'
     digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.results_publisher 'Step result'
     digital_twin.e2eps.results_publisher -[bulk]-> digital_twin.data_store 'KPIs, metrics, provenance'
     digital_twin.e2eps.results_publisher -[stream]-> digital_twin.event_bus 'Time-step state'
     digital_twin.e2eps.results_publisher -[inProcess]-> digital_twin.e2eps.run_manager 'Run complete'
+    digital_twin.mission_planner -[inProcess]-> digital_twin.path_library 'Select carrier paths for the plan'
 }

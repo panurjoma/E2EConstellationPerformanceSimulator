@@ -22,7 +22,7 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | Term | Meaning |
 |---|---|
 | Scenario | Versioned definition of a design (constellation, link types, terminals, gateways), demand, SLA targets, faults and run parameters |
-| Plan (mission plan) | Time-tagged assignments: for each terminal and time, which beam (of which design) each carrier signal uses, plus frequency, power and gateway. Reconfiguration is assumed seamless (ADR-E2EPS-015) |
+| Plan (mission plan) | Time-tagged assignments: for each terminal and time, which beam (of which design) each carrier signal uses, the terminals it serves and the ordered ground and space nodes it traverses, plus frequency and power. Reconfiguration is assumed seamless (ADR-E2EPS-015) |
 | Run | One E2EPS evaluation of a scenario with one plan |
 | Study | A set of runs launched by the Orchestrator in mode A (design validation) or mode B (plan sweep) |
 | SLA target | Per terminal class availability, throughput and latency the design must meet |

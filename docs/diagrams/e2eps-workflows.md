@@ -15,8 +15,7 @@ sequenceDiagram
     participant NS as Network State Builder
     participant OM as Orbit Model
     participant LL as RF/Link Library
-    participant PR as Path Resolver
-    participant PL as Path Optimisation Library
+    participant PR as Path Binder
     participant PE as Performance & SLA Evaluator
     participant PF as Performance Primitives Library
     participant RP as Results & Metrics Publisher
@@ -31,10 +30,8 @@ sequenceDiagram
     LL-->>NS: link budget (SINR, throughput) per link
     NS->>CV: tier 1 and 2: geometry, EIRP, PFD
     CV->>RP: violations at t (element, constraint, value, limit)
-    NS->>PR: graph + link state
-    PR->>PL: topology, demand, link state
-    PL-->>PR: primary and alternative paths
-    PR->>PE: paths with link state
+    NS->>PR: graph + link state (carrier paths come from the plan)
+    PR->>PE: carrier paths with link state
     PE->>PF: capacity, throughput, delay, availability formulas
     PF-->>PE: per-path and per-link performance
     PE->>RP: step result + SLA verdict
@@ -49,7 +46,7 @@ Main data exchanged:
 | Injector to Network State Builder | Active faults, per-link delay, loss, jitter and attenuation samples (seeded by step index) |
 | Network State Builder to Orbit Model | Time, constellation and terminal/gateway positions |
 | Network State Builder to RF/Link Library | Geometry, frequency, polarisation, link type, impairments |
-| Path Resolver to Path Library | Graph, demand, link state |
+| Network State Builder to Path Binder | Graph, link state; the plan's node path per carrier and terminal set |
 | Evaluator to Primitives Library | Paths, link capacities, demand, delays |
 | Publisher output | Step result, SLA verdict, per-link and per-geographic-cell metrics |
 
