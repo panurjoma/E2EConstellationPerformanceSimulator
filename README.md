@@ -21,6 +21,17 @@ flowchart LR
     C --> D[Performance KPIs<br/>capacity, throughput,<br/>availability, latency]
 ```
 
+## Solution architecture
+
+The E2EPS evaluates a constellation design, link types, terminals and gateways against the expected demand and SLAs. The wider Digital Twin generates the scenarios and plans it evaluates. The frontend always goes through the API Gateway and the Orchestrator, which runs a *Study* in one of two modes:
+
+- **Mode A, design validation:** does the design meet the SLAs for the demand?
+- **Mode B, plan sweep:** generate candidate mission plans, evaluate each, rank them.
+
+![Digital Twin solution architecture](docs/diagrams/assets/systems/digital_twin/solution_architecture.png)
+
+Explore the interactive version with `make c4-start` (view `solution_architecture`). Regenerate the image with `make c4-export`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
+
 ## Scope: three segments
 
 ```mermaid

@@ -221,6 +221,11 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+docs/diagrams/assets/**
+!docs/diagrams/assets/
+!docs/diagrams/assets/systems/
+!docs/diagrams/assets/systems/digital_twin/
+!docs/diagrams/assets/systems/digital_twin/solution_architecture.png
 docs/diagrams/dist/
 reports/
 .mypy_cache/
