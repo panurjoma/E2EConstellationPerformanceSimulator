@@ -20,6 +20,7 @@ ADR-E2EPS-003 sets local-only deployment with no Kubernetes. The Digital Twin so
   - Emulators as optional containers, one instance per link.
   - Event Bus on managed Redis; Data & Results Store on a managed database plus object storage.
 - Scalability comes from running independent E2EPS runs in parallel, not from distributing a single run.
+- View `deployment_azure_example` maps the same target to Microsoft Azure services (Static Web Apps, API Management, Container Apps, Batch, Managed Redis, PostgreSQL, Blob Storage) as an illustration only.
 - No provider is chosen. A provider-specific mapping needs a new ADR.
 
 ## Consequences

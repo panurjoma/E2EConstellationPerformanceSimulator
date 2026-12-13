@@ -114,4 +114,9 @@ views {
         title 'Deployment - Cloud target (vendor-neutral, not implemented)'
         include cloud.**
     }
+
+    deployment view deployment_azure_example {
+        title 'Deployment - Microsoft Azure (example mapping, not implemented)'
+        include azure.**
+    }
 }
