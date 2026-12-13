@@ -10,14 +10,15 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 011 |
+| Related ADRs | ADR-E2EPS-001 to 012 |
 
 ## 2. Scope and Overview
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
+- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
+- E2EPS internals (C3, issue #5): see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
 - Key decisions: see ADRs above.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
@@ -42,7 +43,8 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
-| L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
+| L2 | Path Optimisation Library | Library (inside E2EPS, ADR-E2EPS-012) | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
+| 18 | Observability & Dashboards (design-only) | Platform | Heatmaps and dashboards per link and per geographic area, embedded in the Frontend | Per-link and per-area metrics | Dashboards |
 
 ### 2.2 Key Design Rules
 
@@ -69,7 +71,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 | Challenge deliverable | Where | Status |
 |---|---|---|
-| 1. E2EPS software architecture diagram | C4 L3 view of E2EPS (to be created) | TBD (next issue) |
+| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (issue #5, in progress) | Partial |
 | 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`; detailed internal workflow TBD | Partial |
 | 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |

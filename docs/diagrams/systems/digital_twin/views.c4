@@ -31,7 +31,7 @@ views {
         title 'Digital Twin - Models and Libraries (L2)'
         description 'E2EPS composition: segment models, libraries and emulators.'
 
-        include digital_twin.e2eps, digital_twin.orbit_model, digital_twin.space_model, digital_twin.ground_model, digital_twin.user_model, digital_twin.link_library, digital_twin.path_library, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator, digital_twin.data_store, digital_twin.event_bus
+        include digital_twin.e2eps, digital_twin.orbit_model, digital_twin.space_model, digital_twin.ground_model, digital_twin.user_model, digital_twin.link_library, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator, digital_twin.data_store, digital_twin.event_bus
 
         autoLayout LeftRight
     }
@@ -44,6 +44,16 @@ views {
         include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.emulator_calibrator, production_tm, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator
 
         autoLayout LeftRight
+    }
+
+    view e2eps_components of digital_twin.e2eps {
+        title 'E2EPS - Software Architecture (C3)'
+        description 'Internal components and libraries. Time steps are independent and run in parallel.'
+
+        include *
+        include digital_twin.orbit_model, digital_twin.link_library, digital_twin.data_store, digital_twin.event_bus, digital_twin.orchestrator
+
+        autoLayout TopBottom
     }
 
     dynamic view mode_a_design_validation {

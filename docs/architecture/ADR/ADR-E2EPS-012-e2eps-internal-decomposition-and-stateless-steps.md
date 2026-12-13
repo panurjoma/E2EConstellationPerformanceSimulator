@@ -1,0 +1,39 @@
+# ADR-E2EPS-012: E2EPS Internal Decomposition and Stateless Time-Step Execution
+
+| Field | Value |
+|---|---|
+| Status | Accepted |
+| Date | 2026-12-13 |
+| Author | Pablo Hinojosa |
+
+## Context
+
+The E2EPS is a pure evaluator that measures constellation performance for a scenario and a plan. Static study configuration (frequencies, polarisations, link configuration, SLAs, plan) is known before the run. Time-varying inputs (positions, jitter, loss, attenuation, active faults) change each step. The constellation is assumed stateless between steps.
+
+## Decision
+
+- Decompose the E2EPS into 14 components and 2 internal libraries (C4 view `e2eps_components`): Run Controller, Input Loader, Step Planner, Fault Injector, Topology Builder, Link Evaluator, Impairment Applier, Path Resolver, Performance Calculator, Availability & SLA Evaluator, KPI Aggregator, Observability Exporter, Stage Cache, Result Publisher.
+- Static inputs come from the study configuration. Per-step inputs (positions, impairments, attenuation, faults) are injected at each step. Impairments are sampled with a seed derived from the step index, so runs are reproducible.
+- Each time step is independent and can run in parallel. The Step Planner fans out step tasks and the KPI Aggregator reduces the results.
+- The Path Optimisation Library and a new Performance Primitives Library (capacity, throughput, queueing delay, availability maths) live inside the E2EPS because only the E2EPS uses them. They are pure functions behind thin adapters (Path Resolver, Performance Calculator).
+- The RF/Link Library stays outside the E2EPS because the Space, Ground and User models also use it. It moves inside only if that stops being true.
+- Observability is first-class: the Observability Exporter emits per-link and per-geographic-cell metrics. A design-only Observability & Dashboards container renders heatmaps and dashboards in the Frontend.
+
+## Assumption
+
+Spacecraft state is not carried between steps. Power delivery degradation, thermal limits and similar onboard state are not modelled. They may be added later as optional configuration, which would break step independence for the affected runs.
+
+## Consequences
+
+- Runs scale horizontally by step and by plan (ADR-E2EPS-011).
+- Stage outputs are cacheable by input hash.
+- Effects that depend on earlier steps (queues, handover hysteresis, onboard state) cannot be modelled without revisiting this ADR.
+
+## Alternatives Not Selected
+
+- Sequential, stateful stepping: simpler for queue and onboard-state effects, but not parallel and not cacheable.
+- RF/Link Library inside the E2EPS: rejected because the segment models share it.
+
+## Traceability
+
+ADR-E2EPS-005, 007, 009, 011; C4 `e2eps_components`; issue #5.
