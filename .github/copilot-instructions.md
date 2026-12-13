@@ -18,6 +18,9 @@ E2EConstellationPerformanceSimulator (E2EPS) assesses satellite constellation ca
 - Every decision is recorded as an ADR in the ADR section under `docs/`.
 - A Technical Design Document (TDD) is kept in `docs/` and must be updated every time a decision is made (alongside its ADR).
 
+## Agents
+- Agents live in `.github/agents/` (`constellation-expert`, `docs-keeper`, `reviewer`); see `.github/agents/WORKFLOW.md` for triggers. `constellation-expert` handles every prompt first.
+
 ## Git workflow
 - After every self-contained change, commit it. The user pushes to remote later; Copilot owns commit history creation and commit messages, so keep commits atomic with descriptive messages.
 - Include the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
