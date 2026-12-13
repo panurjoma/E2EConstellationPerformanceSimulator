@@ -145,14 +145,14 @@ Answered:
 - Q11 (decision): exponentially weighted statistics with a configurable half-life (default 7 days); outliers clipped at the 1st/99th percentile and flagged.
 - Q12 (decision): automatic updates create proposed profile versions; Studies use only engineer-approved versions and record the version used.
 - The E2EPS consumes per-link impairment profiles, not running emulators (ADR-E2EPS-009).
+- Q1 (assumption, to validate with Engineering): constellation defined by scenario parameters (shells, altitude, inclination, satellites per plane, ISL topology, beam layout); start from public filings, replace with official values.
+- Q2 (assumption): capacity per beam and per user class; throughput per terminal (P50/P95); availability as % of time per terminal class; latency one-way user to ground with per-hop breakdown; targets from scenario SLAs.
+- Q3 (assumption): configurable time step, default 60 s, finer at handover events; first target is one orbital period in minutes on a laptop via vectorised numpy and an ephemeris cache.
+- Q4 (assumption, to validate): free-space loss plus ITU-R rain, gas and cloud models with a configurable rain rate; interference as a margin until Engineering provides a model.
+- Q5 (assumption): population-density grid scaled by terminal class and take rate, from the Demand & Traffic Emulator, overridable in the scenario.
+- Q6 (decision): emulation is out of scope for the first implementation; emulator profiles are parameters, so no real-time clock synchronisation is needed now.
+- Q7 (decision): deterministic, time-tagged faults in the scenario; stochastic faults with a seed are a later extension.
+- Q8 (decision): no authentication in the local first version; add it when hosted.
+- Q9 (decision): every result stores scenario, plan, emulator profile and code versions and the random seed.
 
-Open questions (design review, to be resolved with Engineering and the architect):
-- Q1. Constellation parameters (Rivada 600: shells, inclination, ISL topology, beam layout) and the source of truth for them.
-- Q2. Required KPI definitions, targets and accuracy (capacity per beam or per user, availability percentile, latency end-to-end or per hop).
-- Q3. Time step size and simulated duration, and acceptable run time per scenario (compute budget).
-- Q4. Propagation inputs (rain, atmosphere, interference) and their data sources.
-- Q5. Demand model: source of geographic demand and traffic profiles.
-- Q6. Emulation: what real assets or protocols are targeted, and how real-time and simulated clocks are synchronised.
-- Q7. Fault model: types, scheduling, and whether faults are deterministic or stochastic.
-- Q8. Authentication and multi-user needs for the Frontend and API Gateway (local-only for now).
-- Q9. Reproducibility: random seeds and scenario/code version pinning in results.
+Open questions: none outstanding from the first review. The remaining gaps are the clock contract, fault schema and scalability strategy, to be covered by ADRs in the next issue.
