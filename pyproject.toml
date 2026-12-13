@@ -1,0 +1,38 @@
+[tool.poetry]
+name = "e2eps"
+version = "0.1.0"
+description = "End-to-End Performance Simulator for the Rivada 600 constellation"
+authors = ["E2EPS Team"]
+packages = [{ include = "e2eps", from = "src" }]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.12"
+numpy = "1.26.4"
+pydantic = "2.5.3"
+
+[tool.poetry.group.test.dependencies]
+pytest = "^9.0.0"
+pytest-cov = "5.0.0"
+pytest-mock = "3.10.0"
+pytest-timeout = "2.1.0"
+pytest-xdist = "3.3.1"
+mypy = "1.19.1"
+ruff = "0.14.10"
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra --strict-markers --strict-config"
+timeout = 300
+
+[tool.coverage.run]
+source = ["e2eps"]
+branch = true
+
+[tool.coverage.report]
+fail_under = 80
+show_missing = true
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

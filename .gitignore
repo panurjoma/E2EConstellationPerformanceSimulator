@@ -222,3 +222,6 @@ __marimo__/
 # Streamlit
 .streamlit/secrets.toml
 docs/diagrams/dist/
+reports/
+.mypy_cache/
+.ruff_cache/
