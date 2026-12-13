@@ -18,7 +18,7 @@ The purpose of the E2EPS is to measure, for a constellation design (link types, 
 - SLA targets (per terminal class: availability, throughput, latency) are part of the scenario.
 - The Constellation Scheduler and the Network Control & Resource Manager are merged into one design-only component, **Mission Planner & Allocation**. It plans only; it does not measure.
 - The mission plan is a versioned, time-tagged configuration timeline (beam, frequency, power, gateway assignment) in the scenario schema.
-- Emulators are a design-only confirmation step that replays the chosen plan.
+- Emulators are design-only input feeds, see ADR-E2EPS-009 (this replaces the earlier confirmation-step idea).
 - E2EPS stays a pure evaluator and never decides allocations.
 
 ## Consequences

@@ -45,9 +45,11 @@ flowchart LR
         E2["E2EPS<br/>capacity, throughput,<br/>latency, availability"]
     end
 
-    subgraph emu["Emulation (design-only)"]
+    subgraph emu["Emulation (design-only, per link, link type from scenario)"]
+        DE["Demand & Traffic<br/>Emulator"]
         GE["Gateway / Network<br/>Emulator"]
         TE["Terminal Emulator"]
+        SE["Spacecraft Segment<br/>Emulator (mode B)"]
     end
 
     users --> FE
@@ -63,10 +65,13 @@ flowchart LR
     MP -->|store plans, rank KPIs| DS
     ORC -->|"job queue: one run per plan"| E2
     E2 -->|KPIs, Parquet| DS
-    ORC -->|"Redis Streams: replay best plan"| GE
-    ORC -->|"Redis Streams: replay best plan"| TE
-    GE -->|measured behaviour| E2
-    TE -->|measured behaviour| E2
+    DE -->|demand profiles| SCN
+    ORC -->|"Redis Streams: start per link"| GE
+    ORC -->|"Redis Streams: start per link"| TE
+    ORC -->|"Redis Streams: start per link"| SE
+    GE -->|delay, loss, jitter| E2
+    TE -->|delay, loss, jitter| E2
+    SE -->|delay, loss, jitter| E2
 ```
 
 The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).

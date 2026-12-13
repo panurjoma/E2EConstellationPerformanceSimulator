@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 008 |
+| Related ADRs | ADR-E2EPS-001 to 009 |
 
 ## 2. Scope and Overview
 
@@ -34,10 +34,12 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 8 | Ground Segment Model | Model (Ground) | Gateways, feeder links, cloud/core network; ground link adapter | Gateway config, paths | Ground link states, core capacity |
 | 9 | User Segment & Traffic Model | Model (User) | Terminals, geographic demand, traffic profiles, QoS; user link adapter | Demand definition | Per-terminal demand, user link states |
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
-| 11 | Gateway/Network Emulator | Emulation | Real-protocol gateway/core emulation with latency/loss injection | Time-step state, faults | Measured behaviour |
-| 12 | Terminal Emulator | Emulation | Terminal and traffic generator for real or virtual UEs | Time-step state, faults | Measured behaviour |
+| 11 | Gateway/Network Emulator | Emulation | Design-only. Gateway-side and core delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
+| 12 | Terminal Emulator | Emulation | Design-only. Terminal-side delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
 | 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
 | 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
+| 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
+| 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
 
@@ -46,6 +48,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 - Path first: E2EPS resolves paths from positions and demand, then asks each segment's link adapter for the link budget per hop. If the primary path fails (threshold or injected fault) the alternative is used.
 - Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
 - Frontend to E2EPS is never direct: Frontend, API Gateway, Orchestrator (runs a Study), then E2EPS (ADR-E2EPS-008).
+- Emulators are input feeds (demand, delay, loss, jitter), instantiated per link with the link type from the scenario (ADR-E2EPS-009).
 - Libraries are pure functions with primitives/numpy arrays in and out; domain conversion lives in thin adapters.
 
 ### 2.3 Study Modes (ADR-E2EPS-008)
