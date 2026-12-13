@@ -64,12 +64,22 @@ model {
         }
 
         // Emulation
-        gateway_emulator = container 'Gateway/Network Emulator' 'Emulates gateway and core network with real protocols and latency/loss injection.' {
+        gateway_emulator = container 'Gateway/Network Emulator' 'Design-only. Emulates gateway-side and core-network delay, loss and jitter before the E2EPS. Instantiated per link, with the link type (RF, laser, optical) taken from the scenario.' {
             #Emulation
             #GroundSegment
             technology 'TBD'
         }
-        terminal_emulator = container 'Terminal Emulator' 'Emulates a terminal and traffic generator so real or virtual user equipment can attach.' {
+        terminal_emulator = container 'Terminal Emulator' 'Design-only. Emulates terminal-side delay, loss and jitter before the E2EPS. Instantiated per link, with the link type taken from the scenario.' {
+            #Emulation
+            #UserSegment
+            technology 'TBD'
+        }
+        spacecraft_emulator = container 'Spacecraft Segment Emulator' 'Design-only. Emulates spacecraft delay, loss and jitter (payload processing, ISL) in mode B. Instantiated per link, with the link type (RF, laser, optical) taken from the scenario.' {
+            #Emulation
+            #SpaceSegment
+            technology 'TBD'
+        }
+        demand_emulator = container 'Demand & Traffic Emulator' 'Design-only. Generates demand and traffic profiles per terminal class and region, to feed the scenario demand.' {
             #Emulation
             #UserSegment
             technology 'TBD'
@@ -122,8 +132,11 @@ model {
     digital_twin.user_model -[inProcess]-> digital_twin.link_library 'Link budget (user links)'
 
     // Emulation
-    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Replay chosen plan (confirmation step)'
-    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Replay chosen plan (confirmation step)'
-    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Measured gateway behaviour'
-    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Measured terminal behaviour'
+    digital_twin.demand_emulator -[rest]-> digital_twin.scenario_manager 'Provide demand and traffic profiles'
+    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Start per link, link type from scenario'
+    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Start per link, link type from scenario'
+    digital_twin.orchestrator -[stream]-> digital_twin.spacecraft_emulator 'Start per link, link type from scenario (mode B)'
+    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core delay, loss, jitter per link'
+    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal delay, loss, jitter per link'
+    digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft delay, loss, jitter per link'
 }
