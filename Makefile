@@ -3,7 +3,7 @@ DOCKER_COMPOSE ?= docker compose
 COMPOSE_FILE   := docker/docker-compose.yaml
 COMPOSE        := $(DOCKER_COMPOSE) -f $(COMPOSE_FILE)
 NUM_PROCS      := $(shell expr `nproc` - 1)
-LIKEC4_IMAGE   ?= likec4/likec4:1.59.4
+LIKEC4_IMAGE   ?= likec4/likec4:1.61.1
 DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
 
 ##############################################################################

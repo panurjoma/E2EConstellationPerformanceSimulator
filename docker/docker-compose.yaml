@@ -18,7 +18,7 @@ services:
       - ../reports:/app/reports
 
   likec4:
-    image: likec4/likec4:1.59.4
+    image: likec4/likec4:1.61.1
     ports:
       - "5173:5173"
       - "24678:24678"

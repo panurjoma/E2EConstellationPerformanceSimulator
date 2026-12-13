@@ -122,7 +122,7 @@ TBD.
 
 ## 12. Dependencies
 
-Python 3.11, numpy 1.26.4, pydantic 2.5.3 (pinned in `pyproject.toml`); `likec4/likec4:1.59.4` for diagrams.
+Python 3.11, numpy 1.26.4, pydantic 2.5.3 (pinned in `pyproject.toml`); `likec4/likec4:1.61.1` for diagrams.
 
 ## 13. Traceability
 

@@ -13,7 +13,7 @@ The challenge requires architecture, workflow and solution diagrams. The SCoE ar
 ## Decision
 
 - Model all diagrams in LikeC4 under `docs/diagrams/` (Landscape, L1-L3, dynamic views for use-case flows). Sequence diagrams may also use Mermaid in Markdown.
-- Pin the Docker image to `likec4/likec4:1.59.4`, the version used by `architecture-c4`, and run with `--no-use-dot`.
+- Pin the Docker image to `likec4/likec4:1.61.1` (initially 1.59.4, the version used by `architecture-c4`; upgraded on 2026-12-13) and run with `--no-use-dot`.
 - Serve locally with `make c4-start` or `make c4-preview`; validate with `make c4-validate` and `make c4-build` (fails on layout errors).
 
 ## Consequences
