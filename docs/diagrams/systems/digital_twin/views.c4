@@ -41,7 +41,7 @@ views {
         description 'Simplest end-to-end picture: users, control, evaluation (E2EPS), data and design-only emulation.'
 
         include systems_engineer, rf_engineer, network_engineer
-        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.emulator_calibrator, production_tm, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator
 
         autoLayout LeftRight
     }
@@ -69,6 +69,9 @@ views {
         description 'Best achievable performance for a design: generate candidate plans, evaluate each in E2EPS, rank.'
 
         systems_engineer -> digital_twin.frontend 'Defines design, demand, SLAs; selects plan sweep'
+        network_engineer -> digital_twin.frontend 'Configures emulator profiles (optional, config tab)'
+        digital_twin.frontend -> digital_twin.api_gateway 'Save emulator profiles'
+        digital_twin.api_gateway -> digital_twin.scenario_manager 'Store emulator profiles with the scenario'
         digital_twin.demand_emulator -> digital_twin.scenario_manager 'Provide demand and traffic profiles'
         digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
         digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode B)'
@@ -83,6 +86,19 @@ views {
         digital_twin.gateway_emulator -> digital_twin.e2eps 'Gateway/core delay, loss, jitter per link'
         digital_twin.terminal_emulator -> digital_twin.e2eps 'Terminal delay, loss, jitter per link'
         digital_twin.api_gateway -> digital_twin.frontend 'Plan ranking and design comparison'
+
+        autoLayout LeftRight
+    }
+
+    dynamic view emulator_calibration {
+        title 'Emulator Calibration from Production Telemetry (Dynamic, future)'
+        description 'Closed loop: production telemetry history automatically adjusts the emulator profiles, weighting recent data more. In the Digital Twin today the profiles are set manually in the frontend.'
+
+        production_tm -> digital_twin.emulator_calibrator 'Historical telemetry'
+        digital_twin.emulator_calibrator -> digital_twin.scenario_manager 'Propose recency-weighted emulator profiles'
+        digital_twin.scenario_manager -> digital_twin.data_store 'Persist new profile version'
+        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load profiles for the next study'
+        digital_twin.orchestrator -> digital_twin.gateway_emulator 'Start with calibrated profile'
 
         autoLayout LeftRight
     }

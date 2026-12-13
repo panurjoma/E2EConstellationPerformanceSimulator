@@ -4,4 +4,8 @@ model {
     systems_engineer = person 'Systems Engineer' 'Defines constellation requirements and consumes capacity and availability results.'
     rf_engineer = person 'RF Engineer' 'Provides link budget inputs and reviews link performance results.'
     network_engineer = person 'Network Engineer' 'Provides network and gateway configuration and consumes throughput and latency results.'
+
+    production_tm = externalSystem 'Production Telemetry' 'Historical telemetry (TM) of the operational constellation. Future source for calibrating the emulators.' {
+        #External
+    }
 }

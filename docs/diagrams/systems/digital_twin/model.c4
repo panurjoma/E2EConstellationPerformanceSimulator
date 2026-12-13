@@ -6,7 +6,7 @@ model {
         #Proposed
 
         // Platform
-        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, run control and observability dashboards.' {
+        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
             #Platform
             technology 'Web UI'
         }
@@ -14,7 +14,7 @@ model {
             #Platform
             technology 'FastAPI'
         }
-        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation design, demand, SLA targets per terminal class, gateway and terminal placement, link types, configuration plan, faults and run parameters.' {
+        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation design, demand, SLA targets per terminal class, gateway and terminal placement, link types, configuration plan, emulator profiles (delay, loss, jitter per link type and segment), faults and run parameters.' {
             #Platform
             technology 'Python service'
         }
@@ -23,6 +23,11 @@ model {
             technology 'Python service'
         }
         mission_planner = container 'Mission Planner & Allocation' 'Design-only. Generates candidate mission plans (time-tagged beam, frequency, power and gateway assignments) from design, demand and SLAs. Merges scheduling and network-control allocation. Used in plan-sweep mode.' {
+            #Platform
+            #Proposed
+            technology 'Python library + service'
+        }
+        emulator_calibrator = container 'Emulator Calibration' 'Design-only, future. Derives emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting the most recent data more, and proposes them to the Scenario & Config Manager.' {
             #Platform
             #Proposed
             technology 'Python library + service'
@@ -113,6 +118,11 @@ model {
     digital_twin.orchestrator -[event]-> digital_twin.event_bus 'Publish run lifecycle and fault events'
     digital_twin.api_gateway -[stream]-> digital_twin.event_bus 'Subscribe to live telemetry'
 
+    // Emulator configuration
+    digital_twin.frontend -[rest]-> digital_twin.api_gateway 'Configure emulator profiles (config tab)'
+    production_tm -[bulk]-> digital_twin.emulator_calibrator 'Historical telemetry (future)'
+    digital_twin.emulator_calibrator -[rest]-> digital_twin.scenario_manager 'Propose recency-weighted emulator profiles (future)'
+
     // Mission planning (plan-sweep mode)
     digital_twin.orchestrator -[rest]-> digital_twin.mission_planner 'Request candidate plans'
     digital_twin.mission_planner -[rest]-> digital_twin.scenario_manager 'Read design, demand and SLAs'
@@ -133,9 +143,9 @@ model {
 
     // Emulation
     digital_twin.demand_emulator -[rest]-> digital_twin.scenario_manager 'Provide demand and traffic profiles'
-    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Start per link, link type from scenario'
-    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Start per link, link type from scenario'
-    digital_twin.orchestrator -[stream]-> digital_twin.spacecraft_emulator 'Start per link, link type from scenario (mode B)'
+    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Start per link with profile and link type from scenario'
+    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Start per link with profile and link type from scenario'
+    digital_twin.orchestrator -[stream]-> digital_twin.spacecraft_emulator 'Start per link with profile and link type from scenario (mode B)'
     digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core delay, loss, jitter per link'
     digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal delay, loss, jitter per link'
     digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft delay, loss, jitter per link'
