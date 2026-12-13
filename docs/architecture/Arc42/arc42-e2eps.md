@@ -7,9 +7,9 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | 1 | Introduction and Goals | See [README](../../../README.md); KPIs: capacity, user throughput, availability, latency |
 | 2 | Constraints | Python; high-complexity spatial/physics computation; no packet-level modelling |
 | 3 | Context and Scope | C4 L1 view `e2eps_context` (Digital Twin and its users) |
-| 4 | Solution Strategy | Split by segment; shared pure libraries (RF/Link, Path); hybrid integration; simulation first (ADR-E2EPS-005..007) |
+| 4 | Solution Strategy | Split by segment; shared pure libraries (RF/Link, Path); hybrid integration; simulation first (ADR-E2EPS-005..008) |
 | 5 | Building Block View | C4 L2 views `digital_twin_containers`, `platform_flow`, `model_flow`; component table in TDD 2.1 |
-| 6 | Runtime View | C4 dynamic view `e2e_run_workflow` |
+| 6 | Runtime View | C4 dynamic view `mode_a_design_validation`, `mode_b_plan_sweep` |
 | 7 | Deployment View | Local Docker Compose (ADR-E2EPS-003) |
 | 8 | Crosscutting Concepts | TBD |
 | 9 | Architecture Decisions | [ADR index](../ADR/README.md) |

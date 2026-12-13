@@ -6,17 +6,17 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 | Field | Value |
 |---|---|
-| Version | 0.2 (draft) |
+| Version | 0.3 (draft) |
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 007 |
+| Related ADRs | ADR-E2EPS-001 to 008 |
 
 ## 2. Scope and Overview
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `e2e_run_workflow`).
+- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
 - Key decisions: see ADRs above.
 
@@ -36,6 +36,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
 | 11 | Gateway/Network Emulator | Emulation | Real-protocol gateway/core emulation with latency/loss injection | Time-step state, faults | Measured behaviour |
 | 12 | Terminal Emulator | Emulation | Terminal and traffic generator for real or virtual UEs | Time-step state, faults | Measured behaviour |
+| 14 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
 | 13 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
@@ -44,7 +45,20 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 - Path first: E2EPS resolves paths from positions and demand, then asks each segment's link adapter for the link budget per hop. If the primary path fails (threshold or injected fault) the alternative is used.
 - Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
+- Frontend to E2EPS is never direct: Frontend, API Gateway, Orchestrator (runs a Study), then E2EPS (ADR-E2EPS-008).
 - Libraries are pure functions with primitives/numpy arrays in and out; domain conversion lives in thin adapters.
+
+### 2.3 Study Modes (ADR-E2EPS-008)
+
+| | Mode A: design validation | Mode B: plan sweep |
+|---|---|---|
+| Question | Does the design meet the SLAs for the demand? | What is the best achievable performance for the design? |
+| Plan source | Fixed or hand-authored plan in the scenario | Mission Planner & Allocation generates candidates |
+| E2EPS use | One run | One run per candidate plan |
+| Output | KPIs vs SLAs: pass/fail, margins | Ranked plans, design comparison |
+| First implementation | Yes | Design-only |
+
+SLA targets per terminal class are part of the scenario. Only two E2EPS modules will be implemented; all other components are diagram-only.
 
 ## 3. UI/UX
 
@@ -69,7 +83,7 @@ Detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/READM
 
 ## 5. Sequence Diagrams
 
-End-to-end simulation run: C4 dynamic view `e2e_run_workflow`. Simulation and emulation split: ADR-E2EPS-007. Emulation flows TBD. Use-case flows are C4 dynamic views or Mermaid sequence diagrams.
+Study flows: C4 dynamic views `mode_a_design_validation` and `mode_b_plan_sweep`. Simulation and emulation split: ADR-E2EPS-007. Emulation flows TBD. Use-case flows are C4 dynamic views or Mermaid sequence diagrams.
 
 ## 6. Configuration and Environment
 

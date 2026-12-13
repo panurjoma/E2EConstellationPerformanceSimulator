@@ -27,4 +27,4 @@ The first implementation stays small. Mixed mode needs clock synchronisation, wh
 
 ## Traceability
 
-TDD sections 2, 5; C4 `e2e_run_workflow`, `model_flow`.
+TDD sections 2, 5; C4 `mode_a_design_validation`, `mode_b_plan_sweep`, `model_flow`.

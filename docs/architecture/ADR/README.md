@@ -11,3 +11,4 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-005](ADR-E2EPS-005-digital-twin-component-decomposition.md) | Proposed | Digital Twin component decomposition |
 | [ADR-E2EPS-006](ADR-E2EPS-006-hybrid-integration-style.md) | Proposed | Hybrid integration style per interface |
 | [ADR-E2EPS-007](ADR-E2EPS-007-simulation-vs-emulation-split.md) | Proposed | Simulation and emulation split |
+| [ADR-E2EPS-008](ADR-E2EPS-008-study-modes-and-mission-planner.md) | Proposed | Study modes and Mission Planner |
