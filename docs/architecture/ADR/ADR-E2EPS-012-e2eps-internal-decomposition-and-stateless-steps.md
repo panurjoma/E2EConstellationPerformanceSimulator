@@ -12,8 +12,9 @@ The E2EPS is a pure evaluator that measures constellation performance for a scen
 
 ## Decision
 
-- Decompose the E2EPS into 6 components and 2 internal libraries (C4 view `e2eps_components`), deliberately consolidated so one worker process image runs the whole pipeline:
+- Decompose the E2EPS into 7 components and 2 internal libraries (C4 view `e2eps_components`), deliberately consolidated so one worker process image runs the whole pipeline:
   - Run Manager (run lifecycle, static configuration loading, step fan-out).
+  - Constraint Validator (hard-constraint checks and violation records, ADR-E2EPS-014).
   - Step Conditions Injector (faults and per-step impairments).
   - Network State Builder (graph and link budgets; memoises reusable stage outputs by input hash, so no separate cache component).
   - Path Resolver (adapter over the Path Optimisation Library).

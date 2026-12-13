@@ -10,6 +10,7 @@ Steps are independent and stateless, so many of these run in parallel.
 sequenceDiagram
     autonumber
     participant RM as Run Manager
+    participant CV as Constraint Validator
     participant CI as Step Conditions Injector
     participant NS as Network State Builder
     participant OM as Orbit Model
@@ -20,12 +21,16 @@ sequenceDiagram
     participant PF as Performance Primitives Library
     participant RP as Results & Metrics Publisher
 
+    RM->>CV: tier 0: plan and constraint catalogue
+    CV-->>RM: valid, or rejected with violation report
     RM->>CI: step task (t, static config ref)
     CI->>NS: active faults + sampled delay, loss, jitter, attenuation per link
     NS->>OM: positions and visibility at t
     OM-->>NS: ephemeris, visibility
     NS->>LL: geometry + link parameters per link
     LL-->>NS: link budget (SINR, throughput) per link
+    NS->>CV: tier 1 and 2: geometry, EIRP, PFD
+    CV->>RP: violations at t (element, constraint, value, limit)
     NS->>PR: graph + link state
     PR->>PL: topology, demand, link state
     PL-->>PR: primary and alternative paths
@@ -75,3 +80,20 @@ flowchart TD
 | Runs | One | N, in parallel |
 | Result use | SLA pass or fail, margins, where and when it breaks | KPIs per plan, ranked by the Mission Planner |
 | E2EPS behaviour | Same pipeline | Same pipeline |
+
+## 3. Plan validation tiers
+
+```mermaid
+flowchart TD
+    P[Plan + constraint catalogue] --> T0{Tier 0: static checks}
+    T0 -->|fail| REJ[Reject before compute, violation report; mode B skips the candidate]
+    T0 -->|pass| STEP[Per time step]
+    STEP --> T1[Tier 1: geometry checks]
+    T1 --> T2[Tier 2: EIRP, PFD, payload power]
+    T2 --> V[Violations recorded per step, link and area]
+    T2 --> K[KPIs still computed and flagged]
+    V --> OBS[Dashboards: where and when hard constraints break]
+    K --> RANK[Mode B ranking excludes non-compliant plans by default]
+```
+
+Hard constraints decide validity. Delay, throughput, availability and capacity are KPIs against the SLA targets and never invalidate a plan.

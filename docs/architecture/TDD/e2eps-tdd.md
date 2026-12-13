@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 013 |
+| Related ADRs | ADR-E2EPS-001 to 014 |
 
 ## 2. Scope and Overview
 
@@ -18,7 +18,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 - Out of scope: packet-level network transport dynamics.
 - C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
-- E2EPS internals (C3, issue #5): 6 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
+- E2EPS internals (C3, issue #5): 7 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
 - Key decisions: see ADRs above.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
@@ -44,6 +44,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library (inside E2EPS, ADR-E2EPS-012) | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
+| 19 | Constraint Rules Library | Library (shared) | Hard-constraint rules (spectrum, capability, payload, power, geometry, structure); used by the Scenario Manager, Mission Planner and E2EPS (ADR-E2EPS-014) | Plan, constraint catalogue, geometry, power | Violations |
 | 18 | Observability & Dashboards (design-only) | Platform | Heatmaps and dashboards per link and per geographic area, embedded in the Frontend | Per-link and per-area metrics | Dashboards |
 
 ### 2.2 Key Design Rules
@@ -71,7 +72,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 | Challenge deliverable | Where | Status |
 |---|---|---|
-| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (6 components, 2 libraries; ADR-E2EPS-012) | Drafted |
+| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (7 components, 2 libraries; ADR-E2EPS-012) | Drafted |
 | 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`, `e2eps_run_workflow`; Mermaid sequence and run flow in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Drafted |
 | 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |
