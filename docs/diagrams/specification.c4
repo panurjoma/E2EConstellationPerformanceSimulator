@@ -1,0 +1,51 @@
+// E2EPS - Global specification.
+// Shared element kinds, tags, relationship kinds and styles.
+// Declare every #Tag here before using it in a model.
+
+specification {
+    color person_amber #C46A00
+    color system_cyan #0A88D1
+    color system_navy #0B2D4D
+    color ext_gray #999999
+
+    element person {
+        style {
+            shape person
+            color person_amber
+        }
+    }
+    element system {
+        style {
+            color system_navy
+        }
+    }
+    element externalSystem {
+        style {
+            color ext_gray
+        }
+    }
+    element container
+    element component
+    element database {
+        style {
+            shape cylinder
+        }
+    }
+    element databus {
+        style {
+            shape queue
+        }
+    }
+
+    tag External
+    tag Proposed
+    tag Accepted
+    tag SpaceSegment
+    tag GroundSegment
+    tag UserSegment
+
+    relationship rest { technology 'HTTP+JSON' }
+    relationship https { technology 'HTTPS' }
+    relationship file { technology 'File exchange' }
+    relationship inProcess { technology 'In-process call' }
+}
