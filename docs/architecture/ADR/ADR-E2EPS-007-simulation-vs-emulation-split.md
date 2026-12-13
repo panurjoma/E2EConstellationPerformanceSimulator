@@ -1,0 +1,30 @@
+# ADR-E2EPS-007: Simulation and Emulation Split
+
+| Field | Value |
+|---|---|
+| Status | Proposed |
+| Date | 2026-12-13 |
+| Author | Pablo Hinojosa |
+
+## Context
+
+The E2EPS is a physical-model simulator and excludes packet-level transport. The Digital Twin must also emulate ground and user assets.
+
+## Decision
+
+- Simulation (E2EPS and models) runs on a discrete time step, faster or slower than real time. It is the default and the only mode in the first implementation.
+- Emulation (Gateway/Network Emulator and Terminal Emulator) runs against a real-time clock with real protocols and impairments.
+- The Orchestrator selects the mode per run and owns the clock. Emulators receive time-step state and faults through Redis Streams and feed measured behaviour back to E2EPS.
+- Emulators are design-only for now (technology TBD).
+
+## Consequences
+
+The first implementation stays small. Mixed mode needs clock synchronisation, which is an open question.
+
+## Alternatives Not Selected
+
+- Emulation-only: too slow and costly for constellation-wide studies.
+
+## Traceability
+
+TDD sections 2, 5; C4 `e2e_run_workflow`, `model_flow`.

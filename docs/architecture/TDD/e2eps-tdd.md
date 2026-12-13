@@ -6,30 +6,70 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 | Field | Value |
 |---|---|
-| Version | 0.1 (draft) |
+| Version | 0.2 (draft) |
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001, 002, 003, 004 |
+| Related ADRs | ADR-E2EPS-001 to 007 |
 
 ## 2. Scope and Overview
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`).
+- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `e2e_run_workflow`).
+- Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
 - Key decisions: see ADRs above.
+
+### 2.1 Component Inventory (ADR-E2EPS-005)
+
+| # | Component | Type | Responsibility | Main inputs | Main outputs |
+|---|---|---|---|---|---|
+| 1 | Frontend | Platform | Scenario config, demand/traffic definition, failure injection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
+| 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
+| 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation, demand, placement, link types, faults, run parameters) | Scenario definitions | Versioned scenarios |
+| 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, own the clock, apply fault events; no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
+| 5 | Data & Results Store | Platform | Persist scenarios, ephemeris cache, intermediate state, KPI time series; serve queries and replays | Scenarios, ephemeris, KPIs | Query results |
+| 6 | Orbit & Constellation Model | Model (Space) | Orbit propagation, ephemeris, visibility and handover geometry | Constellation definition, time window | Ephemeris, visibility |
+| 7 | Space Segment Model | Model (Space) | Payload, beams, ISL, onboard switching, capacity limits; space link adapter | Ephemeris, demand | Space link states, capacity |
+| 8 | Ground Segment Model | Model (Ground) | Gateways, feeder links, cloud/core network; ground link adapter | Gateway config, paths | Ground link states, core capacity |
+| 9 | User Segment & Traffic Model | Model (User) | Terminals, geographic demand, traffic profiles, QoS; user link adapter | Demand definition | Per-terminal demand, user link states |
+| 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
+| 11 | Gateway/Network Emulator | Emulation | Real-protocol gateway/core emulation with latency/loss injection | Time-step state, faults | Measured behaviour |
+| 12 | Terminal Emulator | Emulation | Terminal and traffic generator for real or virtual UEs | Time-step state, faults | Measured behaviour |
+| 13 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
+| L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
+| L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
+
+### 2.2 Key Design Rules
+
+- Path first: E2EPS resolves paths from positions and demand, then asks each segment's link adapter for the link budget per hop. If the primary path fails (threshold or injected fault) the alternative is used.
+- Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
+- Libraries are pure functions with primitives/numpy arrays in and out; domain conversion lives in thin adapters.
 
 ## 3. UI/UX
 
-TBD.
+The Frontend provides: scenario configuration, demand and traffic definition, failure injection, run control and observability dashboards. Detailed screens TBD.
 
 ## 4. API Contracts and Data Model
 
-TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
+Integration style per interface (ADR-E2EPS-006):
+
+| Interface | Style |
+|---|---|
+| Frontend to API Gateway | REST, WebSocket for live telemetry |
+| API Gateway to Scenario Manager, Orchestrator, Data Store | REST |
+| Orchestrator to E2EPS | Async job queue |
+| E2EPS to Orbit Model | gRPC |
+| E2EPS, emulators, Orchestrator, API Gateway on time-step state | Redis Streams |
+| Run lifecycle, faults, KPI ready | Events |
+| Ephemeris cache, KPI results to Data Store | Parquet files |
+| Models and libraries inside E2EPS | In-process |
+
+Detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
 
 ## 5. Sequence Diagrams
 
-TBD. Use-case flows are C4 dynamic views or Mermaid sequence diagrams.
+End-to-end simulation run: C4 dynamic view `e2e_run_workflow`. Simulation and emulation split: ADR-E2EPS-007. Emulation flows TBD. Use-case flows are C4 dynamic views or Mermaid sequence diagrams.
 
 ## 6. Configuration and Environment
 
@@ -67,4 +107,9 @@ ADRs: [index](../ADR/README.md). C4: `docs/diagrams/`. Challenge: `docs/challeng
 
 ## Assumptions and Open Questions for Engineering
 
-TBD.
+Assumptions (to validate):
+- A1. The first implementation runs simulation only; emulators are design-only.
+- A2. Time-step based simulation; step size configurable per scenario.
+- A3. Local single-host deployment (ADR-E2EPS-003).
+
+Open questions: see the design review in issue #3 (to be consolidated here).
