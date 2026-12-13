@@ -12,12 +12,18 @@ The E2EPS is a pure evaluator that measures constellation performance for a scen
 
 ## Decision
 
-- Decompose the E2EPS into 14 components and 2 internal libraries (C4 view `e2eps_components`): Run Controller, Input Loader, Step Planner, Fault Injector, Topology Builder, Link Evaluator, Impairment Applier, Path Resolver, Performance Calculator, Availability & SLA Evaluator, KPI Aggregator, Observability Exporter, Stage Cache, Result Publisher.
+- Decompose the E2EPS into 6 components and 2 internal libraries (C4 view `e2eps_components`), deliberately consolidated so one worker process image runs the whole pipeline:
+  - Run Manager (run lifecycle, static configuration loading, step fan-out).
+  - Step Conditions Injector (faults and per-step impairments).
+  - Network State Builder (graph and link budgets; memoises reusable stage outputs by input hash, so no separate cache component).
+  - Path Resolver (adapter over the Path Optimisation Library).
+  - Performance & SLA Evaluator (capacity, throughput, latency, availability and SLA verdict).
+  - Results & Metrics Publisher (KPI reduction, per-link and per-area metrics for observability, provenance and publishing).
 - Static inputs come from the study configuration. Per-step inputs (positions, impairments, attenuation, faults) are injected at each step. Impairments are sampled with a seed derived from the step index, so runs are reproducible.
 - Each time step is independent and can run in parallel. The Step Planner fans out step tasks and the KPI Aggregator reduces the results.
 - The Path Optimisation Library and a new Performance Primitives Library (capacity, throughput, queueing delay, availability maths) live inside the E2EPS because only the E2EPS uses them. They are pure functions behind thin adapters (Path Resolver, Performance Calculator).
 - The RF/Link Library stays outside the E2EPS because the Space, Ground and User models also use it. It moves inside only if that stops being true.
-- Observability is first-class: the Observability Exporter emits per-link and per-geographic-cell metrics. A design-only Observability & Dashboards container renders heatmaps and dashboards in the Frontend.
+- Observability is first-class: the Results & Metrics Publisher emits per-link and per-geographic-cell metrics. A design-only Observability & Dashboards container renders heatmaps and dashboards in the Frontend.
 
 ## Assumption
 
@@ -27,6 +33,7 @@ Spacecraft state is not carried between steps. Power delivery degradation, therm
 
 - Runs scale horizontally by step and by plan (ADR-E2EPS-011).
 - Stage outputs are cacheable by input hash.
+- The six components are one deployable (a single worker image, in-process calls). Splitting them later is possible because the boundaries are pure functions over typed inputs.
 - Effects that depend on earlier steps (queues, handover hysteresis, onboard state) cannot be modelled without revisiting this ADR.
 
 ## Alternatives Not Selected
@@ -36,4 +43,4 @@ Spacecraft state is not carried between steps. Power delivery degradation, therm
 
 ## Traceability
 
-ADR-E2EPS-005, 007, 009, 011; C4 `e2eps_components`; issue #5.
+ADR-E2EPS-005, 007, 009, 011; C4 `e2eps_components`, `e2eps_run_workflow`; issue #5.

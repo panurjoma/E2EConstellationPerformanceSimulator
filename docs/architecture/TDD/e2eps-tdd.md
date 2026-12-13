@@ -16,9 +16,9 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
+- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
-- E2EPS internals (C3, issue #5): see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
+- E2EPS internals (C3, issue #5): 6 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
 - Key decisions: see ADRs above.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
@@ -71,8 +71,8 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 | Challenge deliverable | Where | Status |
 |---|---|---|
-| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (issue #5, in progress) | Partial |
-| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`; detailed internal workflow TBD | Partial |
+| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (6 components, 2 libraries; ADR-E2EPS-012) | Drafted |
+| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`, `e2eps_run_workflow`; Mermaid sequence and run flow in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Drafted |
 | 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |
 
