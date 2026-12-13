@@ -20,8 +20,8 @@ A plan must be checked against constraints before and during evaluation. Some co
 
 | Tier | When | Needs | Examples |
 |---|---|---|---|
-| 0 | Before the run | Plan and constraint catalogue only | Frequency, bandwidth, polarisation and optical wavelength within the allocation for the link type, direction and segment (SC, GW, terminal); carrier overlap and reuse pattern; terminal, gateway and payload capability for band, polarisation, link type and modulation; beams per satellite, carriers per beam, bandwidth, ISL terminals and simultaneous links; planned power per beam, carrier and terminal, and satellite total power; every assignment references an existing element, time tags ordered and inside the window, no double-assigned beam |
-| 1 | Per step | Geometry (no link budget) | Minimum elevation, gateway and ISL visibility, slew rate, minimum dwell time at handovers |
+| 0 | Before the run | Plan and constraint catalogue only | Frequency, bandwidth, polarisation and optical wavelength within the allocation for the link type, direction and segment (SC, GW, terminal); co-frequency reuse between beams (carriers sharing one beam and channel are allowed, ADR-E2EPS-015); terminal, gateway and payload capability for band, polarisation, link type and modulation; beams per satellite, carriers per beam, bandwidth, ISL terminals and simultaneous links; planned power per beam, carrier and terminal, and satellite total power; every assignment references an existing element, time tags ordered and inside the window, no double-assigned beam |
+| 1 | Per step | Geometry (no link budget) | Minimum elevation, gateway and ISL visibility (slew and dwell checks are out of scope: reconfiguration is seamless, ADR-E2EPS-015) |
 | 2 | Per step | Geometry and transmit power | EIRP and EIRP density, power flux density at the ground, out-of-band emission limits, instantaneous payload power and thermal draw (only if modelled) |
 
 **Behaviour**
@@ -49,4 +49,4 @@ A plan must be checked against constraints before and during evaluation. Some co
 
 ## Traceability
 
-ADR-E2EPS-008, 012, 013; C4 `e2eps_components`, `e2eps_run_workflow`, `model_flow`; issue #5.
+ADR-E2EPS-008, 012, 013, 015; C4 `e2eps_components`, `e2eps_run_workflow`, `model_flow`; issue #5.

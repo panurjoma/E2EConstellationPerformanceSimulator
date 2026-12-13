@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 014 |
+| Related ADRs | ADR-E2EPS-001 to 015 |
 
 ## 2. Scope and Overview
 
@@ -143,6 +143,11 @@ Assumptions (to validate):
 - A1. The first implementation runs simulation only; emulators are design-only.
 - A2. Time-step based simulation; step size configurable per scenario.
 - A3. Local single-host deployment (ADR-E2EPS-003).
+- A4. Network reconfiguration between plan intervals is seamless and instantaneous: no handover interruption or switching delay is modelled (ADR-E2EPS-015).
+- A5. The constellation is stateless between steps; power delivery, thermal and other onboard-state degradation is not modelled and may be added as configuration (ADR-E2EPS-012).
+- A6. Carriers and terminals may share a beam and channel through contention; the shared-channel model decides which signals a terminal demodulates (detail TBD, ADR-E2EPS-015).
+- A7. A scenario holds several constellation designs and beam layouts; a plan names the design and the beam each carrier signal uses for each terminal at each time (ADR-E2EPS-015).
+- A8. The constraint catalogue (spectrum allocations, payload and terminal limits, regulatory limits) is a scenario input provided by Engineering (ADR-E2EPS-014).
 
 Answered:
 - Q10 (decision, ADR-E2EPS-010): calibration uses per-link delay, loss, jitter and throughput/availability by link type and segment, daily aggregation. Exact TM channels remain an Engineering question.

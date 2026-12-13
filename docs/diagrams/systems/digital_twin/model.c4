@@ -77,7 +77,7 @@ model {
             path_library = component 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns primary and alternative paths. Used only by the E2EPS.' {
                 #Library
             }
-            perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths. Used only by the E2EPS.' {
+            perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths, plus the shared-channel (contention) model deciding which carrier signals a terminal demodulates (detail TBD). Used only by the E2EPS.' {
                 #Library
             }
         }
