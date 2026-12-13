@@ -112,4 +112,13 @@ Assumptions (to validate):
 - A2. Time-step based simulation; step size configurable per scenario.
 - A3. Local single-host deployment (ADR-E2EPS-003).
 
-Open questions: see the design review in issue #3 (to be consolidated here).
+Open questions (design review, to be resolved with Engineering and the architect):
+- Q1. Constellation parameters (Rivada 600: shells, inclination, ISL topology, beam layout) and the source of truth for them.
+- Q2. Required KPI definitions, targets and accuracy (capacity per beam or per user, availability percentile, latency end-to-end or per hop).
+- Q3. Time step size and simulated duration, and acceptable run time per scenario (compute budget).
+- Q4. Propagation inputs (rain, atmosphere, interference) and their data sources.
+- Q5. Demand model: source of geographic demand and traffic profiles.
+- Q6. Emulation: what real assets or protocols are targeted, and how real-time and simulated clocks are synchronised.
+- Q7. Fault model: types, scheduling, and whether faults are deterministic or stochastic.
+- Q8. Authentication and multi-user needs for the Frontend and API Gateway (local-only for now).
+- Q9. Reproducibility: random seeds and scenario/code version pinning in results.
