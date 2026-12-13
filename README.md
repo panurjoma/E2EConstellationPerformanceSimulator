@@ -28,9 +28,48 @@ The E2EPS evaluates a constellation design, link types, terminals and gateways a
 - **Mode A, design validation:** does the design meet the SLAs for the demand?
 - **Mode B, plan sweep:** generate candidate mission plans, evaluate each, rank them.
 
-![Digital Twin solution architecture](docs/diagrams/assets/systems/digital_twin/solution_architecture.png)
+```mermaid
+flowchart LR
+    users["Systems / RF / Network<br/>Engineers"]
 
-Explore the interactive version with `make c4-start` (view `solution_architecture`). Regenerate the image with `make c4-export`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
+    subgraph platform["Digital Twin: platform"]
+        FE["Frontend<br/>scenario, demand, SLAs, faults,<br/>study mode, observability"]
+        GW["API Gateway"]
+        ORC["Orchestrator<br/>runs Studies, owns the clock"]
+        SCN["Scenario & Config Manager<br/>design, demand, SLAs, plans"]
+        MP["Mission Planner & Allocation<br/>(design-only)"]
+        DS[("Data & Results Store")]
+    end
+
+    subgraph eval["Evaluation"]
+        E2["E2EPS<br/>capacity, throughput,<br/>latency, availability"]
+    end
+
+    subgraph emu["Emulation (design-only)"]
+        GE["Gateway / Network<br/>Emulator"]
+        TE["Terminal Emulator"]
+    end
+
+    users --> FE
+    FE -->|REST| GW
+    GW -.->|WebSocket telemetry| FE
+    GW -->|REST| SCN
+    GW -->|REST| ORC
+    GW -->|query KPIs| DS
+    SCN --> DS
+    ORC -->|load scenario| SCN
+    ORC -->|"mode B: request plans"| MP
+    MP -->|read design, demand, SLAs| SCN
+    MP -->|store plans, rank KPIs| DS
+    ORC -->|"job queue: one run per plan"| E2
+    E2 -->|KPIs, Parquet| DS
+    ORC -->|"Redis Streams: replay best plan"| GE
+    ORC -->|"Redis Streams: replay best plan"| TE
+    GE -->|measured behaviour| E2
+    TE -->|measured behaviour| E2
+```
+
+The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
 
 ## Scope: three segments
 
