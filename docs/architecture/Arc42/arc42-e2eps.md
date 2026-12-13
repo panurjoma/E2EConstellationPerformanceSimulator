@@ -22,9 +22,13 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | Term | Meaning |
 |---|---|
 | Scenario | Versioned definition of a design (constellation, link types, terminals, gateways), demand, SLA targets, faults and run parameters |
-| Plan (mission plan) | Time-tagged configuration timeline (beam, frequency, power, gateway assignment) |
+| Plan (mission plan) | Time-tagged assignments: for each terminal and time, which beam (of which design) each carrier signal uses, the terminals it serves and the ordered ground and space nodes it traverses, plus frequency and power. Reconfiguration is assumed seamless (ADR-E2EPS-015) |
 | Run | One E2EPS evaluation of a scenario with one plan |
 | Study | A set of runs launched by the Orchestrator in mode A (design validation) or mode B (plan sweep) |
 | SLA target | Per terminal class availability, throughput and latency the design must meet |
+| Carrier ID | Stable identifier of a carrier signal in the plan. One carrier ID may be assigned to several overlapping beams for outage protection (ADR-E2EPS-015) |
+| Transparent / regenerative payload | Satellite amplifies and translates the signal, carrying noise forward, or demodulates and remodulates it; end-to-end SINR combines differently (ADR-E2EPS-017) |
+| Hard constraint | Validity rule for a plan (spectrum, capability, payload, power, regulatory, structure). Checked before and during the run; see ADR-E2EPS-014 |
+| Soft metric | Delay, throughput, availability or capacity: a KPI against the SLA target, never a validity condition |
 | Emulator profile | Delay, loss and jitter parameters per link type and segment; set in the Frontend today, calibrated from production telemetry in the future (ADR-E2EPS-010) |
 | Execution mode | Simulation (discrete time step) or emulation (real-time), see ADR-E2EPS-007 |

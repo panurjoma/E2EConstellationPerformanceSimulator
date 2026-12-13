@@ -66,6 +66,26 @@ model {
             #Model
             #Proposed
             technology 'Python'
+
+            run_manager = component 'Run Manager' 'Accepts the job, loads and validates the static study configuration (frequencies, polarisations, link config, SLAs, plan), owns run lifecycle and fans the window out into independent time-step tasks.'
+            conditions_injector = component 'Step Conditions Injector' 'Per step: active faults plus sampled delay, loss, jitter and attenuation per link, seeded per step for reproducibility.'
+            constraint_validator = component 'Constraint Validator' 'Hard constraints. Pre-run (reject early with reasons): static plan checks plus line of sight, elevation and hop visibility over the plan window. Per step (flag, not abort): shared power budget, EIRP, PFD, out-of-band and payload limits.'
+            network_state_builder = component 'Network State Builder' 'Per step and carrier hop: positions and geometry (Orbit Model), antenna gain with scan loss and pointing, XPD, Doppler, impairments, shared power per asset and C and N per hop (RF/Link Library). Reuses a hop result already computed for the same inputs (memoised by input hash).'
+            interference_evaluator = component 'Interference Evaluator' 'Computes aggregate interference per carrier hop from other carriers plan data and geometry (spectral overlap, adjacent, cross-pol, inter-beam, adjacent satellites). Accepts a plan dB delta per step, added or overriding.'
+            path_resolver = component 'Path Binder' 'Binds each carrier planned path (ordered ground and space nodes, shared by its terminals) onto the network graph, checks continuity and node and link availability, and passes the exact configuration on. Uses a backup path only if the plan lists one. Does not choose paths.'
+            performance_sla_evaluator = component 'Performance & SLA Evaluator' 'C/(N+I), transparent or regenerative combination per payload, MODCOD selection and link margin, then capacity, throughput, delay and availability per carrier (OR over its overlapping beams), link, terminal class and region, with the SLA verdict.'
+            results_publisher = component 'Results & Metrics Publisher' 'Reduces independent step results into KPIs, emits per-link and per-geographic-cell metrics for heatmaps and dashboards, writes provenance and publishes step state.'
+            interference_library = component 'Interference Library' 'Pure functions: spectral overlap, antenna discrimination, polarisation isolation and aggregation. Used only by the E2EPS.' {
+                #Library
+            }
+            perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths, plus the shared-channel (contention) model deciding which carrier signals a terminal demodulates (detail TBD). Used only by the E2EPS.' {
+                #Library
+            }
+        }
+
+        observability = container 'Observability & Dashboards' 'Design-only. Heatmaps and dashboards of constellation performance per link and per geographic area, embedded in the Frontend.' {
+            #Platform
+            technology 'TBD'
         }
 
         // Emulation
@@ -95,7 +115,11 @@ model {
             #Library
             technology 'Python library'
         }
-        path_library = container 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns primary and alternative paths. Used by E2EPS through a thin adapter.' {
+        path_library = container 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns candidate paths (nodes in order). Used by the Mission Planner to write paths into plans; the E2EPS does not choose paths.' {
+            #Library
+            technology 'Python library'
+        }
+        constraint_library = container 'Constraint Rules Library' 'Pure functions: hard-constraint rules (spectrum, capability, payload limits, power, structure, geometry) over a plan and a constraint catalogue. Shared by the Scenario Manager, Mission Planner and E2EPS.' {
             #Library
             technology 'Python library'
         }
@@ -136,7 +160,6 @@ model {
     digital_twin.e2eps -[inProcess]-> digital_twin.space_model 'Evaluate space segment'
     digital_twin.e2eps -[inProcess]-> digital_twin.ground_model 'Evaluate ground segment'
     digital_twin.e2eps -[inProcess]-> digital_twin.user_model 'Evaluate demand and traffic'
-    digital_twin.e2eps -[inProcess]-> digital_twin.path_library 'Select primary and alternative paths'
     digital_twin.space_model -[inProcess]-> digital_twin.link_library 'Link budget (ISL, access beams)'
     digital_twin.ground_model -[inProcess]-> digital_twin.link_library 'Link budget (feeder links)'
     digital_twin.user_model -[inProcess]-> digital_twin.link_library 'Link budget (user links)'
@@ -149,4 +172,33 @@ model {
     digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
     digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
     digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
+
+    // Observability
+    digital_twin.frontend -[rest]-> digital_twin.observability 'Embed dashboards and heatmaps'
+    digital_twin.observability -[rest]-> digital_twin.data_store 'Query per-link and per-area metrics'
+
+    // E2EPS internals (C3)
+    digital_twin.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Pre-run: validate plan and geometry over the window'
+    digital_twin.e2eps.run_manager -[event]-> digital_twin.orchestrator 'Run status and validation report (rejection reasons)'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.conditions_injector 'Step task'
+    digital_twin.e2eps.conditions_injector -[inProcess]-> digital_twin.e2eps.network_state_builder 'Faults and impairments at step'
+    digital_twin.e2eps.network_state_builder -[grpc]-> digital_twin.orbit_model 'Positions at step'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.link_library 'Link budget'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.constraint_validator 'Per step: shared power, EIRP and PFD checks'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.constraint_library 'Evaluate rules'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.results_publisher 'Violations per step'
+    digital_twin.mission_planner -[inProcess]-> digital_twin.constraint_library 'Generate only valid plans'
+    digital_twin.scenario_manager -[inProcess]-> digital_twin.constraint_library 'Validate scenario and plan on save (tier 0)'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.interference_evaluator 'Geometry, power and gains per carrier hop'
+    digital_twin.e2eps.interference_evaluator -[inProcess]-> digital_twin.e2eps.interference_library 'Overlap, discrimination, aggregation'
+    digital_twin.e2eps.interference_evaluator -[inProcess]-> digital_twin.e2eps.path_resolver 'Interference per hop'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.path_resolver 'Graph and link state'
+    digital_twin.e2eps.path_resolver -[inProcess]-> digital_twin.e2eps.performance_sla_evaluator 'Carrier paths with link state'
+    digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.perf_library 'Capacity, throughput, delay, availability'
+    digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.results_publisher 'Step result'
+    digital_twin.e2eps.results_publisher -[bulk]-> digital_twin.data_store 'KPIs, metrics, provenance'
+    digital_twin.e2eps.results_publisher -[stream]-> digital_twin.event_bus 'Time-step state'
+    digital_twin.e2eps.results_publisher -[inProcess]-> digital_twin.e2eps.run_manager 'Run complete'
+    digital_twin.mission_planner -[inProcess]-> digital_twin.path_library 'Select carrier paths for the plan'
 }

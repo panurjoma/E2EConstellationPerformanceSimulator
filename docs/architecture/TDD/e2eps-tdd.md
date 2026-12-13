@@ -10,14 +10,15 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 011 |
+| Related ADRs | ADR-E2EPS-001 to 018 |
 
 ## 2. Scope and Overview
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
+- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
+- E2EPS internals (C3, issue #5): 8 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
 - Key decisions: see ADRs above.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
@@ -27,7 +28,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 1 | Frontend | Platform | Scenario config, demand/traffic definition, SLA targets, failure injection, emulator configuration tab, Study mode A/B and plan selection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
 | 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
 | 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, emulator profiles, faults, run parameters) | Scenario definitions | Versioned scenarios |
-| 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, own the clock, apply fault events; no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
+| 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, apply fault events, supply the run time base (ADR-E2EPS-018); no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
 | 5 | Data & Results Store | Platform | Persist scenarios, ephemeris cache, intermediate state, KPI time series; serve queries and replays | Scenarios, ephemeris, KPIs | Query results |
 | 6 | Orbit & Constellation Model | Model (Space) | Orbit propagation, ephemeris, visibility and handover geometry | Constellation definition, time window | Ephemeris, visibility |
 | 7 | Space Segment Model | Model (Space) | Payload, beams, ISL, onboard switching, capacity limits; space link adapter | Ephemeris, demand | Space link states, capacity |
@@ -42,11 +43,13 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
-| L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
+| L2 | Path Optimisation Library | Library (Mission Planner, ADR-E2EPS-015) | Candidate path selection from topology, demand and link state; used to write paths into plans | Topology, demand, link state | Ordered node paths |
+| 19 | Constraint Rules Library | Library (shared) | Hard-constraint rules (spectrum, capability, payload, power, geometry, structure); used by the Scenario Manager, Mission Planner and E2EPS (ADR-E2EPS-014) | Plan, constraint catalogue, geometry, power | Violations |
+| 18 | Observability & Dashboards (design-only) | Platform | Heatmaps and dashboards per link and per geographic area, embedded in the Frontend | Per-link and per-area metrics | Dashboards |
 
 ### 2.2 Key Design Rules
 
-- Path first: E2EPS resolves paths from positions and demand, then asks each segment's link adapter for the link budget per hop. If the primary path fails (threshold or injected fault) the alternative is used.
+- Paths come from the plan: for each carrier and interval the plan lists the ordered ground and space nodes (shared by the carrier's terminals). The E2EPS binds that path to the network and asks each segment's link adapter for the link budget per hop. A backup path is used only if the plan lists one; otherwise the carrier is unavailable when a node or link fails (ADR-E2EPS-015).
 - Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
 - Frontend to E2EPS is never direct: Frontend, API Gateway, Orchestrator (runs a Study), then E2EPS (ADR-E2EPS-008).
 - Emulator profiles are set by engineers in the Frontend emulator configuration tab before a Study and stored with the scenario. In production they would be adjusted automatically from historical telemetry, recency-weighted (ADR-E2EPS-010).
@@ -69,8 +72,8 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 | Challenge deliverable | Where | Status |
 |---|---|---|
-| 1. E2EPS software architecture diagram | C4 L3 view of E2EPS (to be created) | TBD (next issue) |
-| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`; detailed internal workflow TBD | Partial |
+| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (8 components, 2 libraries; ADR-E2EPS-012) | Drafted |
+| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`, `e2eps_run_workflow`; Mermaid sequence and run flow in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Drafted |
 | 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |
 
@@ -115,7 +118,7 @@ TBD (structured logs expected, per architectural principles).
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
 - CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
-- Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011.
+- Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011. Compute and caching: ADR-E2EPS-013.
 
 ## 10. Security
 
@@ -140,6 +143,15 @@ Assumptions (to validate):
 - A1. The first implementation runs simulation only; emulators are design-only.
 - A2. Time-step based simulation; step size configurable per scenario.
 - A3. Local single-host deployment (ADR-E2EPS-003).
+- A4. Network reconfiguration between plan intervals is seamless and instantaneous: no handover interruption or switching delay is modelled (ADR-E2EPS-015).
+- A5. The constellation is stateless between steps; power delivery, thermal and other onboard-state degradation is not modelled and may be added as configuration (ADR-E2EPS-012).
+- A6. Carriers and terminals may share a beam and channel through contention; the shared-channel model decides which signals a terminal demodulates (detail TBD, ADR-E2EPS-015).
+- A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
+- A9. Signals couple through the asset's power shared among the signals passing through it, and through interference computed by the Interference Evaluator or given in the plan as a dB delta per step (ADR-E2EPS-016, 017).
+- A11. Payload type (transparent or regenerative) is a scenario field per satellite and ISL (ADR-E2EPS-017).
+- A12. A carrier has a stable ID and may be assigned to several overlapping beams to protect against outage (ADR-E2EPS-015).
+- A10. Doppler, antenna patterns, a MODCOD table and demand per carrier are required scenario inputs provided by Engineering (ADR-E2EPS-016).
+- A8. The constraint catalogue (spectrum allocations, payload and terminal limits, regulatory limits) is a scenario input provided by Engineering (ADR-E2EPS-014).
 
 Answered:
 - Q10 (decision, ADR-E2EPS-010): calibration uses per-link delay, loss, jitter and throughput/availability by link type and segment, daily aggregation. Exact TM channels remain an Engineering question.
@@ -149,7 +161,7 @@ Answered:
 - Q1 (assumption, to validate with Engineering): constellation defined by scenario parameters (shells, altitude, inclination, satellites per plane, ISL topology, beam layout); start from public filings, replace with official values.
 - Q2 (assumption): capacity per beam and per user class; throughput per terminal (P50/P95); availability as % of time per terminal class; latency one-way user to ground with per-hop breakdown; targets from scenario SLAs.
 - Q3 (assumption): configurable time step, default 60 s, finer at handover events; first target is one orbital period in minutes on a laptop via vectorised numpy and an ephemeris cache.
-- Q4 (assumption, to validate): free-space loss plus ITU-R rain, gas and cloud models with a configurable rain rate; interference as a margin until Engineering provides a model.
+- Q4 (assumption, to validate): free-space loss plus ITU-R rain, gas and cloud models with a configurable rain rate; interference computed by the Interference Evaluator (ADR-E2EPS-017).
 - Q5 (assumption): population-density grid scaled by terminal class and take rate, from the Demand & Traffic Emulator, overridable in the scenario.
 - Q6 (decision): emulation is out of scope for the first implementation; emulator profiles are parameters, so no real-time clock synchronisation is needed now.
 - Q7 (decision): deterministic, time-tagged faults in the scenario; stochastic faults with a seed are a later extension.

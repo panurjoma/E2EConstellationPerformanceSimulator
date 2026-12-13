@@ -28,6 +28,9 @@ deployment {
             instanceOf digital_twin.e2eps
             instanceOf digital_twin.orbit_model
         }
+        node gpu 'GPU worker pool (optional, design-only)' 'Same array kernels on a GPU backend for very large runs.' {
+            instanceOf digital_twin.orbit_model
+        }
         node emulation 'Container platform: emulation' 'Optional. One emulator instance per link.' {
             instanceOf digital_twin.gateway_emulator
             instanceOf digital_twin.terminal_emulator
@@ -55,6 +58,9 @@ deployment {
         }
         node az_compute 'Azure Batch / Container Apps jobs (CPU, optional GPU pool)' 'Autoscaled. One task per run or per plan in mode B.' {
             instanceOf digital_twin.e2eps
+            instanceOf digital_twin.orbit_model
+        }
+        node az_gpu 'Azure Batch GPU pool (optional, design-only)' 'Same array kernels on a GPU backend for very large runs.' {
             instanceOf digital_twin.orbit_model
         }
         node az_emulation 'Azure Container Apps: emulation' 'Optional. One emulator instance per link.' {
