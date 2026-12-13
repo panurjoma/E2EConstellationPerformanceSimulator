@@ -1,0 +1,26 @@
+line-length = 130
+target-version = "py311"
+
+[lint]
+select = [
+    "B",   # flake8-bugbear
+    "I",   # isort
+    "E",   # pycodestyle - errors
+    "W",   # pycodestyle - warnings
+    "F",   # pyflakes
+    "N",   # pep8-naming
+    "T10", # flake8-debugger
+    "UP",  # pyupgrade
+    "RUF", # ruff
+    "C4",  # flake8-comprehensions
+    "DTZ", # flake8-datetimez
+]
+
+ignore = [
+    "RUF059", # unused unpacked variables
+    "RUF005",
+]
+
+isort.combine-as-imports = true
+isort.known-first-party = ["e2eps"]
+isort.known-local-folder = ["tests"]

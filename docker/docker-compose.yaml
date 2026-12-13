@@ -1,0 +1,33 @@
+name: e2eps
+
+services:
+  e2eps:
+    image: e2eps:local
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: e2eps-prod
+
+  e2eps_tests:
+    image: e2eps-tests:local
+    build:
+      context: ..
+      dockerfile: docker/Dockerfile
+      target: e2eps-test
+    volumes:
+      - ../reports:/app/reports
+
+  likec4:
+    image: likec4/likec4:1.59.4
+    ports:
+      - "5173:5173"
+      - "24678:24678"
+    volumes:
+      - ../docs/diagrams:/data
+    command: start --no-use-dot --host 0.0.0.0
+    init: true
+    environment:
+      - CHOKIDAR_USEPOLLING=1
+      - CHOKIDAR_INTERVAL=200
+    stdin_open: true
+    tty: true

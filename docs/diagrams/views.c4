@@ -1,0 +1,10 @@
+views {
+    view index {
+        title 'System Landscape'
+        description 'All systems in scope of the E2EPS challenge. Add systems here when they should appear in the landscape.'
+
+        include *
+
+        autoLayout TopBottom
+    }
+}

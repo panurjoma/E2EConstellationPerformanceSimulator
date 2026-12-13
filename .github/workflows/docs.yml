@@ -1,0 +1,31 @@
+name: Docs
+
+on:
+  pull_request:
+    paths:
+      - "docs/diagrams/**"
+      - "Makefile"
+      - ".github/workflows/docs.yml"
+  push:
+    branches: [main]
+    paths:
+      - "docs/diagrams/**"
+
+permissions:
+  contents: read
+
+jobs:
+  likec4:
+    name: Validate LikeC4 model
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate model (syntax and semantics)
+        run: make c4-validate
+      - name: Build static site and check view layouts
+        run: make c4-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: c4-site
+          path: docs/diagrams/dist
+          if-no-files-found: error

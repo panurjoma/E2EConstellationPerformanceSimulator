@@ -1,0 +1,102 @@
+SHELL          := /bin/bash
+DOCKER_COMPOSE ?= docker compose
+COMPOSE_FILE   := docker/docker-compose.yaml
+COMPOSE        := $(DOCKER_COMPOSE) -f $(COMPOSE_FILE)
+NUM_PROCS      := $(shell expr `nproc` - 1)
+LIKEC4_IMAGE   ?= likec4/likec4:1.59.4
+DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
+
+##############################################################################
+# Docker images
+##############################################################################
+.PHONY: e2eps-build ## Build the E2EPS production Docker image.
+e2eps-build:
+	$(COMPOSE) build --pull e2eps
+
+.PHONY: e2eps-run ## Run the E2EPS production image locally.
+e2eps-run: e2eps-build
+	$(COMPOSE) run --rm e2eps
+
+##############################################################################
+# Tests
+##############################################################################
+.PHONY: e2eps-test-build ## Build the Docker image used for tests, lint and mypy.
+e2eps-test-build:
+	$(COMPOSE) build --pull e2eps_tests
+
+.PHONY: e2eps-unit-test ## Run unit tests using pytest.
+e2eps-unit-test: e2eps-test-build
+	$(COMPOSE) run --rm e2eps_tests pytest -v -rsf -n $(NUM_PROCS) --dist worksteal tests
+
+.PHONY: e2eps-unit-test-coverage ## Run unit tests with coverage (fails under 80%) and write reports/.
+e2eps-unit-test-coverage: e2eps-test-build
+	mkdir -p reports
+	$(COMPOSE) run --rm e2eps_tests pytest -v -n $(NUM_PROCS) --dist worksteal \
+		--junitxml=reports/test-results.xml --cov=e2eps --cov-report=term-missing --cov-report=xml:reports/cov.xml tests
+
+.PHONY: e2eps-single-test ## Run a single test (usage: make e2eps-single-test TEST="tests/test_package.py::test_name").
+e2eps-single-test: e2eps-test-build
+	$(COMPOSE) run --rm e2eps_tests pytest -v -rsf $(TEST)
+
+##############################################################################
+# Static analysis
+##############################################################################
+.PHONY: e2eps-mypy ## Run mypy.
+e2eps-mypy: e2eps-test-build
+	$(COMPOSE) run --rm e2eps_tests mypy --config-file=./mypy.ini src tests
+
+.PHONY: e2eps-lint ## Run ruff check and format check.
+e2eps-lint: e2eps-test-build
+	$(COMPOSE) run --rm e2eps_tests bash -c "ruff check src tests && ruff format --check src tests"
+
+.PHONY: e2eps-check ## Run lint, mypy and unit tests with coverage (what CI runs).
+e2eps-check: e2eps-lint e2eps-mypy e2eps-unit-test-coverage
+
+##############################################################################
+# C4 diagrams (LikeC4, sources in docs/diagrams)
+##############################################################################
+.PHONY: c4-start ## Start the LikeC4 live-reload server in background: http://localhost:5173
+c4-start:
+	$(COMPOSE) up -d likec4
+
+.PHONY: c4-stop ## Stop the LikeC4 server.
+c4-stop:
+	$(COMPOSE) down
+
+.PHONY: c4-logs ## Tail the LikeC4 server logs.
+c4-logs:
+	$(COMPOSE) logs -f likec4
+
+.PHONY: c4-preview ## Run the LikeC4 live-reload server in the foreground.
+c4-preview:
+	docker run --rm -v "$(DIAGRAMS_DIR):/data" -e CHOKIDAR_USEPOLLING=1 -e CHOKIDAR_INTERVAL=200 \
+		-p 5173:5173 -p 24678:24678 --init $(LIKEC4_IMAGE) start --no-use-dot --host 0.0.0.0
+
+.PHONY: c4-validate ## Validate the C4 model (fails on syntax/semantic errors).
+c4-validate:
+	docker run --rm -v "$(DIAGRAMS_DIR):/data" $(LIKEC4_IMAGE) validate --no-layout
+
+.PHONY: c4-build ## Build the static LikeC4 site into docs/diagrams/dist and fail on layout errors.
+c4-build:
+	set -o pipefail; docker run --rm -v "$(DIAGRAMS_DIR):/data" \
+		--tmpfs /usr/local/lib/node_modules/likec4/node_modules/.vite/:rw,noexec,nosuid,size=64m \
+		$(LIKEC4_IMAGE) build --no-use-dot -o dist 2>&1 | tee /tmp/likec4-build.log; \
+	! grep -q "Fail layout view" /tmp/likec4-build.log
+
+.PHONY: c4-export ## Export all views as PNG into docs/diagrams/assets.
+c4-export:
+	docker run --rm -v "$(DIAGRAMS_DIR):/data" $(LIKEC4_IMAGE) export png -t 30 --no-use-dot --outdir assets
+
+.PHONY: c4-export-mermaid ## Export all views as Mermaid into docs/diagrams/assets.
+c4-export-mermaid:
+	docker run --rm -v "$(DIAGRAMS_DIR):/data" $(LIKEC4_IMAGE) gen mermaid -t 30 --no-use-dot --outdir assets
+
+##############################################################################
+# Help
+##############################################################################
+.PHONY: help
+help:
+	@grep -E '^.PHONY:.*?## .*$$' $(MAKEFILE_LIST) | sort | \
+	awk 'BEGIN {FS = ".PHONY:|##"}; {printf "\033[36m%s\033[0m %s\n", $$2, $$3}'
+
+.DEFAULT_GOAL := help
