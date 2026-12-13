@@ -24,7 +24,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 | # | Component | Type | Responsibility | Main inputs | Main outputs |
 |---|---|---|---|---|---|
-| 1 | Frontend | Platform | Scenario config, demand/traffic definition, failure injection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
+| 1 | Frontend | Platform | Scenario config, demand/traffic definition, SLA targets, failure injection, Study mode A/B and plan selection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
 | 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
 | 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, faults, run parameters) | Scenario definitions | Versioned scenarios |
 | 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, own the clock, apply fault events; no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
@@ -60,9 +60,18 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 SLA targets per terminal class are part of the scenario. Only two E2EPS modules will be implemented; all other components are diagram-only.
 
+### 2.4 Challenge Deliverable Mapping
+
+| Challenge deliverable | Where | Status |
+|---|---|---|
+| 1. E2EPS software architecture diagram | C4 L3 view of E2EPS (to be created) | TBD (next issue) |
+| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`; detailed internal workflow TBD | Partial |
+| 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
+| 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |
+
 ## 3. UI/UX
 
-The Frontend provides: scenario configuration, demand and traffic definition, failure injection, run control and observability dashboards. Detailed screens TBD.
+The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
 
 ## 4. API Contracts and Data Model
 

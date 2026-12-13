@@ -6,7 +6,7 @@ model {
         #Proposed
 
         // Platform
-        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, failure injection, run control and observability dashboards.' {
+        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, run control and observability dashboards.' {
             #Platform
             technology 'Web UI'
         }

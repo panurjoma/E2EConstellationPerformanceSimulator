@@ -15,4 +15,15 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | 9 | Architecture Decisions | [ADR index](../ADR/README.md) |
 | 10 | Quality Requirements | TBD |
 | 11 | Risks and Technical Debt | TBD |
-| 12 | Glossary | TBD |
+| 12 | Glossary | See below |
+
+## Glossary
+
+| Term | Meaning |
+|---|---|
+| Scenario | Versioned definition of a design (constellation, link types, terminals, gateways), demand, SLA targets, faults and run parameters |
+| Plan (mission plan) | Time-tagged configuration timeline (beam, frequency, power, gateway assignment) |
+| Run | One E2EPS evaluation of a scenario with one plan |
+| Study | A set of runs launched by the Orchestrator in mode A (design validation) or mode B (plan sweep) |
+| SLA target | Per terminal class availability, throughput and latency the design must meet |
+| Execution mode | Simulation (discrete time step) or emulation (real-time), see ADR-E2EPS-007 |
