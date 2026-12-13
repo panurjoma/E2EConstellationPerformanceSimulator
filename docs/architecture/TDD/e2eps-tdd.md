@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 012 |
+| Related ADRs | ADR-E2EPS-001 to 013 |
 
 ## 2. Scope and Overview
 
@@ -117,7 +117,7 @@ TBD (structured logs expected, per architectural principles).
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
 - CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
-- Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011.
+- Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011. Compute and caching: ADR-E2EPS-013.
 
 ## 10. Security
 
