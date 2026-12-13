@@ -26,4 +26,5 @@ Living architecture document of the E2EPS (one per system). Fill in the sections
 | Run | One E2EPS evaluation of a scenario with one plan |
 | Study | A set of runs launched by the Orchestrator in mode A (design validation) or mode B (plan sweep) |
 | SLA target | Per terminal class availability, throughput and latency the design must meet |
+| Emulator profile | Delay, loss and jitter parameters per link type and segment; set in the Frontend today, calibrated from production telemetry in the future (ADR-E2EPS-010) |
 | Execution mode | Simulation (discrete time step) or emulation (real-time), see ADR-E2EPS-007 |

@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 009 |
+| Related ADRs | ADR-E2EPS-001 to 010 |
 
 ## 2. Scope and Overview
 
@@ -24,9 +24,9 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 | # | Component | Type | Responsibility | Main inputs | Main outputs |
 |---|---|---|---|---|---|
-| 1 | Frontend | Platform | Scenario config, demand/traffic definition, SLA targets, failure injection, Study mode A/B and plan selection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
+| 1 | Frontend | Platform | Scenario config, demand/traffic definition, SLA targets, failure injection, emulator configuration tab, Study mode A/B and plan selection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
 | 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
-| 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, faults, run parameters) | Scenario definitions | Versioned scenarios |
+| 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, emulator profiles, faults, run parameters) | Scenario definitions | Versioned scenarios |
 | 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, own the clock, apply fault events; no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
 | 5 | Data & Results Store | Platform | Persist scenarios, ephemeris cache, intermediate state, KPI time series; serve queries and replays | Scenarios, ephemeris, KPIs | Query results |
 | 6 | Orbit & Constellation Model | Model (Space) | Orbit propagation, ephemeris, visibility and handover geometry | Constellation definition, time window | Ephemeris, visibility |
@@ -40,6 +40,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
 | 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairments per link to E2EPS |
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
+| 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library | Primary and alternative path selection from topology, demand and link state | Topology, demand, link state | Ranked paths |
 
@@ -48,6 +49,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 - Path first: E2EPS resolves paths from positions and demand, then asks each segment's link adapter for the link budget per hop. If the primary path fails (threshold or injected fault) the alternative is used.
 - Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
 - Frontend to E2EPS is never direct: Frontend, API Gateway, Orchestrator (runs a Study), then E2EPS (ADR-E2EPS-008).
+- Emulator profiles are set by engineers in the Frontend emulator configuration tab before a Study and stored with the scenario. In production they would be adjusted automatically from historical telemetry, recency-weighted (ADR-E2EPS-010).
 - Emulators are input feeds (demand, delay, loss, jitter), instantiated per link with the link type from the scenario (ADR-E2EPS-009).
 - Libraries are pure functions with primitives/numpy arrays in and out; domain conversion lives in thin adapters.
 
@@ -148,3 +150,6 @@ Open questions (design review, to be resolved with Engineering and the architect
 - Q7. Fault model: types, scheduling, and whether faults are deterministic or stochastic.
 - Q8. Authentication and multi-user needs for the Frontend and API Gateway (local-only for now).
 - Q9. Reproducibility: random seeds and scenario/code version pinning in results.
+- Q10. Which production telemetry parameters and sources feed the calibration, and at what cadence?
+- Q11. Weighting scheme for recency (exponential decay half-life, window) and outlier handling.
+- Q12. Should automatic profile updates require engineer approval before use in a Study, for reproducibility?

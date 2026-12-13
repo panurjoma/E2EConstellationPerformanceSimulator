@@ -31,13 +31,15 @@ The E2EPS evaluates a constellation design, link types, terminals and gateways a
 ```mermaid
 flowchart LR
     users["Systems / RF / Network<br/>Engineers"]
+    ptm["Production Telemetry<br/>(external, historical TM)"]
 
     subgraph platform["Digital Twin: platform"]
-        FE["Frontend<br/>scenario, demand, SLAs, faults,<br/>study mode, observability"]
+        FE["Frontend<br/>scenario, demand, SLAs, faults,<br/>emulator config tab,<br/>study mode, observability"]
         GW["API Gateway"]
         ORC["Orchestrator<br/>runs Studies, owns the clock"]
         SCN["Scenario & Config Manager<br/>design, demand, SLAs, plans"]
         MP["Mission Planner & Allocation<br/>(design-only)"]
+        CAL["Emulator Calibration<br/>(design-only, future)"]
         DS[("Data & Results Store")]
     end
 
@@ -65,10 +67,12 @@ flowchart LR
     MP -->|store plans, rank KPIs| DS
     ORC -->|"job queue: one run per plan"| E2
     E2 -->|KPIs, Parquet| DS
+    ptm -.->|historical TM, future| CAL
+    CAL -.->|recency-weighted emulator profiles| SCN
     DE -->|demand profiles| SCN
-    ORC -->|"Redis Streams: start per link"| GE
-    ORC -->|"Redis Streams: start per link"| TE
-    ORC -->|"Redis Streams: start per link"| SE
+    ORC -->|"Redis Streams: start per link + profile"| GE
+    ORC -->|"Redis Streams: start per link + profile"| TE
+    ORC -->|"Redis Streams: start per link + profile"| SE
     GE -->|delay, loss, jitter| E2
     TE -->|delay, loss, jitter| E2
     SE -->|delay, loss, jitter| E2

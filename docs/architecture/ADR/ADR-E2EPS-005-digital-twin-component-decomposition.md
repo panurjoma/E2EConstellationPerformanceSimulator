@@ -12,9 +12,9 @@ The challenge asks for a Digital Twin solutions architecture that includes the E
 
 ## Decision
 
-The Digital Twin has 16 runtime components, including the Event Bus infrastructure, and 2 libraries:
+The Digital Twin has 17 runtime components, including the Event Bus infrastructure, and 2 libraries:
 
-- **Platform:** Frontend, API Gateway, Scenario & Config Manager, Orchestrator, Data & Results Store, Mission Planner & Allocation (design-only, see ADR-E2EPS-008).
+- **Platform:** Frontend, API Gateway, Scenario & Config Manager, Orchestrator, Data & Results Store, Mission Planner & Allocation (design-only, see ADR-E2EPS-008), Emulator Calibration (design-only, future, see ADR-E2EPS-010).
 - **Models:** Orbit & Constellation, Space Segment, Ground Segment, User Segment & Traffic, E2EPS.
 - **Emulation (design-only):** Gateway/Network Emulator, Terminal Emulator, Spacecraft Segment Emulator, Demand & Traffic Emulator (see ADR-E2EPS-009).
 - **Libraries:** RF/Link Library (RF, optical, laser behind a link-type interface) and Path Optimisation Library.
