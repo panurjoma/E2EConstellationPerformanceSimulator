@@ -97,6 +97,7 @@ flowchart LR
 | `docs/diagrams/` | C4 (LikeC4), sequence and dynamic-flow diagrams |
 | `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs |
 | `src/e2eps/`, `tests/` | Python package and tests |
+| `libs/e2eps-perf/` | Performance library (SINR, MODCOD, throughput, delay, availability, contention), a separate Poetry package (ADR-E2EPS-019) |
 | `docker/`, `Makefile` | Local Docker Compose build, test and diagram targets |
 | `.github/` | Copilot instructions, [agents](.github/agents/WORKFLOW.md), GitHub Actions CI |
 

@@ -32,7 +32,7 @@ The Performance Primitives Library (`perf_library`) is a set of pure, stateless,
 | `contention` | v0 capacity share among carriers on a shared channel |
 | `diagnostics` | Reason codes and limiting-hop helpers |
 
-Array convention: shape (steps, carriers, hops) or documented reductions; unavailable hops are NaN with a reason code.
+Array convention: shape (..., hops) with the hop axis last; unavailable hops have SINR 0 (no service) and a reason code is reported separately.
 
 ## 4. Deployment
 
@@ -46,7 +46,11 @@ Diagnostics arrays returned with each result, a named stdlib logger `e2eps_perf`
 
 TDD; every `_private` function tested; golden values from Maral and Bousquet formulas; edge cases (zero interference, infinite dB, empty arrays, NaN hops); a performance test on large arrays; coverage at least 80%.
 
-## 7. Steps (one commit each)
+## 7. Status
+
+Implemented in `libs/e2eps-perf/src/e2eps_perf/`: `units`, `sinr`, `modcod`, `throughput`, `delay`, `availability`, `contention` (proportional split v0) and `diagnostics` (reason codes, limiting hop, logger `e2eps_perf`). Adaptors, the Evaluator and cache integration are later issues.
+
+## 8. Steps (one commit each)
 
 1. ADR-E2EPS-019, this plan, C4 alignment.
 2. Package skeleton and wiring (pyproject, Docker, Make, mypy, ruff, CI), `units`, `types`.
