@@ -78,7 +78,7 @@ model {
             interference_library = component 'Interference Library' 'Pure functions: spectral overlap, antenna discrimination, polarisation isolation and aggregation. Used only by the E2EPS.' {
                 #Library
             }
-            perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths, plus the shared-channel (contention) model deciding which carrier signals a terminal demodulates (detail TBD). Used only by the E2EPS.' {
+            perf_library = component 'Performance Primitives Library' 'Separate package e2eps-perf (ADR-E2EPS-019). Pure numpy functions: SINR and transparent or regenerative combination, MODCOD, link margin, throughput, capacity, delay, availability (OR over beams of a carrier ID) and a simple shared-channel contention model. Used only by the E2EPS.' {
                 #Library
             }
         }

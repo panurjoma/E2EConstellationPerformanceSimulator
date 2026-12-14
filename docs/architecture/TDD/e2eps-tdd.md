@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 018 |
+| Related ADRs | ADR-E2EPS-001 to 019 |
 
 ## 2. Scope and Overview
 
@@ -19,7 +19,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 - C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
 - E2EPS internals (C3, issue #5): 8 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
-- Key decisions: see ADRs above.
+- Key decisions: see ADRs above. Implementation of the Performance Library: [plan](e2eps-perf-library-implementation-plan.md), ADR-E2EPS-019.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
 
