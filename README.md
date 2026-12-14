@@ -116,7 +116,7 @@ Where to look:
 
 ## Demo scope
 
-For the interview demo the project also includes the Results & Metrics Publisher, a local React frontend that plots its data, and an AI-assisted Scenario Generator (Copilot adapter first) that asks only the significant design questions and keeps generated values within realistic ranges (ADR-E2EPS-020).
+For the interview demo the project also includes the Results & Metrics Publisher, a local React frontend, and an AI-assisted Scenario Generator (Copilot adapter first) that asks only the significant design questions, generates the node path of each carrier and keeps generated values within realistic ranges. The frontend shows the constellation, carriers with their paths and the endpoints, has a page per carrier with its basic configuration, and replays the scenario step by step in time (ADR-E2EPS-020).
 
 ## Scope: three segments
 

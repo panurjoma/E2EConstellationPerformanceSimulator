@@ -6,11 +6,11 @@ model {
         #Proposed
 
         // Platform
-        frontend = container 'Frontend' 'Local React demo UI (ADR-E2EPS-020): scenario generator chat, scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
+        frontend = container 'Frontend' 'Local React demo UI (ADR-E2EPS-020): visual scenario (constellation, carriers and paths, endpoints), page per carrier and step-by-step time replay, scenario generator chat, scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
             #Platform
             technology 'Web UI'
         }
-        scenario_generator = container 'Scenario Generator' 'AI-assisted wrapper over an AI provider session. Asks only significant design questions (altitude, number of satellites, payload type, terminal count, distribution and types), proposes impairments and link models, builds simple payload and antenna models within validated ranges and returns a scenario. Demo scope (ADR-E2EPS-020).' {
+        scenario_generator = container 'Scenario Generator' 'AI-assisted wrapper over an AI provider session. Asks only significant design questions (altitude, number of satellites, payload type, terminal count, distribution and types), generates the node path of each carrier, proposes impairments and link models, builds simple payload and antenna models within validated ranges and returns a scenario. Demo scope (ADR-E2EPS-020).' {
             #Platform
             technology 'Python, Copilot SDK'
         }
