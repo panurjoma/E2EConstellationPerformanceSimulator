@@ -1,7 +1,8 @@
 """Schedule a validated plan onto simulation steps as numpy topology arrays for the evaluator.
 
 Radio values (carrier, noise, interference power) are added later by the Network State Builder; this adaptor only
-resolves which entry, beams and paths are active at each step and their per-hop topology.
+resolves which entry, beams and paths are active at each step, their per-hop topology and the power each node
+allocates to carriers (the coupling of ADR-E2EPS-016).
 """
 
 import logging
@@ -20,36 +21,43 @@ LOGGER = logging.getLogger(__name__)
 
 @dataclass(frozen=True, eq=False)
 class PathTopology:
-    """One beam path in serving priority order; arrays have shape (hops,)."""
+    """One path in serving priority order; arrays have shape (hops,)."""
 
     beam_id: str
     rank: int
     nodes: tuple[str, ...]
     regenerates_after: BoolArray
+    tx_power_w: FloatArray
     interference_delta_db: FloatArray
 
 
 @dataclass(frozen=True, eq=False)
-class EntrySchedule:
-    """A plan entry resolved onto the steps where it is active.
+class TerminalSchedule:
+    """A terminal of a carrier with its paths: beams in plan order, then primary and backups within a beam."""
 
-    ``paths`` lists the beams in plan order and, within a beam, the primary then backup paths. ``share`` and
-    ``demand_bps`` have shape (terminals,).
-    """
+    terminal_id: str
+    share: float
+    demand_bps: float
+    paths: tuple[PathTopology, ...]
+
+
+@dataclass(frozen=True, eq=False)
+class EntrySchedule:
+    """A plan entry resolved onto the steps where it is active."""
 
     carrier_id: str
     entry_index: int
     steps: IntArray
-    paths: tuple[PathTopology, ...]
-    terminal_ids: tuple[str, ...]
-    share: FloatArray
-    demand_bps: FloatArray
+    terminals: tuple[TerminalSchedule, ...]
     interference_mode: InterferenceMode
 
     @property
-    def offered_bps(self) -> float:
-        """Total load offered to the carrier by its terminals."""
-        return float(self.demand_bps.sum())
+    def share(self) -> FloatArray:
+        return np.array([terminal.share for terminal in self.terminals], dtype=np.float64)
+
+    @property
+    def demand_bps(self) -> FloatArray:
+        return np.array([terminal.demand_bps for terminal in self.terminals], dtype=np.float64)
 
 
 def step_offsets_s(*, window_s: float, step_s: float) -> FloatArray:
@@ -63,18 +71,35 @@ def steps_in_interval(offsets_s: FloatArray, *, start_s: float, end_s: float) ->
 
 
 def regeneration_mask(nodes: Sequence[str], *, regenerative_nodes: Collection[str]) -> BoolArray:
-    """Hop ``i`` ends at ``nodes[i]``; it regenerates when that node is regenerative (ADR-E2EPS-017)."""
-    return np.array([node in regenerative_nodes for node in nodes], dtype=np.bool_)
+    """Hop ``i`` ends at ``nodes[i + 1]``; it regenerates when that node is regenerative (ADR-E2EPS-017)."""
+    return np.array([node in regenerative_nodes for node in nodes[1:]], dtype=np.bool_)
 
 
 def _path_topology(path: NodePath, *, beam_id: str, rank: int, regenerative_nodes: Collection[str]) -> PathTopology:
-    delta = path.interference_delta_db if path.interference_delta_db is not None else (0.0,) * len(path.nodes)
+    delta = path.interference_delta_db if path.interference_delta_db is not None else (0.0,) * path.hop_count
     return PathTopology(
         beam_id=beam_id,
         rank=rank,
         nodes=path.nodes,
         regenerates_after=regeneration_mask(path.nodes, regenerative_nodes=regenerative_nodes),
+        tx_power_w=np.array(path.tx_power_w, dtype=np.float64),
         interference_delta_db=np.array(delta, dtype=np.float64),
+    )
+
+
+def _terminal_schedule(entry: PlanEntry, *, terminal_id: str, regenerative_nodes: Collection[str]) -> TerminalSchedule:
+    assignment = next(terminal for terminal in entry.terminals if terminal.terminal_id == terminal_id)
+    return TerminalSchedule(
+        terminal_id=terminal_id,
+        share=assignment.share,
+        demand_bps=assignment.demand_bps,
+        paths=tuple(
+            _path_topology(path, beam_id=beam.beam_id, rank=rank, regenerative_nodes=regenerative_nodes)
+            for beam in entry.beams
+            for route in beam.routes
+            if route.terminal_id == terminal_id
+            for rank, path in enumerate(route.paths)
+        ),
     )
 
 
@@ -83,14 +108,10 @@ def _entry_schedule(entry: PlanEntry, *, entry_index: int, steps: IntArray, rege
         carrier_id=entry.carrier_id,
         entry_index=entry_index,
         steps=steps,
-        paths=tuple(
-            _path_topology(path, beam_id=beam.beam_id, rank=rank, regenerative_nodes=regenerative_nodes)
-            for beam in entry.beams
-            for rank, path in enumerate(beam.paths)
+        terminals=tuple(
+            _terminal_schedule(entry, terminal_id=terminal.terminal_id, regenerative_nodes=regenerative_nodes)
+            for terminal in entry.terminals
         ),
-        terminal_ids=tuple(terminal.terminal_id for terminal in entry.terminals),
-        share=np.array([terminal.share for terminal in entry.terminals], dtype=np.float64),
-        demand_bps=np.array([terminal.demand_bps for terminal in entry.terminals], dtype=np.float64),
         interference_mode=entry.interference_mode,
     )
 
@@ -119,3 +140,27 @@ def carrier_step_index(schedules: Sequence[EntrySchedule], *, carrier_id: str, s
         if schedule.carrier_id == carrier_id:
             index[schedule.steps] = position
     return index
+
+
+def _primary_link_power(schedule: EntrySchedule) -> dict[tuple[str, str], float]:
+    """Transmit power of every (transmitter, receiver) link on a primary path; a link shared by terminals counts once."""
+    power: dict[tuple[str, str], float] = {}
+    for terminal in schedule.terminals:
+        for path in terminal.paths:
+            if path.rank == 0:
+                for transmitter, receiver, watts in zip(path.nodes[:-1], path.nodes[1:], path.tx_power_w, strict=True):
+                    power[(transmitter, receiver)] = float(watts)
+    return power
+
+
+def node_power_w(schedules: Sequence[EntrySchedule], *, step_count: int) -> dict[str, FloatArray]:
+    """Power each transmitting node allocates to carriers at each step, shape (steps,), summed over carriers.
+
+    Overlapping beams transmit at once, so every beam's primary path counts; backups only replace a failed primary.
+    Gateways carrying several feeder signals and satellites serving several beams are coupled through this sum.
+    """
+    total: dict[str, FloatArray] = {}
+    for schedule in schedules:
+        for (transmitter, _), watts in _primary_link_power(schedule).items():
+            total.setdefault(transmitter, np.zeros(step_count))[schedule.steps] += watts
+    return total

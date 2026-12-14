@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted, amended by ADR-E2EPS-022 (signal-flow paths, per-terminal routes, per-hop transmit power) |
 | Date | 2026-12-14 |
 | Author | Pablo Hinojosa |
 

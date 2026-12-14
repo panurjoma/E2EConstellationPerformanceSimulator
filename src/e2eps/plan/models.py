@@ -1,12 +1,12 @@
-"""Pydantic plan schema v1 (ADR-E2EPS-015, 017, 018, 021). Only structural checks; catalogue references are checked
-by the Constraint Validator."""
+"""Pydantic plan schema v2 (ADR-E2EPS-015, 017, 018, 021, 022). Only structural checks; catalogue references and the
+endpoint kind (user terminal or gateway) are checked by the Constraint Validator."""
 
 from datetime import timedelta
 from enum import Enum
 from itertools import pairwise
 from typing import Self
 
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveFloat, model_validator
 
 SHARE_TOLERANCE = 1e-9
 
@@ -27,8 +27,8 @@ class TimeBase(_Frozen):
     """Run time base (ADR-E2EPS-018): step ``k`` is at ``epoch_utc + k * step_s`` for ``k * step_s < window_s``."""
 
     epoch_utc: AwareDatetime
-    window_s: float = Field(gt=0)
-    step_s: float = Field(gt=0)
+    window_s: PositiveFloat
+    step_s: PositiveFloat
 
 
 class TerminalAssignment(_Frozen):
@@ -40,28 +40,73 @@ class TerminalAssignment(_Frozen):
 
 
 class NodePath(_Frozen):
-    """Ordered shared chain of nodes after the access hop; hop 0 goes from the terminals to ``nodes[0]``.
+    """Nodes in signal-flow order, so hop ``i`` goes from ``nodes[i]`` to ``nodes[i + 1]``.
 
-    The path therefore has ``len(nodes)`` hops and hop ``i`` ends at ``nodes[i]``. ``interference_delta_db`` holds one
-    value per hop for the whole entry interval.
+    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference_delta_db``
+    holds one value per hop for the whole entry interval.
     """
 
     nodes: tuple[str, ...] = Field(min_length=2)
+    tx_power_w: tuple[PositiveFloat, ...]
     interference_delta_db: tuple[float, ...] | None = None
 
+    @property
+    def hop_count(self) -> int:
+        return len(self.nodes) - 1
+
+    @property
+    def links(self) -> tuple[tuple[str, str], ...]:
+        """(transmitter, receiver) of every hop."""
+        return tuple(pairwise(self.nodes))
+
     @model_validator(mode="after")
-    def _check_delta_length(self) -> Self:
-        if self.interference_delta_db is not None and len(self.interference_delta_db) != len(self.nodes):
-            raise ValueError(f"interference_delta_db needs one value per hop ({len(self.nodes)})")
+    def _check_path(self) -> Self:
+        if len(set(self.nodes)) != len(self.nodes):
+            raise ValueError("a path must not visit a node twice")
+        if len(self.tx_power_w) != self.hop_count:
+            raise ValueError(f"tx_power_w needs one value per hop ({self.hop_count})")
+        if self.interference_delta_db is not None and len(self.interference_delta_db) != self.hop_count:
+            raise ValueError(f"interference_delta_db needs one value per hop ({self.hop_count})")
+        return self
+
+
+class TerminalRoute(_Frozen):
+    """Primary path followed by ordered backups for one terminal; each starts (return) or ends (forward) at it."""
+
+    terminal_id: str = Field(min_length=1)
+    paths: tuple[NodePath, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_endpoint(self) -> Self:
+        for path in self.paths:
+            if self.terminal_id not in (path.nodes[0], path.nodes[-1]):
+                raise ValueError(f"every path of terminal {self.terminal_id} must start or end at it")
         return self
 
 
 class BeamAssignment(_Frozen):
-    """One beam carrying the carrier; ``paths`` are the primary path followed by ordered backups."""
+    """One beam carrying the carrier, with a route per terminal it serves."""
 
     beam_id: str = Field(min_length=1)
-    power_w: float | None = Field(default=None, gt=0)
-    paths: tuple[NodePath, ...] = Field(min_length=1)
+    routes: tuple[TerminalRoute, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_unique_terminals(self) -> Self:
+        terminal_ids = [route.terminal_id for route in self.routes]
+        if len(set(terminal_ids)) != len(terminal_ids):
+            raise ValueError(f"beam {self.beam_id} routes a terminal twice")
+        return self
+
+
+def _check_shared_link_power(beams: tuple[BeamAssignment, ...]) -> None:
+    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power."""
+    power: dict[tuple[str, str], float] = {}
+    for beam in beams:
+        for route in beam.routes:
+            for path in route.paths:
+                for link, watts in zip(path.links, path.tx_power_w, strict=True):
+                    if power.setdefault(link, watts) != watts:
+                        raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
 
 
 class PlanEntry(_Frozen):
@@ -86,11 +131,18 @@ class PlanEntry(_Frozen):
         beam_ids = [beam.beam_id for beam in self.beams]
         if len(set(beam_ids)) != len(beam_ids):
             raise ValueError("beam_id must be unique within an entry")
+        routed = {route.terminal_id for beam in self.beams for route in beam.routes}
+        if routed != set(terminal_ids):
+            raise ValueError("every terminal needs a route and every route needs a listed terminal")
         if self.interference_mode is not InterferenceMode.COMPUTED and any(
-            path.interference_delta_db is None for beam in self.beams for path in beam.paths
+            path.interference_delta_db is None for path in self.paths()
         ):
             raise ValueError(f"interference_mode {self.interference_mode.value} needs interference_delta_db on every path")
+        _check_shared_link_power(self.beams)
         return self
+
+    def paths(self) -> tuple[NodePath, ...]:
+        return tuple(path for beam in self.beams for route in beam.routes for path in route.paths)
 
 
 class Plan(_Frozen):
