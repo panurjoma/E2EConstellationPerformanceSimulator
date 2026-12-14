@@ -48,7 +48,7 @@ TDD; every `_private` function tested; golden values from Maral and Bousquet for
 
 ## 7. Status
 
-Implemented in `libs/e2eps-perf/src/e2eps_perf/`: `units`, `sinr`, `modcod`, `throughput`, `delay`, `availability`, `contention` (plan percentage share per member, capped at demand, unused share reused) and `diagnostics` (reason codes, limiting hop, logger `e2eps_perf`). Adaptors, the Evaluator and cache integration are later issues.
+Implemented in `libs/e2eps-perf/src/e2eps_perf/`: `units`, `sinr`, `modcod`, `throughput`, `delay`, `availability`, `contention` (plan percentage share per member, capped at demand, unused share reused) and `diagnostics` (reason codes, limiting hop, logger `e2eps_perf`). The Evaluator core and plan adaptor followed; the live status of all implementation work is in [e2eps-implementation-status.md](e2eps-implementation-status.md).
 
 ## 8. Steps (one commit each)
 
