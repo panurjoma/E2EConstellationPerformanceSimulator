@@ -14,6 +14,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-008](ADR-E2EPS-008-study-modes-and-mission-planner.md) | Accepted | Study modes and Mission Planner |
 | [ADR-E2EPS-009](ADR-E2EPS-009-emulators-as-per-link-feeds.md) | Accepted | Emulators as per-link impairment and demand feeds |
 | [ADR-E2EPS-010](ADR-E2EPS-010-emulator-configuration-and-calibration.md) | Accepted | Emulator configuration and calibration |
+| [ADR-E2EPS-020](ADR-E2EPS-020-demo-frontend-scenario-generator-and-results-publisher.md) | Accepted | Demo frontend, AI-assisted scenario generator and Results Publisher scope |
 | [ADR-E2EPS-019](ADR-E2EPS-019-perf-library-separate-package.md) | Accepted | Performance library as a separate package |
 | [ADR-E2EPS-018](ADR-E2EPS-018-clock-contract-and-fault-schema.md) | Accepted | Clock contract and fault schema |
 | [ADR-E2EPS-017](ADR-E2EPS-017-interference-evaluation-and-payload-type.md) | Accepted | Interference evaluation and payload-type combination rules |

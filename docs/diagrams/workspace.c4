@@ -5,6 +5,10 @@ model {
     rf_engineer = person 'RF Engineer' 'Provides link budget inputs and reviews link performance results.'
     network_engineer = person 'Network Engineer' 'Provides network and gateway configuration and consumes throughput and latency results.'
 
+    ai_provider = externalSystem 'AI Provider' 'Interchangeable AI assistant session (Copilot first; Claude or OpenAI later) used by the Scenario Generator.' {
+        #External
+    }
+
     production_tm = externalSystem 'Production Telemetry' 'Historical telemetry (TM) of the operational constellation. Future source for calibrating the emulators.' {
         #External
     }

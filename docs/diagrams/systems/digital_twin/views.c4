@@ -22,7 +22,7 @@ views {
         title 'Digital Twin - Platform and Control (L2)'
         description 'Frontend to API Gateway to platform services.'
 
-        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
+        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_generator, ai_provider, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
 
         autoLayout LeftRight
     }

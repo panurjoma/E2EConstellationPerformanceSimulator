@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 019 |
+| Related ADRs | ADR-E2EPS-001 to 020 |
 
 ## 2. Scope and Overview
 
@@ -145,7 +145,8 @@ Assumptions (to validate):
 - A3. Local single-host deployment (ADR-E2EPS-003).
 - A4. Network reconfiguration between plan intervals is seamless and instantaneous: no handover interruption or switching delay is modelled (ADR-E2EPS-015).
 - A5. The constellation is stateless between steps; power delivery, thermal and other onboard-state degradation is not modelled and may be added as configuration (ADR-E2EPS-012).
-- A6. Carriers and terminals may share a beam and channel through contention; the shared-channel model decides which signals a terminal demodulates (detail TBD, ADR-E2EPS-015).
+- A6. Carriers and terminals may share a beam and channel through contention; each member of a shared resource has a percentage share in the plan, capped at its demand, with unused share reused by the others (ADR-E2EPS-015, 020).
+- A13. The Results & Metrics Publisher, a local React demo frontend and an AI-assisted Scenario Generator (Copilot adapter only) are in scope for the interview demo (ADR-E2EPS-020). Generated scenario values must stay within validated, realistic ranges.
 - A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
 - A9. Signals couple through the asset's power shared among the signals passing through it, and through interference computed by the Interference Evaluator or given in the plan as a dB delta per step (ADR-E2EPS-016, 017).
 - A11. Payload type (transparent or regenerative) is a scenario field per satellite and ISL (ADR-E2EPS-017).

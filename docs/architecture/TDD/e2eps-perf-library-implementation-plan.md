@@ -29,7 +29,7 @@ The Performance Primitives Library (`perf_library`) is a set of pure, stateless,
 | `throughput` | Symbol rate times efficiency, capped by capacity and demand |
 | `delay` | Propagation, onboard processing, gateway and core, queueing |
 | `availability` | OR over the beam paths of one carrier ID, fault masks, time and regional aggregation |
-| `contention` | v0 capacity share among carriers on a shared channel |
+| `contention` | Capacity split by plan percentage share per member, capped at demand, unused share redistributed |
 | `diagnostics` | Reason codes and limiting-hop helpers |
 
 Array convention: shape (..., hops) with the hop axis last; unavailable hops have SINR 0 (no service) and a reason code is reported separately.
@@ -48,7 +48,7 @@ TDD; every `_private` function tested; golden values from Maral and Bousquet for
 
 ## 7. Status
 
-Implemented in `libs/e2eps-perf/src/e2eps_perf/`: `units`, `sinr`, `modcod`, `throughput`, `delay`, `availability`, `contention` (proportional split v0) and `diagnostics` (reason codes, limiting hop, logger `e2eps_perf`). Adaptors, the Evaluator and cache integration are later issues.
+Implemented in `libs/e2eps-perf/src/e2eps_perf/`: `units`, `sinr`, `modcod`, `throughput`, `delay`, `availability`, `contention` (plan percentage share per member, capped at demand, unused share reused) and `diagnostics` (reason codes, limiting hop, logger `e2eps_perf`). Adaptors, the Evaluator and cache integration are later issues.
 
 ## 8. Steps (one commit each)
 
