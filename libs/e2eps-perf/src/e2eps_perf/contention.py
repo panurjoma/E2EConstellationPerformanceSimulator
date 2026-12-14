@@ -1,33 +1,39 @@
-"""Shared-channel contention v0: carriers on the same channel split its capacity in proportion to their demand."""
+"""Shared-capacity contention: each member (terminal or carrier) has a plan share, unused share is reused."""
 
 import numpy as np
-from numpy.typing import ArrayLike, NDArray
+from numpy.typing import ArrayLike
 
 from e2eps_perf.units import FloatArray, _as_float_array
 
 
-def _membership(channel_ids: NDArray[np.int64], channel_count: int) -> FloatArray:
-    """One-hot matrix of shape (carriers, channels)."""
-    return (channel_ids[:, None] == np.arange(channel_count)[None, :]).astype(np.float64)
+def validate_shares(share: ArrayLike, *, axis: int = -1) -> None:
+    """Raise if a share is negative or the shares of a resource add up to more than 100%."""
+    fractions = _as_float_array(share)
+    if np.any(fractions < 0.0):
+        raise ValueError("shares must not be negative")
+    if np.any(fractions.sum(axis=axis) > 1.0 + 1e-9):
+        raise ValueError("shares of a resource must add up to at most 1.0")
 
 
-def contention_scale(*, demand_bps: ArrayLike, channel_capacity_bps: ArrayLike, channel_ids: ArrayLike) -> FloatArray:
-    """Return, per channel, the factor min(1, capacity / total demand) applied to every carrier on that channel.
+def share_capacity_bps(*, capacity_bps: ArrayLike, share: ArrayLike, demand_bps: ArrayLike) -> FloatArray:
+    """Split a capacity among members by plan share, capped at demand, redistributing unused capacity.
 
-    ``demand_bps`` has shape (..., carriers), ``channel_ids`` has shape (carriers,) with values in
-    ``range(channels)`` and ``channel_capacity_bps`` has shape (..., channels).
+    The last axis is the member axis. ``capacity_bps`` has the leading shape (one value per resource and step),
+    ``share`` and ``demand_bps`` have shape (..., members). Each round gives the remaining capacity to the members
+    that still want more, proportionally to their share; every round saturates at least one member or exhausts
+    the capacity, so ``members`` rounds are enough.
     """
-    ids = np.asarray(channel_ids, dtype=np.int64)
-    capacity = _as_float_array(channel_capacity_bps)
-    total_demand = _as_float_array(demand_bps) @ _membership(ids, capacity.shape[-1])
-    with np.errstate(divide="ignore", invalid="ignore"):
-        ratio = capacity / total_demand
-    return np.where(total_demand > capacity, ratio, 1.0)
-
-
-def shared_channel_bps(*, demand_bps: ArrayLike, channel_capacity_bps: ArrayLike, channel_ids: ArrayLike) -> FloatArray:
-    """Return the capacity each carrier obtains on its shared channel, never above its demand."""
     demand = _as_float_array(demand_bps)
-    ids = np.asarray(channel_ids, dtype=np.int64)
-    scale = contention_scale(demand_bps=demand, channel_capacity_bps=channel_capacity_bps, channel_ids=ids)
-    return demand * (scale @ _membership(ids, scale.shape[-1]).T)
+    weights = np.broadcast_to(_as_float_array(share), demand.shape)
+    remaining = np.broadcast_to(_as_float_array(capacity_bps), demand.shape[:-1]).copy()
+    allocation = np.zeros_like(demand)
+    for _ in range(demand.shape[-1]):
+        wanting = (demand - allocation) > 0.0
+        active_weight = np.where(wanting, weights, 0.0)
+        total_weight = active_weight.sum(axis=-1)
+        with np.errstate(divide="ignore", invalid="ignore"):
+            offer = np.where(total_weight[..., None] > 0.0, remaining[..., None] * active_weight / total_weight[..., None], 0.0)
+        taken = np.minimum(offer, demand - allocation)
+        allocation += taken
+        remaining = remaining - taken.sum(axis=-1)
+    return allocation
