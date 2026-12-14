@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 020 |
+| Related ADRs | ADR-E2EPS-001 to 021 |
 
 ## 2. Scope and Overview
 
@@ -96,7 +96,7 @@ Integration style per interface (ADR-E2EPS-006):
 | Ephemeris cache, KPI results to Data Store | Parquet files |
 | Models and libraries inside E2EPS | In-process |
 
-Detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
+Plan schema v1 (ADR-E2EPS-021): pydantic models in `src/e2eps/plan/models.py` (plan, entries with UTC intervals, terminals with share and demand, beams with ordered node paths and a per-hop interference delta). `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator. Other detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
 
 ## 5. Sequence Diagrams
 
