@@ -20,6 +20,7 @@ FROM venv-base AS e2eps-build
 WORKDIR $E2EPS_WORKING_DIR
 
 COPY pyproject.toml poetry.lock README.md ./
+COPY libs libs
 RUN poetry install --only main --no-interaction --no-ansi --no-root
 
 ##################### Test Requirements Build #################################
@@ -33,7 +34,7 @@ FROM ${CONTAINER_REGISTRY}python:3.11-slim-bookworm AS e2eps-test
 ENV PYTHONUNBUFFERED=1 \
     PYTHONDONTWRITEBYTECODE=1 \
     VIRTUAL_ENV=/opt/e2eps/.venv \
-    PYTHONPATH=/app/src
+    PYTHONPATH=/app/src:/app/libs/e2eps-perf/src
 
 ENV PATH="$VIRTUAL_ENV/bin:$PATH"
 
@@ -43,6 +44,7 @@ WORKDIR /app
 
 COPY pyproject.toml mypy.ini .ruff.toml ./
 COPY src src
+COPY libs libs
 COPY tests tests
 
 ############################ Production Image #################################

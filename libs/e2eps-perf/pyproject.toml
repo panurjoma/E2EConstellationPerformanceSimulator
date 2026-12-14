@@ -1,0 +1,15 @@
+[tool.poetry]
+name = "e2eps-perf"
+version = "0.1.0"
+description = "Pure numpy performance primitives for the E2EPS (SINR, MODCOD, throughput, delay, availability, contention)"
+authors = ["E2EPS Team"]
+packages = [{ include = "e2eps_perf", from = "src" }]
+readme = "README.md"
+
+[tool.poetry.dependencies]
+python = ">=3.11,<3.12"
+numpy = "1.26.4"
+
+[build-system]
+requires = ["poetry-core"]
+build-backend = "poetry.core.masonry.api"

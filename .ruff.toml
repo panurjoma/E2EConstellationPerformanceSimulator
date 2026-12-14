@@ -22,5 +22,5 @@ ignore = [
 ]
 
 isort.combine-as-imports = true
-isort.known-first-party = ["e2eps"]
+isort.known-first-party = ["e2eps", "e2eps_perf"]
 isort.known-local-folder = ["tests"]

@@ -10,6 +10,7 @@ readme = "README.md"
 python = ">=3.11,<3.12"
 numpy = "1.26.4"
 pydantic = "2.5.3"
+e2eps-perf = { path = "libs/e2eps-perf" }
 
 [tool.poetry.group.test.dependencies]
 pytest = "^9.0.0"
@@ -21,12 +22,12 @@ mypy = "1.19.1"
 ruff = "0.14.10"
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "libs/e2eps-perf/tests"]
 addopts = "-ra --strict-markers --strict-config"
 timeout = 300
 
 [tool.coverage.run]
-source = ["e2eps"]
+source = ["e2eps", "e2eps_perf"]
 branch = true
 
 [tool.coverage.report]
