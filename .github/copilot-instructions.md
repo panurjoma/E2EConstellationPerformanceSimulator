@@ -43,3 +43,4 @@ Standards follow the SCoE SOPs (`architecture-main`) and `arc-architecture`; the
 ## Git workflow
 - After every self-contained change, commit it. The user pushes to remote later; Copilot owns commit history creation and commit messages, so keep commits atomic with descriptive messages.
 - Include the trailer `Co-authored-by: Copilot <223556219+Copilot@users.noreply.github.com>`.
+- **Hard rule: never open a pull request while another PR is still open.** Before `gh pr create`, check `gh pr list --state open`; if any is open, keep committing and pushing on the branch and wait for the user to merge the open PR first. Do not stack PRs.
