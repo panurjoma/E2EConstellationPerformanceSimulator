@@ -58,6 +58,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Plan schema (pydantic, structural checks), `schedule_plan` and `node_power_w`. See the details below the table. | `src/e2eps/plan/` | `tests/plan/` | ADR-E2EPS-021, 022 |
 | Scenario catalogue and adaptor (#14 item 2). See the details below the table. | `src/e2eps/scenario/` | `tests/scenario/` | ADR-E2EPS-024, 025 |
 | Position provider and hop geometry (#14 item 3). See the details below the table. | `src/e2eps/geometry/`, `src/e2eps/position/` | `tests/geometry/`, `tests/position/` | ADR-E2EPS-026 |
+| Network State Builder and link budget (#14 item 4). See the details below the table. | `src/e2eps/link/`, `src/e2eps/network/`, `PathInputs.capacity_cap_bps` | `tests/link/`, `tests/network/` | ADR-E2EPS-027 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
@@ -78,13 +79,20 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `RfAntenna` (dish or phased array, with scan loss) and `OpticalTerminal` (power budget against receiver sensitivity, data rate caps the carrier).
 - `LinkClass` follows from the two node kinds and sets the technology; fixed `LinkImpairment` per class (rain, atmospheric, C/I for RF only).
 - Adaptor: `hop_link`, `path_links`, `regeneration_mask_for` (regenerative payload or technology change), `impairment_loss_db`, `node_loss`, `link_settings`.
-- Not wired yet: `schedule_plan` still takes `regenerative_nodes`. Item 4 or 7 should use `regeneration_mask_for` instead.
+- `schedule_plan` still takes `regenerative_nodes`, but the Network State Builder uses `regeneration_mask_for`. Item 7 should drop the argument.
 
 **Position provider details**
 - `PositionProvider`: `(node_ids, *, offsets_s) -> NodeStates` (ECEF and boresight (steps, nodes, 3), `is_ground`). `keplerian_provider(scenario, *, epoch_utc)` is the in-process implementation; the Orbit Model can replace it.
 - WGS-84 ellipsoid; circular unperturbed orbits rotated by GMST; maritime terminals by rhumb-line dead reckoning.
 - `path_geometry(states, *, grazing_altitude_m=0)` gives `HopGeometry`: distance, elevation from the ground end (NaN for ISLs), tx/rx off-axis (scan) angles, line of sight. Minimum elevation is not applied here; item 4 uses it for `hop_up`.
 - Shared scenario test fixtures moved to `tests/conftest.py`.
+
+**Network State Builder details**
+- `link/budget.py`: FSL, scan loss, power scale, EIRP, `C/T`, `N/T = k Rs`, fixed C/I, optical received power.
+- `network/state.py`: `rf_power_w(schedules, *, scenario, step_count)` per (node, user|feeder) antenna; `path_power_scale`; `build_path_inputs(path, *, scenario, carrier_id, geometry, power_scale, offered_bps, interference_w=0)`; `build_entry_inputs(schedule, *, scenario, provider, offsets_s, rf_power)` returns `PathInputs` per terminal per path.
+- RF powers are in W/K (referred to receiver temperature): item 5 must compute interference in the same units and pass it as `interference_w`.
+- Optical hops: carrier `inf`, noise 0, `capacity_cap_bps` = lower data rate; always their own regenerative segment.
+- Scenario field `isl_grazing_altitude_m` (default 0 m).
 
 ## Issue #14 scope (binding checklist, in order)
 
@@ -100,14 +108,14 @@ The source of truth is issue #14; this list mirrors it.
   - Per step and hop: distance, elevation and line of sight.
   - Behind an interface so the Orbit Model can replace it.
   - WGS-84 ellipsoid, no orbit perturbations (user choice, ADR-E2EPS-026).
-- [ ] 4. **Network State Builder and a simple link budget.**
+- [x] 4. **Network State Builder and a simple link budget.**
   - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
   - FSPL, G/T, phased-array scan loss, and the fixed rain and atmospheric loss per link class. The fixed C/I is added to I.
   - Optical hops: power budget against receiver sensitivity and maximum range. The evaluator treats an optical segment as capped at the terminal data rate, without MODCOD (ADR-E2EPS-025).
   - Use `regeneration_mask_for` for `regenerates_after`.
   - Fills carrier, noise, distance and `node_loss` in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
-  - Agreed with the user (to record in ADR-E2EPS-027 with the implementation):
-    - noise from G/T: N = kTB with B = bandwidth x (1 + roll-off);
+  - Agreed with the user (ADR-E2EPS-027):
+    - noise from G/T: N = k T Rs with the symbol rate Rs = bandwidth / (1 + roll-off) (corrected with the user: `bandwidth_hz` already includes roll-off);
     - a node over its power budget scales all its carriers down by budget / total;
     - optical hops are up or down, and their data rate caps carrier capacity through an optional per-hop cap in `PathInputs` (no MODCOD or SINR);
     - ISL grazing altitude is a scenario field, default 0 m;

@@ -220,13 +220,17 @@ def _check_unique(ids: list[str], *, what: str) -> None:
 
 
 class Scenario(_Frozen):
-    """Minimal catalogue the E2EPS needs to evaluate a plan. Link classes not listed have no impairment."""
+    """Minimal catalogue the E2EPS needs to evaluate a plan. Link classes not listed have no impairment.
+
+    ``isl_grazing_altitude_m`` raises the ellipsoid that inter-satellite links must clear (ADR-E2EPS-026, 027).
+    """
 
     scenario_id: str = Field(min_length=1)
     nodes: tuple[Node, ...] = Field(min_length=1)
     carriers: tuple[Carrier, ...] = Field(min_length=1)
     modcod_tables: tuple[ModcodTableSpec, ...] = Field(min_length=1)
     impairments: dict[LinkClass, LinkImpairment] = Field(default_factory=dict)
+    isl_grazing_altitude_m: float = Field(default=0.0, ge=0)
 
     @model_validator(mode="after")
     def _check_catalogue(self) -> Self:

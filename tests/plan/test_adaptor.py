@@ -8,10 +8,10 @@ import pytest
 from e2eps.plan.adaptor import (
     _entry_schedule,
     _path_topology,
-    _primary_link_power,
     _terminal_schedule,
     carrier_step_index,
     node_power_w,
+    primary_link_power,
     regeneration_mask,
     schedule_plan,
     step_offsets_s,
@@ -138,10 +138,10 @@ def test_carrier_step_index_maps_steps_to_active_schedule() -> None:
     assert carrier_step_index(schedules, carrier_id="c2", step_count=6).tolist() == [1, 1, 1, -1, -1, -1]
 
 
-def test_primary_link_power_counts_a_shared_feeder_link_once_and_ignores_backups() -> None:
+def testprimary_link_power_counts_a_shared_feeder_link_once_and_ignores_backups() -> None:
     schedule = _entry_schedule(_entry(), entry_index=0, steps=np.array([0]), regenerative_nodes=set())
 
-    assert _primary_link_power(schedule) == {
+    assert primary_link_power(schedule) == {
         ("gw1", "sat1"): 50.0,
         ("sat1", "t1"): 10.0,
         ("sat1", "t2"): 10.0,

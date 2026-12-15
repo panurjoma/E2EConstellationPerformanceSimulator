@@ -28,7 +28,8 @@ def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerforma
     """Return SINR, MODCOD, margin, capacity, delay, availability and reason of a path at each step.
 
     A regenerative node splits the path into independent segments; the reported SINR, MODCOD and margin are those of
-    the worst segment and the capacity is the bottleneck segment (ADR-E2EPS-017). Queueing uses the offered load.
+    the worst segment and the capacity is the bottleneck segment (ADR-E2EPS-017), capped by ``capacity_cap_bps``
+    (ADR-E2EPS-027). Queueing uses the offered load.
     """
     hop = np.where(
         inputs.hop_up,
@@ -48,7 +49,8 @@ def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerforma
         bits_per_symbol=bits_per_symbol_of(index, table=settings.modcod_table),
     )
     fault = np.broadcast_to(inputs.fault_active, hop.shape[:-1])
-    path_capacity = np.where(fault, 0.0, path_bottleneck_bps(segment_capacity, valid=segments.valid))
+    cap = np.broadcast_to(np.asarray(inputs.capacity_cap_bps, dtype=np.float64), hop.shape).min(axis=-1)
+    path_capacity = np.where(fault, 0.0, np.minimum(path_bottleneck_bps(segment_capacity, valid=segments.valid), cap))
     path_index = _bottleneck_index(index, segments.valid)
     queueing = queueing_delay_s(capacity_bps=path_capacity, load_bps=inputs.offered_bps, packet_bits=settings.packet_bits)
     base_delay = path_delay_s(propagation_delay_s(inputs.distance_m), processing_s=inputs.processing_s, queueing_s=0.0)

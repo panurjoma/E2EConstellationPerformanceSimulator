@@ -142,7 +142,7 @@ def carrier_step_index(schedules: Sequence[EntrySchedule], *, carrier_id: str, s
     return index
 
 
-def _primary_link_power(schedule: EntrySchedule) -> dict[tuple[str, str], float]:
+def primary_link_power(schedule: EntrySchedule) -> dict[tuple[str, str], float]:
     """Transmit power of every (transmitter, receiver) link on a primary path; a link shared by terminals counts once."""
     power: dict[tuple[str, str], float] = {}
     for terminal in schedule.terminals:
@@ -161,6 +161,6 @@ def node_power_w(schedules: Sequence[EntrySchedule], *, step_count: int) -> dict
     """
     total: dict[str, FloatArray] = {}
     for schedule in schedules:
-        for (transmitter, _), watts in _primary_link_power(schedule).items():
+        for (transmitter, _), watts in primary_link_power(schedule).items():
             total.setdefault(transmitter, np.zeros(step_count))[schedule.steps] += watts
     return total

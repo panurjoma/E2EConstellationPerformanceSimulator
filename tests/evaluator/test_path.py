@@ -79,6 +79,17 @@ def test_regenerative_path_is_limited_by_its_worst_segment() -> None:
     assert result.margin_db == pytest.approx([10 * np.log10(5.0) - 4.0])
 
 
+def test_capacity_cap_limits_the_path_per_step() -> None:
+    base = _inputs(carrier=[[1000.0, 1000.0], [1000.0, 1000.0]], regenerates=[True, False])
+    capped = evaluate_path(
+        PathInputs(**{**base.__dict__, "capacity_cap_bps": np.array([[np.inf, 10e6], [np.inf, 1e9]])}),
+        settings=SETTINGS,
+    )
+
+    assert capped.capacity_bps == pytest.approx([10e6, 90e6])
+    assert evaluate_path(base, settings=SETTINGS).capacity_bps == pytest.approx([90e6, 90e6])
+
+
 def test_hop_down_and_fault_remove_service_with_a_reason() -> None:
     result = evaluate_path(
         _inputs(

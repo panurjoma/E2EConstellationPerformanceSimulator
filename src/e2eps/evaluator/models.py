@@ -30,6 +30,8 @@ class PathInputs:
     ``regenerates_after`` and ``processing_s`` have shape (hops,) or (steps, hops); ``fault_active`` and
     ``offered_bps`` have shape (steps,). Unavailable hops are flagged in ``hop_up``. ``node_loss`` is the packet loss
     probability of each path node from the scenario, shape (nodes,) or (steps, nodes) (ADR-E2EPS-024).
+    ``capacity_cap_bps`` caps the path capacity per hop, shape (hops,) or (steps, hops): an optical hop's data rate
+    (ADR-E2EPS-027); ``inf`` leaves the hop uncapped.
     """
 
     carrier_w: FloatArray
@@ -42,6 +44,7 @@ class PathInputs:
     offered_bps: FloatArray
     fault_active: BoolArray = field(default_factory=lambda: np.zeros(1, dtype=np.bool_))
     node_loss: FloatArray = field(default_factory=lambda: np.zeros(1))
+    capacity_cap_bps: FloatArray = field(default_factory=lambda: np.full(1, np.inf))
 
 
 @dataclass(frozen=True, eq=False)
