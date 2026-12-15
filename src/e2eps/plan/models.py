@@ -1,0 +1,170 @@
+"""Pydantic plan schema v2 (ADR-E2EPS-015, 017, 018, 021, 022). Only structural checks; catalogue references and the
+endpoint kind (user terminal or gateway) are checked by the Constraint Validator."""
+
+from datetime import timedelta
+from enum import Enum
+from itertools import pairwise
+from typing import Self
+
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, PositiveFloat, model_validator
+
+SHARE_TOLERANCE = 1e-9
+
+
+class _Frozen(BaseModel):
+    model_config = ConfigDict(frozen=True, extra="forbid")
+
+
+class InterferenceMode(str, Enum):
+    """How the plan delta combines with computed interference (ADR-E2EPS-017)."""
+
+    COMPUTED = "computed"
+    COMPUTED_PLUS_DELTA = "computed_plus_delta"
+    DELTA_ONLY = "delta_only"
+
+
+class TimeBase(_Frozen):
+    """Run time base (ADR-E2EPS-018): step ``k`` is at ``epoch_utc + k * step_s`` for ``k * step_s < window_s``."""
+
+    epoch_utc: AwareDatetime
+    window_s: PositiveFloat
+    step_s: PositiveFloat
+
+
+class TerminalAssignment(_Frozen):
+    """A terminal served by the carrier, with its contention share and offered load for the entry interval."""
+
+    terminal_id: str = Field(min_length=1)
+    share: float = Field(ge=0, le=1)
+    demand_bps: float = Field(ge=0)
+
+
+class NodePath(_Frozen):
+    """Nodes in signal-flow order, so hop ``i`` goes from ``nodes[i]`` to ``nodes[i + 1]``.
+
+    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference_delta_db``
+    holds one value per hop for the whole entry interval.
+    """
+
+    nodes: tuple[str, ...] = Field(min_length=2)
+    tx_power_w: tuple[PositiveFloat, ...]
+    interference_delta_db: tuple[float, ...] | None = None
+
+    @property
+    def hop_count(self) -> int:
+        return len(self.nodes) - 1
+
+    @property
+    def links(self) -> tuple[tuple[str, str], ...]:
+        """(transmitter, receiver) of every hop."""
+        return tuple(pairwise(self.nodes))
+
+    @model_validator(mode="after")
+    def _check_path(self) -> Self:
+        if len(set(self.nodes)) != len(self.nodes):
+            raise ValueError("a path must not visit a node twice")
+        if len(self.tx_power_w) != self.hop_count:
+            raise ValueError(f"tx_power_w needs one value per hop ({self.hop_count})")
+        if self.interference_delta_db is not None and len(self.interference_delta_db) != self.hop_count:
+            raise ValueError(f"interference_delta_db needs one value per hop ({self.hop_count})")
+        return self
+
+
+class TerminalRoute(_Frozen):
+    """Primary path followed by ordered backups for one terminal; each starts (return) or ends (forward) at it."""
+
+    terminal_id: str = Field(min_length=1)
+    paths: tuple[NodePath, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_endpoint(self) -> Self:
+        for path in self.paths:
+            if self.terminal_id not in (path.nodes[0], path.nodes[-1]):
+                raise ValueError(f"every path of terminal {self.terminal_id} must start or end at it")
+        return self
+
+
+class BeamAssignment(_Frozen):
+    """One beam carrying the carrier, with a route per terminal it serves."""
+
+    beam_id: str = Field(min_length=1)
+    routes: tuple[TerminalRoute, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_unique_terminals(self) -> Self:
+        terminal_ids = [route.terminal_id for route in self.routes]
+        if len(set(terminal_ids)) != len(terminal_ids):
+            raise ValueError(f"beam {self.beam_id} routes a terminal twice")
+        return self
+
+
+def _check_shared_link_power(beams: tuple[BeamAssignment, ...]) -> None:
+    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power."""
+    power: dict[tuple[str, str], float] = {}
+    for beam in beams:
+        for route in beam.routes:
+            for path in route.paths:
+                for link, watts in zip(path.links, path.tx_power_w, strict=True):
+                    if power.setdefault(link, watts) != watts:
+                        raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
+
+
+class PlanEntry(_Frozen):
+    """Assignment of one carrier ID over ``[start_utc, end_utc)``; its beams overlap (availability is the OR)."""
+
+    carrier_id: str = Field(min_length=1)
+    start_utc: AwareDatetime
+    end_utc: AwareDatetime
+    terminals: tuple[TerminalAssignment, ...] = Field(min_length=1)
+    beams: tuple[BeamAssignment, ...] = Field(min_length=1)
+    interference_mode: InterferenceMode = InterferenceMode.COMPUTED
+
+    @model_validator(mode="after")
+    def _check_entry(self) -> Self:
+        if self.end_utc <= self.start_utc:
+            raise ValueError("end_utc must be after start_utc")
+        terminal_ids = [terminal.terminal_id for terminal in self.terminals]
+        if len(set(terminal_ids)) != len(terminal_ids):
+            raise ValueError("terminal_id must be unique within an entry")
+        if sum(terminal.share for terminal in self.terminals) > 1 + SHARE_TOLERANCE:
+            raise ValueError("terminal shares must sum to at most 1")
+        beam_ids = [beam.beam_id for beam in self.beams]
+        if len(set(beam_ids)) != len(beam_ids):
+            raise ValueError("beam_id must be unique within an entry")
+        routed = {route.terminal_id for beam in self.beams for route in beam.routes}
+        if routed != set(terminal_ids):
+            raise ValueError("every terminal needs a route and every route needs a listed terminal")
+        if self.interference_mode is not InterferenceMode.COMPUTED and any(
+            path.interference_delta_db is None for path in self.paths()
+        ):
+            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference_delta_db on every path")
+        _check_shared_link_power(self.beams)
+        return self
+
+    def paths(self) -> tuple[NodePath, ...]:
+        return tuple(path for beam in self.beams for route in beam.routes for path in route.paths)
+
+
+class Plan(_Frozen):
+    """A time-tagged list of carrier assignments for one constellation design."""
+
+    plan_id: str = Field(min_length=1)
+    design_id: str = Field(min_length=1)
+    entries: tuple[PlanEntry, ...] = Field(min_length=1)
+
+    @model_validator(mode="after")
+    def _check_no_overlap(self) -> Self:
+        by_carrier: dict[str, list[PlanEntry]] = {}
+        for entry in self.entries:
+            by_carrier.setdefault(entry.carrier_id, []).append(entry)
+        for carrier_id, entries in by_carrier.items():
+            ordered = sorted(entries, key=lambda entry: entry.start_utc)
+            for previous, current in pairwise(ordered):
+                if current.start_utc < previous.end_utc:
+                    raise ValueError(f"entries of carrier {carrier_id} overlap at {current.start_utc.isoformat()}")
+        return self
+
+
+def seconds_since(epoch: AwareDatetime, moment: AwareDatetime) -> float:
+    """Seconds from ``epoch`` to ``moment``."""
+    return (moment - epoch) / timedelta(seconds=1)

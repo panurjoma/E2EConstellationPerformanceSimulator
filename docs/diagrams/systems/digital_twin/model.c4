@@ -6,9 +6,13 @@ model {
         #Proposed
 
         // Platform
-        frontend = container 'Frontend' 'Scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
+        frontend = container 'Frontend' 'Local React demo UI (ADR-E2EPS-020): visual scenario (constellation, carriers and paths, endpoints), page per carrier and step-by-step time replay, scenario generator chat, scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
             #Platform
             technology 'Web UI'
+        }
+        scenario_generator = container 'Scenario Generator' 'AI-assisted wrapper over an AI provider session. Asks only significant design questions (altitude, number of satellites, payload type, terminal count, distribution and types), generates the node path of each carrier, proposes impairments and link models, builds simple payload and antenna models within validated ranges and returns a scenario. Demo scope (ADR-E2EPS-020).' {
+            #Platform
+            technology 'Python, Copilot SDK'
         }
         api_gateway = container 'API Gateway' 'Thin entry point for the frontend: one REST/WebSocket API, validation, translation to internal components, live telemetry streaming.' {
             #Platform
@@ -78,7 +82,7 @@ model {
             interference_library = component 'Interference Library' 'Pure functions: spectral overlap, antenna discrimination, polarisation isolation and aggregation. Used only by the E2EPS.' {
                 #Library
             }
-            perf_library = component 'Performance Primitives Library' 'Pure formulas: capacity, throughput, queueing delay and availability maths, plus the shared-channel (contention) model deciding which carrier signals a terminal demodulates (detail TBD). Used only by the E2EPS.' {
+            perf_library = component 'Performance Primitives Library' 'Separate package e2eps-perf (ADR-E2EPS-019). Pure numpy functions: SINR and transparent or regenerative combination, MODCOD, link margin, throughput, capacity, delay, availability (OR over beams of a carrier ID) and a simple shared-channel contention model. Used only by the E2EPS.' {
                 #Library
             }
         }
@@ -134,6 +138,9 @@ model {
     digital_twin.frontend -[rest]-> digital_twin.api_gateway 'Scenario, run and KPI requests'
     digital_twin.api_gateway -[websocket]-> digital_twin.frontend 'Live observability telemetry'
     digital_twin.api_gateway -[rest]-> digital_twin.scenario_manager 'Create and read scenarios'
+    digital_twin.api_gateway -[rest]-> digital_twin.scenario_generator 'Scenario design conversation'
+    digital_twin.scenario_generator -[rest]-> digital_twin.scenario_manager 'Create validated scenario'
+    digital_twin.scenario_generator -[rest]-> ai_provider 'Assistant session (Copilot adapter)'
     digital_twin.api_gateway -[rest]-> digital_twin.orchestrator 'Start, stop and query runs'
     digital_twin.api_gateway -[rest]-> digital_twin.data_store 'Query KPIs and results'
     digital_twin.scenario_manager -[rest]-> digital_twin.data_store 'Persist versioned scenarios'

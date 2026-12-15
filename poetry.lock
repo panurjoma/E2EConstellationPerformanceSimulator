@@ -151,6 +151,22 @@ files = [
 ]
 
 [[package]]
+name = "e2eps-perf"
+version = "0.1.0"
+description = "Pure numpy performance primitives for the E2EPS (SINR, MODCOD, throughput, delay, availability, contention)"
+optional = false
+python-versions = ">=3.11,<3.12"
+files = []
+develop = false
+
+[package.dependencies]
+numpy = "1.26.4"
+
+[package.source]
+type = "directory"
+url = "libs/e2eps-perf"
+
+[[package]]
 name = "execnet"
 version = "2.1.2"
 description = "execnet: rapid multi-Python deployment"
@@ -746,4 +762,4 @@ files = [
 [metadata]
 lock-version = "2.0"
 python-versions = ">=3.11,<3.12"
-content-hash = "49e165b3ce281cf06a0bd93eb4b4177f2df37675911aacf1ffb6d27e38ebf3d2"
+content-hash = "31fa75d12f4dfe21588694fe6763e52145e32017122ae8a11c2fee4a1900baaf"

@@ -32,11 +32,13 @@ The E2EPS evaluates a constellation design, link types, terminals and gateways a
 flowchart LR
     users["Systems / RF / Network<br/>Engineers"]
     ptm["Production Telemetry<br/>(external, historical TM)"]
+    ai["AI Provider<br/>(external, Copilot first)"]
 
     subgraph platform["Digital Twin: platform"]
-        FE["Frontend<br/>scenario, demand, SLAs, faults,<br/>emulator config tab,<br/>study mode, observability"]
+        FE["Frontend (React demo)<br/>scenario, demand, SLAs, faults,<br/>emulator config tab,<br/>study mode, observability"]
         GW["API Gateway"]
-        ORC["Orchestrator<br/>runs Studies, owns the clock"]
+        ORC["Orchestrator<br/>runs Studies, supplies the time base"]
+        SGEN["Scenario Generator<br/>(AI assisted, demo)"]
         SCN["Scenario & Config Manager<br/>design, demand, SLAs, plans"]
         MP["Mission Planner & Allocation<br/>(design-only)"]
         CAL["Emulator Calibration<br/>(design-only, future)"]
@@ -59,6 +61,9 @@ flowchart LR
     GW -.->|WebSocket telemetry| FE
     GW -->|REST| SCN
     GW -->|REST| ORC
+    GW -->|"scenario design chat"| SGEN
+    SGEN -->|"validated scenario"| SCN
+    SGEN -.->|"assistant session"| ai
     GW -->|query KPIs| DS
     SCN --> DS
     ORC -->|load scenario| SCN
@@ -80,6 +85,39 @@ flowchart LR
 
 The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Deployment views (local and cloud target) are in the same C4 model. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
 
+## E2EPS internals
+
+The E2EPS runs in two phases: **validate the plan** (reject it with reasons if a hard constraint fails), then evaluate **independent, stateless time steps in parallel**. Hard constraints (frequencies, power, line of sight, elevation, payload limits) make a plan valid or not; soft metrics (delay, throughput, availability, capacity) are KPIs and never invalidate a plan. Signals couple only through the power shared at an asset and through interference. Reconfiguration between plan intervals is seamless and instantaneous. A carrier has an ID and may be served by several overlapping beams for outage protection.
+
+```mermaid
+flowchart LR
+    RM["Run Manager<br/>partitions steps, clock contract"] --> CV["Constraint Validator<br/>tiers 0 and 1, reject with reasons"]
+    CV --> CI["Conditions Injector<br/>positions, jitter, attenuation, faults"]
+    CI --> NS["Network State Builder<br/>C and N per carrier hop (memoised)"]
+    NS --> IE["Interference Evaluator<br/>I per hop or plan dB delta"]
+    NS --> PB["Path Binder<br/>plan paths onto the network graph"]
+    IE --> PE
+    PB --> PE["Performance & SLA Evaluator<br/>C/(N+I), MODCOD, KPIs"]
+    PE --> PL[("e2eps-perf library<br/>SINR, MODCOD, throughput,<br/>delay, availability, contention")]
+    PE --> RP["Results & Metrics Publisher<br/>KPIs, heatmaps, dashboards"]
+    RP --> FE["Demo frontend (React)"]
+```
+
+Where to look:
+
+| Topic | Location |
+|---|---|
+| C4 views (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `e2eps_components`) | `docs/diagrams/`, serve with `make c4-start` |
+| Dynamic views (`e2eps_run_workflow`, `mode_a_design_validation`, `mode_b_plan_sweep`, `emulator_calibration`) | same C4 model |
+| Deployment views (`deployment_local`, `deployment_cloud_target`, `deployment_azure_example`) | same C4 model |
+| Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
+| Decisions | [ADR index](docs/architecture/ADR/README.md) (ADR-E2EPS-012 to 020 cover the E2EPS) |
+| Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
+
+## Demo scope
+
+For the interview demo the project also includes the Results & Metrics Publisher, a local React frontend, and an AI-assisted Scenario Generator (Copilot adapter first) that asks only the significant design questions, generates the node path of each carrier and keeps generated values within realistic ranges. The frontend shows the constellation, carriers with their paths and the endpoints, has a page per carrier with its basic configuration, and replays the scenario step by step in time (ADR-E2EPS-020).
+
 ## Scope: three segments
 
 ```mermaid
@@ -97,12 +135,13 @@ flowchart LR
 | `docs/diagrams/` | C4 (LikeC4), sequence and dynamic-flow diagrams |
 | `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs |
 | `src/e2eps/`, `tests/` | Python package and tests |
+| `libs/e2eps-perf/` | Performance library (SINR, MODCOD, throughput, delay, availability, contention), a separate Poetry package (ADR-E2EPS-019) |
 | `docker/`, `Makefile` | Local Docker Compose build, test and diagram targets |
 | `.github/` | Copilot instructions, [agents](.github/agents/WORKFLOW.md), GitHub Actions CI |
 
 ## Status
 
-Early design phase. Only the project skeleton exists.
+Design is documented (C4 model, ADR-E2EPS-001 to 022, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12) and plan schema v1 with step scheduling. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
 
 ## Getting started
 

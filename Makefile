@@ -26,13 +26,13 @@ e2eps-test-build:
 
 .PHONY: e2eps-unit-test ## Run unit tests using pytest.
 e2eps-unit-test: e2eps-test-build
-	$(COMPOSE) run --rm e2eps_tests pytest -v -rsf -n $(NUM_PROCS) --dist worksteal tests
+	$(COMPOSE) run --rm e2eps_tests pytest -v -rsf -n $(NUM_PROCS) --dist worksteal tests libs/e2eps-perf/tests
 
 .PHONY: e2eps-unit-test-coverage ## Run unit tests with coverage (fails under 80%) and write reports/.
 e2eps-unit-test-coverage: e2eps-test-build
 	mkdir -p reports
 	$(COMPOSE) run --rm e2eps_tests pytest -v -n $(NUM_PROCS) --dist worksteal \
-		--junitxml=reports/test-results.xml --cov=e2eps --cov-report=term-missing --cov-report=xml:reports/cov.xml tests
+		--junitxml=reports/test-results.xml --cov=e2eps --cov=e2eps_perf --cov-report=term-missing --cov-report=xml:reports/cov.xml tests libs/e2eps-perf/tests
 
 .PHONY: e2eps-single-test ## Run a single test (usage: make e2eps-single-test TEST="tests/test_package.py::test_name").
 e2eps-single-test: e2eps-test-build
@@ -43,11 +43,11 @@ e2eps-single-test: e2eps-test-build
 ##############################################################################
 .PHONY: e2eps-mypy ## Run mypy.
 e2eps-mypy: e2eps-test-build
-	$(COMPOSE) run --rm e2eps_tests mypy --config-file=./mypy.ini src tests
+	$(COMPOSE) run --rm e2eps_tests mypy --config-file=./mypy.ini src tests libs/e2eps-perf/src libs/e2eps-perf/tests
 
 .PHONY: e2eps-lint ## Run ruff check and format check.
 e2eps-lint: e2eps-test-build
-	$(COMPOSE) run --rm e2eps_tests bash -c "ruff check src tests && ruff format --check src tests"
+	$(COMPOSE) run --rm e2eps_tests bash -c "ruff check src tests libs && ruff format --check src tests libs"
 
 .PHONY: e2eps-check ## Run lint, mypy and unit tests with coverage (what CI runs).
 e2eps-check: e2eps-lint e2eps-mypy e2eps-unit-test-coverage

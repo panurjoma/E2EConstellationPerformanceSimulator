@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 018 |
+| Related ADRs | ADR-E2EPS-001 to 022 |
 
 ## 2. Scope and Overview
 
@@ -19,7 +19,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 - C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
 - E2EPS internals (C3, issue #5): 8 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
-- Key decisions: see ADRs above.
+- Key decisions: see ADRs above. Implementation of the Performance Library: [plan](e2eps-perf-library-implementation-plan.md), ADR-E2EPS-019.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
 
@@ -96,7 +96,7 @@ Integration style per interface (ADR-E2EPS-006):
 | Ephemeris cache, KPI results to Data Store | Parquet files |
 | Models and libraries inside E2EPS | In-process |
 
-Detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
+Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`. A plan holds entries with UTC intervals and terminals with a share and demand. Beams hold one route per terminal, with primary and backup paths in signal-flow order, a transmit power per hop and an optional per-hop interference delta. `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator, and `node_power_w` sums the power each node (gateway, satellite, terminal) allocates to carriers per step. Other detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
 
 ## 5. Sequence Diagrams
 
@@ -145,7 +145,9 @@ Assumptions (to validate):
 - A3. Local single-host deployment (ADR-E2EPS-003).
 - A4. Network reconfiguration between plan intervals is seamless and instantaneous: no handover interruption or switching delay is modelled (ADR-E2EPS-015).
 - A5. The constellation is stateless between steps; power delivery, thermal and other onboard-state degradation is not modelled and may be added as configuration (ADR-E2EPS-012).
-- A6. Carriers and terminals may share a beam and channel through contention; the shared-channel model decides which signals a terminal demodulates (detail TBD, ADR-E2EPS-015).
+- A6. Carriers and terminals may share a beam and channel through contention; each member of a shared resource has a percentage share in the plan, capped at its demand, with unused share reused by the others (ADR-E2EPS-015, 020).
+- A13. The Results & Metrics Publisher, a local React demo frontend and an AI-assisted Scenario Generator (Copilot adapter only) are in scope for the interview demo (ADR-E2EPS-020). Generated scenario values, including the node path of every carrier, must stay within validated, realistic ranges. The demo frontend visualises the constellation, carriers, paths and endpoints, with a page per carrier and step-by-step time replay.
+- A14. User terminals carry one signal at a time; gateways carry many feeder signals coupled through the gateway's power. The power each transmitter allocates to a carrier is given per hop in the plan, and a link shared by several terminals of one carrier is one signal (ADR-E2EPS-022).
 - A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
 - A9. Signals couple through the asset's power shared among the signals passing through it, and through interference computed by the Interference Evaluator or given in the plan as a dB delta per step (ADR-E2EPS-016, 017).
 - A11. Payload type (transparent or regenerative) is a scenario field per satellite and ISL (ADR-E2EPS-017).

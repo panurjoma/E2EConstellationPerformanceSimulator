@@ -16,4 +16,4 @@ flowchart TD
 | `docs-keeper` | Decision made or design artifact changed | ADR, TDD update, C4/sequence/dynamic-flow diagrams, README |
 | `reviewer` | Before every commit | Approval or list of issues |
 
-Commits are created after `reviewer` approval, one per self-contained change.
+Commits are created after `reviewer` approval, one per self-contained change. Every implementation commit also updates the handoff file `docs/architecture/TDD/e2eps-implementation-status.md`; `reviewer` rejects an implementation change that leaves it stale.
