@@ -32,7 +32,10 @@ class TimeBase(_Frozen):
 
 
 class TerminalAssignment(_Frozen):
-    """A terminal served by the carrier, with its contention share and offered load for the entry interval."""
+    """A terminal served by the carrier, with its offered load for the entry interval.
+
+    ``share`` is the fraction of the carrier's airtime (time or bandwidth) reserved for it (ADR-E2EPS-023).
+    """
 
     terminal_id: str = Field(min_length=1)
     share: float = Field(ge=0, le=1)

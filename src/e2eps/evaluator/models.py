@@ -44,12 +44,16 @@ class PathInputs:
 
 @dataclass(frozen=True, eq=False)
 class PathPerformance:
-    """Performance of one carrier path at each step, shape (steps,)."""
+    """Performance of one carrier path at each step, shape (steps,).
+
+    ``base_delay_s`` is propagation plus processing; ``delay_s`` adds M/M/1 queueing of the path's offered load.
+    """
 
     sinr_db: FloatArray
     modcod_index: IntArray
     margin_db: FloatArray
     capacity_bps: FloatArray
+    base_delay_s: FloatArray
     delay_s: FloatArray
     available: BoolArray
     reason: IntArray
@@ -57,10 +61,36 @@ class PathPerformance:
 
 @dataclass(frozen=True, eq=False)
 class CarrierPerformance:
-    """Performance of a carrier ID served by one or more overlapping beam paths, shape (steps,)."""
+    """The carrier towards one terminal, served by the first available of its paths (overlapping beams, backups).
+
+    Arrays have shape (steps,). ``capacity_bps`` is the rate with the whole carrier at the serving path's MODCOD.
+    """
 
     serving_path: IntArray
     capacity_bps: FloatArray
+    base_delay_s: FloatArray
     delay_s: FloatArray
     available: BoolArray
     reason: IntArray
+
+
+@dataclass(frozen=True, eq=False)
+class TerminalPerformance:
+    """Performance of every terminal of a carrier after airtime contention, shape (steps, terminals).
+
+    ``capacity_bps`` is each terminal's rate with the whole carrier, ``airtime_fraction`` the share of carrier time it
+    uses and ``throughput_bps`` what it receives; ``delay_s`` includes the terminal's queueing (ADR-E2EPS-023).
+    """
+
+    serving_path: IntArray
+    capacity_bps: FloatArray
+    airtime_fraction: FloatArray
+    throughput_bps: FloatArray
+    delay_s: FloatArray
+    available: BoolArray
+    reason: IntArray
+
+    @property
+    def carrier_throughput_bps(self) -> FloatArray:
+        """Total throughput delivered by the carrier at each step, shape (steps,)."""
+        return self.throughput_bps.sum(axis=-1)

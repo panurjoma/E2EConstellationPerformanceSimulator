@@ -54,8 +54,13 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Component | Code | Tests | Decision |
 |---|---|---|---|
 | Performance library: units, SINR, transparent and regenerative combination, MODCOD and margin, throughput, delay, availability, contention, diagnostics | `libs/e2eps-perf/src/e2eps_perf/` | `libs/e2eps-perf/tests/` (100% coverage) | ADR-E2EPS-017, 019, 020 |
-| Evaluator core: `evaluate_path` (worst segment, bottleneck capacity, delay, reason), `evaluate_carrier` (first available path serves, availability OR), `serve_terminals` (plan shares) | `src/e2eps/evaluator/` | `tests/evaluator/` | ADR-E2EPS-015, 017 |
+| Evaluator core: `evaluate_path`, `evaluate_carrier` and `evaluate_terminals` (#14 item 1). See the details below the table. | `src/e2eps/evaluator/`, `e2eps_perf.contention.share_airtime` | `tests/evaluator/`, `libs/e2eps-perf/tests/test_contention.py` | ADR-E2EPS-015, 017, 023 |
 | Plan schema (pydantic, structural checks), `schedule_plan` and `node_power_w`. See the details below the table. | `src/e2eps/plan/` | `tests/plan/` | ADR-E2EPS-021, 022 |
+
+**Evaluator details**
+- `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
+- `evaluate_carrier`: per terminal, the first available path serves.
+- `evaluate_terminals`: airtime share at each terminal's own capacity, with per-terminal M/M/1 queueing.
 
 **Plan schema and adaptor details**
 - Paths list nodes in signal-flow order, with one route per terminal (primary path, then backups) and a transmit power per hop.
@@ -66,7 +71,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 
 The source of truth is issue #14; this list mirrors it.
 
-- [ ] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused.
+- [x] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused.
 - [ ] 2. **Minimal scenario catalogue** (pydantic).
   - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag.
   - Carriers: frequency, bandwidth, roll-off, MODCOD table.

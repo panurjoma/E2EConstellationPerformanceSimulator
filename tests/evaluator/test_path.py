@@ -82,6 +82,7 @@ def test_delay_adds_propagation_processing_and_queueing() -> None:
 
     propagation = 2 * 1200e3 / 299_792_458.0
     queueing = 1.0 / (90e6 / 12_000.0 - 10e6 / 12_000.0)
+    assert result.base_delay_s == pytest.approx([propagation + 1e-3])
     assert result.delay_s == pytest.approx([propagation + 1e-3 + queueing])
 
 

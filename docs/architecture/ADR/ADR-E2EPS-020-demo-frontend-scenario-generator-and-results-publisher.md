@@ -27,7 +27,7 @@ To demonstrate the E2EPS in the interview, the results must be plotted and scena
   - the carriers in the plan and their paths, highlighted over the moving network;
   - one page per carrier with its basic configuration (ID, frequency, bandwidth, power, beam, path, terminals and shares, payload type of its hops) and its KPIs;
   - a time control (play, pause, step, speed) driven by stored step results and ephemeris, so replay needs no recomputation.
-- **Contention in the plan.** Each terminal (or member of a shared resource) has a percentage share. It receives at most its demand, and capacity it does not use is redistributed in proportion to the shares of the others (library `share_capacity_bps`, ADR-E2EPS-019). Shares of one resource add up to at most 100%.
+- **Contention in the plan.** Each terminal (or member of a shared resource) has a percentage share. It receives at most its demand, and capacity it does not use is redistributed in proportion to the shares of the others (library `share_capacity_bps`, ADR-E2EPS-019). Shares of one resource add up to at most 100%. Amended by ADR-E2EPS-023: the share is a fraction of carrier airtime (time or bandwidth), and each terminal gets it at its own capacity.
 - **Separate issues.** The Results Publisher, the Scenario Generator and the frontend are each built under their own issue.
 
 ## Alternatives considered

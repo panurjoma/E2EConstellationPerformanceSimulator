@@ -43,7 +43,7 @@ def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerforma
     path_capacity = np.where(fault, 0.0, path_bottleneck_bps(segment_capacity, valid=segments.valid))
     path_index = _bottleneck_index(index, segments.valid)
     queueing = queueing_delay_s(capacity_bps=path_capacity, load_bps=inputs.offered_bps, packet_bits=settings.packet_bits)
-    delay = path_delay_s(propagation_delay_s(inputs.distance_m), processing_s=inputs.processing_s, queueing_s=0.0) + queueing
+    base_delay = path_delay_s(propagation_delay_s(inputs.distance_m), processing_s=inputs.processing_s, queueing_s=0.0)
     reason = service_reason(
         path_exists=np.ones(fault.shape, dtype=np.bool_),
         fault_active=fault,
@@ -56,7 +56,8 @@ def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerforma
         modcod_index=path_index,
         margin_db=np.where(segments.valid, margin, np.inf).min(axis=-1),
         capacity_bps=path_capacity,
-        delay_s=delay,
+        base_delay_s=base_delay,
+        delay_s=base_delay + queueing,
         available=path_capacity > 0.0,
         reason=reason,
     )

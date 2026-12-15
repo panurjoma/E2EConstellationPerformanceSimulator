@@ -1,42 +1,71 @@
-"""Combine overlapping beam paths of one carrier ID and serve its terminals."""
+"""Serve each terminal of a carrier from its paths and share the carrier's airtime among them (ADR-E2EPS-023)."""
 
 from collections.abc import Sequence
 
 import numpy as np
 from numpy.typing import ArrayLike
 
-from e2eps.evaluator.models import CarrierPerformance, PathPerformance
+from e2eps.evaluator.models import CarrierPerformance, PathPerformance, TerminalPerformance
 from e2eps_perf.availability import carrier_available
-from e2eps_perf.contention import share_capacity_bps, validate_shares
+from e2eps_perf.contention import share_airtime, validate_shares
+from e2eps_perf.delay import queueing_delay_s
+from e2eps_perf.diagnostics import ReasonCode
 from e2eps_perf.units import FloatArray
 
 NO_PATH_SERVING = -1
 
 
 def evaluate_carrier(paths: Sequence[PathPerformance]) -> CarrierPerformance:
-    """Serve a carrier ID from its beam paths: the first available path in priority order carries it.
+    """Serve the carrier towards one terminal from its paths: the first available path in priority order carries it.
 
-    The carrier is available if any path is (ADR-E2EPS-015). When none is, the reason of the first path is reported.
+    The terminal is served if any path is (ADR-E2EPS-015). When none is, the reason of the first path is reported.
     """
     if not paths:
         raise ValueError("a carrier needs at least one path")
     available = np.stack([path.available for path in paths], axis=-1)
     serving = np.argmax(available, axis=-1)
-    carrier_up = carrier_available(available)
+    served = carrier_available(available)
 
     def _pick(values: list[FloatArray]) -> FloatArray:
         return np.take_along_axis(np.stack(values, axis=-1), serving[..., None], axis=-1)[..., 0]
 
     return CarrierPerformance(
-        serving_path=np.where(carrier_up, serving, NO_PATH_SERVING).astype(np.int64),
-        capacity_bps=np.where(carrier_up, _pick([path.capacity_bps for path in paths]), 0.0),
-        delay_s=np.where(carrier_up, _pick([path.delay_s for path in paths]), np.inf),
-        available=carrier_up,
-        reason=np.where(carrier_up, 0, paths[0].reason).astype(np.int64),
+        serving_path=np.where(served, serving, NO_PATH_SERVING).astype(np.int64),
+        capacity_bps=np.where(served, _pick([path.capacity_bps for path in paths]), 0.0),
+        base_delay_s=np.where(served, _pick([path.base_delay_s for path in paths]), np.inf),
+        delay_s=np.where(served, _pick([path.delay_s for path in paths]), np.inf),
+        available=served,
+        reason=np.where(served, ReasonCode.OK, paths[0].reason).astype(np.int64),
     )
 
 
-def serve_terminals(carrier: CarrierPerformance, *, share: ArrayLike, demand_bps: ArrayLike) -> FloatArray:
-    """Return the throughput of each terminal, shape (steps, terminals), from the plan percentage shares."""
+def _stack_terminals(values: list[np.ndarray]) -> np.ndarray:
+    return np.stack(values, axis=-1)
+
+
+def evaluate_terminals(
+    links: Sequence[CarrierPerformance], *, share: ArrayLike, demand_bps: ArrayLike, packet_bits: float
+) -> TerminalPerformance:
+    """Share the carrier's airtime among its terminals, each at its own serving-path capacity.
+
+    ``links`` holds one ``evaluate_carrier`` result per terminal, in the order of ``share`` and ``demand_bps``
+    (shape (terminals,) or (steps, terminals)). A terminal's queue is served at the rate the others leave free, so its
+    delay is the serving path's propagation and processing plus M/M/1 queueing of its demand at that rate.
+    """
+    if not links:
+        raise ValueError("a carrier needs at least one terminal")
     validate_shares(share)
-    return share_capacity_bps(capacity_bps=carrier.capacity_bps, share=share, demand_bps=demand_bps)
+    capacity = _stack_terminals([link.capacity_bps for link in links])
+    demand = np.broadcast_to(np.asarray(demand_bps, dtype=np.float64), capacity.shape)
+    airtime = share_airtime(capacity_bps=capacity, share=share, demand_bps=demand)
+    queueing = queueing_delay_s(capacity_bps=airtime.available_rate_bps, load_bps=demand, packet_bits=packet_bits)
+    available = _stack_terminals([link.available for link in links])
+    return TerminalPerformance(
+        serving_path=_stack_terminals([link.serving_path for link in links]),
+        capacity_bps=capacity,
+        airtime_fraction=airtime.fraction,
+        throughput_bps=airtime.throughput_bps,
+        delay_s=np.where(available, _stack_terminals([link.base_delay_s for link in links]) + queueing, np.inf),
+        available=available,
+        reason=_stack_terminals([link.reason for link in links]),
+    )
