@@ -57,6 +57,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Evaluator core: `evaluate_path`, `evaluate_carrier` and `evaluate_terminals` (#14 item 1). See the details below the table. | `src/e2eps/evaluator/`, `e2eps_perf.contention.share_airtime` | `tests/evaluator/`, `libs/e2eps-perf/tests/test_contention.py` | ADR-E2EPS-015, 017, 023, 024 |
 | Plan schema (pydantic, structural checks), `schedule_plan` and `node_power_w`. See the details below the table. | `src/e2eps/plan/` | `tests/plan/` | ADR-E2EPS-021, 022 |
 | Scenario catalogue and adaptor (#14 item 2). See the details below the table. | `src/e2eps/scenario/` | `tests/scenario/` | ADR-E2EPS-024, 025 |
+| Position provider and hop geometry (#14 item 3). See the details below the table. | `src/e2eps/geometry/`, `src/e2eps/position/` | `tests/geometry/`, `tests/position/` | ADR-E2EPS-026 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
@@ -79,6 +80,12 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - Adaptor: `hop_link`, `path_links`, `regeneration_mask_for` (regenerative payload or technology change), `impairment_loss_db`, `node_loss`, `link_settings`.
 - Not wired yet: `schedule_plan` still takes `regenerative_nodes`. Item 4 or 7 should use `regeneration_mask_for` instead.
 
+**Position provider details**
+- `PositionProvider`: `(node_ids, *, offsets_s) -> NodeStates` (ECEF and boresight (steps, nodes, 3), `is_ground`). `keplerian_provider(scenario, *, epoch_utc)` is the in-process implementation; the Orbit Model can replace it.
+- WGS-84 ellipsoid; circular unperturbed orbits rotated by GMST; maritime terminals by rhumb-line dead reckoning.
+- `path_geometry(states, *, grazing_altitude_m=0)` gives `HopGeometry`: distance, elevation from the ground end (NaN for ISLs), tx/rx off-axis (scan) angles, line of sight. Minimum elevation is not applied here; item 4 uses it for `hop_up`.
+- Shared scenario test fixtures moved to `tests/conftest.py`.
+
 ## Issue #14 scope (binding checklist, in order)
 
 The source of truth is issue #14; this list mirrors it.
@@ -88,10 +95,11 @@ The source of truth is issue #14; this list mirrors it.
   - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag, `loss_rate` in [0, 1] (default 0, ADR-E2EPS-024).
   - Carriers: frequency, bandwidth, roll-off, MODCOD table.
   - Added with the user: node subtypes, RF and optical interfaces, link technology per hop, and fixed impairments per link class (ADR-E2EPS-025).
-- [ ] 3. **Position provider.** Minimal in-process version:
+- [x] 3. **Position provider.** Minimal in-process version:
   - Circular Keplerian satellites, fixed ground nodes, and maritime terminals moving at constant speed and heading.
   - Per step and hop: distance, elevation and line of sight.
   - Behind an interface so the Orbit Model can replace it.
+  - WGS-84 ellipsoid, no orbit perturbations (user choice, ADR-E2EPS-026).
 - [ ] 4. **Network State Builder and a simple link budget.**
   - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
   - FSPL, G/T, phased-array scan loss, and the fixed rain and atmospheric loss per link class. The fixed C/I is added to I.
@@ -117,7 +125,7 @@ The source of truth is issue #14; this list mirrors it.
 
 - Orbit Model: gRPC service or in-process (unanswered).
 - Scenario model fields and the realistic range table for generated values (#9).
-- Exact fields of the minimal scenario catalogue (#14 item 2), to be agreed when that item starts.
+- Grazing altitude for optical ISLs (defaults to 0 m).
 
 ## Conventions to remember
 
