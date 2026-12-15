@@ -4,19 +4,18 @@ Single source for picking up implementation work from a new session. It is updat
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-14 |
-| Active branch | `7-implement-e2eps-perf-library` |
-| Open PR | #11 (CI green at `01c0c10`). It closes #7 and carries #12 through the merged PR #13; #12 closes when #11 merges into `main`. |
-| Last commit | `01c0c10`, ADR-E2EPS-022: endpoint kinds, signal-flow paths, per-hop power |
+| Last updated | 2026-12-15 |
+| Active issue | #14 Implement the E2EPS core pipeline (plan to KPIs) |
+| Active branch | `14-implement-e2eps-core-pipeline` (from `main` at `0a7015f`) |
+| Open PR | None yet. Open one only when no other PR is open. |
+| Previous | #11 merged (closes #7 and #12): library, evaluator core, plan schema |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
 ## Resume here
 
 1. Read this file, then ADR-E2EPS-021 and 022 (plan schema), 017 (transparent and regenerative) and 016 (pipeline and coupling).
-2. Run `git fetch` and `gh pr list --state open`.
-   - If #11 is still open, keep working on `7-implement-e2eps-perf-library`; do not open a new PR.
-   - If #11 has merged, branch from `main` and use a new issue for the next step.
-3. Start **Next 1, the Evaluator per terminal**. Write code in `src/e2eps/evaluator/` and tests in `tests/evaluator/`, then update this file in the same commit.
+2. Run `git fetch` and `gh pr list --state open`, then check out `14-implement-e2eps-core-pipeline`.
+3. Continue with the first unchecked item of **Issue #14 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the shared venv:
 
    ```sh
@@ -63,30 +62,42 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `schedule_plan` maps entries to step indices, ordering each terminal's paths as beams first, then primary and backups.
 - `node_power_w` gives the per-node power sum, which couples gateways and satellites.
 
-## Next (in order)
+## Issue #14 scope (binding checklist, in order)
 
-1. **Evaluator per terminal (ADR-E2EPS-022).** Evaluate each terminal's paths with `evaluate_path` and `evaluate_carrier`. Carrier contention then shares airtime as a time fraction: run `share_capacity_bps` on capacity 1 with demand `demand / C_terminal`, and multiply by `C_terminal`.
-2. **Network State Builder plus a simple link budget.**
-   - Fill `PathInputs` per scheduled path and step: EIRP from `tx_power_w` (scaled by `node_power_w` against node budgets), G/T, FSPL, impairments, distance, `hop_up` and noise.
-   - Endpoint kinds and budgets come from a minimal scenario catalogue.
-3. **Interference Evaluator.** Computed interference combined with the plan delta (`computed`, `computed_plus_delta`, `delta_only`).
-4. **Power budget enforcement.** Per-step tier-2 check of `node_power_w` against each node's budget.
-5. **KPI aggregation.** Availability, throughput, delay and capacity over time and region.
-6. **Step cache.** Do not recompute a carrier and asset step.
-7. **Outer components:**
-   - Constraint Validator, including catalogue reference checks for the plan and the one-carrier-per-user-terminal rule;
-   - Run Manager;
-   - Orbit Model or position provider;
-   - Results Publisher (#8);
-   - Scenario Generator (#9);
-   - React frontend (#10).
+The source of truth is issue #14; this list mirrors it.
+
+- [ ] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused.
+- [ ] 2. **Minimal scenario catalogue** (pydantic).
+  - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag.
+  - Carriers: frequency, bandwidth, roll-off, MODCOD table.
+- [ ] 3. **Position provider.** Minimal in-process version:
+  - Circular Keplerian satellites and fixed ground nodes.
+  - Per step and hop: distance, elevation and line of sight.
+  - Behind an interface so the Orbit Model can replace it.
+- [ ] 4. **Network State Builder and a simple link budget.**
+  - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
+  - FSPL, G/T and an impairment margin in dB.
+  - Fills carrier, noise and distance in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
+- [ ] 5. **Interference Evaluator, simple version.** Co-frequency carriers at the same receiver add to I. Combined with the plan delta per `interference_mode`.
+- [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity; plus run totals.
+- [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
+
+## Roadmap after #14
+
+1. **Constraint Validator:**
+   - tier 0: catalogue references, bands, one carrier per user terminal;
+   - tier 1: geometry;
+   - tier 2: power budget from `node_power_w`.
+2. **Run Manager**, with the step cache and parallel steps.
+3. **Results & Metrics Publisher** (#8).
+4. **Scenario Generator** (#9).
+5. **React demo frontend** (#10).
 
 ## Open questions
 
 - Orbit Model: gRPC service or in-process (unanswered).
 - Scenario model fields and the realistic range table for generated values (#9).
-- Minimal scenario catalogue for the Network State Builder: endpoint kind, node power budget, antenna gain, G/T. Its shape needs to be agreed when Next 2 starts.
-- Per-terminal evaluation (Next 1): confirm with the user that the plan share is applied as an airtime fraction when terminals have different MODCODs.
+- Exact fields of the minimal scenario catalogue (#14 item 2), to be agreed when that item starts.
 
 ## Conventions to remember
 
