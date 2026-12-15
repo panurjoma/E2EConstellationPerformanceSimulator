@@ -16,6 +16,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-010](ADR-E2EPS-010-emulator-configuration-and-calibration.md) | Accepted | Emulator configuration and calibration |
 | [ADR-E2EPS-023](ADR-E2EPS-023-per-terminal-evaluation-and-airtime-contention.md) | Accepted | Per-terminal evaluation and airtime contention |
 | [ADR-E2EPS-024](ADR-E2EPS-024-per-node-packet-loss.md) | Accepted | Per-node packet loss |
+| [ADR-E2EPS-025](ADR-E2EPS-025-scenario-catalogue-node-subtypes-and-link-technology.md) | Accepted | Scenario catalogue, node subtypes and link technology per hop |
 | [ADR-E2EPS-022](ADR-E2EPS-022-endpoint-kinds-signal-flow-paths-and-hop-power.md) | Accepted | Endpoint kinds, signal-flow paths and per-hop transmit power |
 | [ADR-E2EPS-021](ADR-E2EPS-021-plan-schema-v1-and-step-scheduling.md) | Accepted, amended by 022 | Plan schema v1 and step scheduling adaptor |
 | [ADR-E2EPS-020](ADR-E2EPS-020-demo-frontend-scenario-generator-and-results-publisher.md) | Accepted | Demo frontend, AI-assisted scenario generator and Results Publisher scope |

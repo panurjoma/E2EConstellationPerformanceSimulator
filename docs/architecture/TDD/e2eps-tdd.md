@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 024 |
+| Related ADRs | ADR-E2EPS-001 to 025 |
 
 ## 2. Scope and Overview
 
@@ -96,7 +96,7 @@ Integration style per interface (ADR-E2EPS-006):
 | Ephemeris cache, KPI results to Data Store | Parquet files |
 | Models and libraries inside E2EPS | In-process |
 
-Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`. A plan holds entries with UTC intervals and terminals with a share and demand. Beams hold one route per terminal, with primary and backup paths in signal-flow order, a transmit power per hop and an optional per-hop interference delta. `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator, and `node_power_w` sums the power each node (gateway, satellite, terminal) allocates to carriers per step. Other detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
+Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`. A plan holds entries with UTC intervals and terminals with a share and demand. Beams hold one route per terminal, with primary and backup paths in signal-flow order, a transmit power per hop and an optional per-hop interference delta. `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator, and `node_power_w` sums the power each node (gateway, satellite, terminal) allocates to carriers per step. Scenario catalogue (ADR-E2EPS-024, 025): pydantic models in `src/e2eps/scenario/models.py` cover nodes with subtypes and RF or optical interfaces, RF carriers, MODCOD tables and fixed impairments per link class. `src/e2eps/scenario/adaptor.py` resolves each hop's link class, technology and interfaces, and gives the per-path regeneration mask, impairment loss, node loss and carrier `LinkSettings`. Other detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
 
 ## 5. Sequence Diagrams
 
@@ -149,6 +149,12 @@ Assumptions (to validate):
 - A13. The Results & Metrics Publisher, a local React demo frontend and an AI-assisted Scenario Generator (Copilot adapter only) are in scope for the interview demo (ADR-E2EPS-020). Generated scenario values, including the node path of every carrier, must stay within validated, realistic ranges. The demo frontend visualises the constellation, carriers, paths and endpoints, with a page per carrier and step-by-step time replay.
 - A14. User terminals carry one signal at a time; gateways carry many feeder signals coupled through the gateway's power. The power each transmitter allocates to a carrier is given per hop in the plan, and a link shared by several terminals of one carrier is one signal (ADR-E2EPS-022).
 - A15. Packet loss is a probability per scenario node, independent between nodes: path loss is `1 - prod(1 - node loss)`. Lost packets still use airtime, so goodput is throughput times `1 - loss` (ADR-E2EPS-024).
+- A16. Node subtypes:
+  - user terminals: fixed dish, fixed phased array, or maritime mobile;
+  - gateways: RF gateway or optical ground station;
+  - satellites: transparent or regenerative, with a user phased array, an RF feeder antenna and an optical terminal.
+
+  Each hop's class follows from its node kinds and sets its technology: user and feeder links are RF, while ISLs and optical feeder links are optical. A technology change at a node forces regeneration. An optical hop is up when its power budget meets the receiver sensitivity, and its data rate caps the carrier. Fixed rain and atmospheric losses and a fixed C/I are set per link class (ADR-E2EPS-025).
 - A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
 - A9. Signals couple through the asset's power shared among the signals passing through it, and through interference computed by the Interference Evaluator or given in the plan as a dB delta per step (ADR-E2EPS-016, 017).
 - A11. Payload type (transparent or regenerative) is a scenario field per satellite and ISL (ADR-E2EPS-017).

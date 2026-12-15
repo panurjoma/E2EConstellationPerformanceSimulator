@@ -56,6 +56,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Performance library: units, SINR, transparent and regenerative combination, MODCOD and margin, throughput, delay, availability, contention, diagnostics | `libs/e2eps-perf/src/e2eps_perf/` | `libs/e2eps-perf/tests/` (100% coverage) | ADR-E2EPS-017, 019, 020 |
 | Evaluator core: `evaluate_path`, `evaluate_carrier` and `evaluate_terminals` (#14 item 1). See the details below the table. | `src/e2eps/evaluator/`, `e2eps_perf.contention.share_airtime` | `tests/evaluator/`, `libs/e2eps-perf/tests/test_contention.py` | ADR-E2EPS-015, 017, 023, 024 |
 | Plan schema (pydantic, structural checks), `schedule_plan` and `node_power_w`. See the details below the table. | `src/e2eps/plan/` | `tests/plan/` | ADR-E2EPS-021, 022 |
+| Scenario catalogue and adaptor (#14 item 2). See the details below the table. | `src/e2eps/scenario/` | `tests/scenario/` | ADR-E2EPS-024, 025 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
@@ -68,21 +69,34 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `schedule_plan` maps entries to step indices, ordering each terminal's paths as beams first, then primary and backups.
 - `node_power_w` gives the per-node power sum, which couples gateways and satellites.
 
+**Scenario catalogue details**
+- Node subtypes:
+  - user terminals: `fixed_dish`, `fixed_phased_array`, `maritime_mobile` (with `motion`);
+  - gateways: `rf_gateway`, `optical_ground_station`;
+  - satellites: transparent or regenerative, with `user_antenna`, `feeder_antenna` and `optical_terminal`.
+- `RfAntenna` (dish or phased array, with scan loss) and `OpticalTerminal` (power budget against receiver sensitivity, data rate caps the carrier).
+- `LinkClass` follows from the two node kinds and sets the technology; fixed `LinkImpairment` per class (rain, atmospheric, C/I for RF only).
+- Adaptor: `hop_link`, `path_links`, `regeneration_mask_for` (regenerative payload or technology change), `impairment_loss_db`, `node_loss`, `link_settings`.
+- Not wired yet: `schedule_plan` still takes `regenerative_nodes`. Item 4 or 7 should use `regeneration_mask_for` instead.
+
 ## Issue #14 scope (binding checklist, in order)
 
 The source of truth is issue #14; this list mirrors it.
 
 - [x] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused. Includes per-node packet loss and goodput (ADR-E2EPS-024, added at the user's request).
-- [ ] 2. **Minimal scenario catalogue** (pydantic).
+- [x] 2. **Minimal scenario catalogue** (pydantic).
   - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag, `loss_rate` in [0, 1] (default 0, ADR-E2EPS-024).
   - Carriers: frequency, bandwidth, roll-off, MODCOD table.
+  - Added with the user: node subtypes, RF and optical interfaces, link technology per hop, and fixed impairments per link class (ADR-E2EPS-025).
 - [ ] 3. **Position provider.** Minimal in-process version:
-  - Circular Keplerian satellites and fixed ground nodes.
+  - Circular Keplerian satellites, fixed ground nodes, and maritime terminals moving at constant speed and heading.
   - Per step and hop: distance, elevation and line of sight.
   - Behind an interface so the Orbit Model can replace it.
 - [ ] 4. **Network State Builder and a simple link budget.**
   - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
-  - FSPL, G/T and an impairment margin in dB.
+  - FSPL, G/T, phased-array scan loss, and the fixed rain and atmospheric loss per link class. The fixed C/I is added to I.
+  - Optical hops: power budget against receiver sensitivity and maximum range. The evaluator treats an optical segment as capped at the terminal data rate, without MODCOD (ADR-E2EPS-025).
+  - Use `regeneration_mask_for` for `regenerates_after`.
   - Fills carrier, noise, distance and `node_loss` in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
 - [ ] 5. **Interference Evaluator, simple version.** Co-frequency carriers at the same receiver add to I. Combined with the plan delta per `interference_mode`.
 - [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
