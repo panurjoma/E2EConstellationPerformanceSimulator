@@ -106,6 +106,12 @@ The source of truth is issue #14; this list mirrors it.
   - Optical hops: power budget against receiver sensitivity and maximum range. The evaluator treats an optical segment as capped at the terminal data rate, without MODCOD (ADR-E2EPS-025).
   - Use `regeneration_mask_for` for `regenerates_after`.
   - Fills carrier, noise, distance and `node_loss` in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
+  - Agreed with the user (to record in ADR-E2EPS-027 with the implementation):
+    - noise from G/T: N = kTB with B = bandwidth x (1 + roll-off);
+    - a node over its power budget scales all its carriers down by budget / total;
+    - optical hops are up or down, and their data rate caps carrier capacity through an optional per-hop cap in `PathInputs` (no MODCOD or SINR);
+    - ISL grazing altitude is a scenario field, default 0 m;
+    - no pointing loss or Doppler on RF hops for now.
 - [ ] 5. **Interference Evaluator, simple version.** Co-frequency carriers at the same receiver add to I. Combined with the plan delta per `interference_mode`.
 - [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
@@ -125,7 +131,6 @@ The source of truth is issue #14; this list mirrors it.
 
 - Orbit Model: gRPC service or in-process (unanswered).
 - Scenario model fields and the realistic range table for generated values (#9).
-- Grazing altitude for optical ISLs (defaults to 0 m).
 
 ## Conventions to remember
 
