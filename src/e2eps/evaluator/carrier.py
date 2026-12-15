@@ -34,6 +34,7 @@ def evaluate_carrier(paths: Sequence[PathPerformance]) -> CarrierPerformance:
         capacity_bps=np.where(served, _pick([path.capacity_bps for path in paths]), 0.0),
         base_delay_s=np.where(served, _pick([path.base_delay_s for path in paths]), np.inf),
         delay_s=np.where(served, _pick([path.delay_s for path in paths]), np.inf),
+        loss_rate=np.where(served, _pick([path.loss_rate for path in paths]), 1.0),
         available=served,
         reason=np.where(served, ReasonCode.OK, paths[0].reason).astype(np.int64),
     )
@@ -50,7 +51,8 @@ def evaluate_terminals(
 
     ``links`` holds one ``evaluate_carrier`` result per terminal, in the order of ``share`` and ``demand_bps``
     (shape (terminals,) or (steps, terminals)). A terminal's queue is served at the rate the others leave free, so its
-    delay is the serving path's propagation and processing plus M/M/1 queueing of its demand at that rate.
+    delay is the serving path's propagation and processing plus M/M/1 queueing of its demand at that rate. Lost packets
+    still use airtime, so goodput is the throughput times ``1 - loss_rate`` (ADR-E2EPS-024).
     """
     if not links:
         raise ValueError("a carrier needs at least one terminal")
@@ -60,11 +62,14 @@ def evaluate_terminals(
     airtime = share_airtime(capacity_bps=capacity, share=share, demand_bps=demand)
     queueing = queueing_delay_s(capacity_bps=airtime.available_rate_bps, load_bps=demand, packet_bits=packet_bits)
     available = _stack_terminals([link.available for link in links])
+    loss = _stack_terminals([link.loss_rate for link in links])
     return TerminalPerformance(
         serving_path=_stack_terminals([link.serving_path for link in links]),
         capacity_bps=capacity,
         airtime_fraction=airtime.fraction,
         throughput_bps=airtime.throughput_bps,
+        loss_rate=loss,
+        goodput_bps=airtime.throughput_bps * (1.0 - loss),
         delay_s=np.where(available, _stack_terminals([link.base_delay_s for link in links]) + queueing, np.inf),
         available=available,
         reason=_stack_terminals([link.reason for link in links]),

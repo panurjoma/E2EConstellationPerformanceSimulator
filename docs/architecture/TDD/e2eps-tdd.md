@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 023 |
+| Related ADRs | ADR-E2EPS-001 to 024 |
 
 ## 2. Scope and Overview
 
@@ -148,6 +148,7 @@ Assumptions (to validate):
 - A6. Carriers and terminals may share a beam and channel through contention; each member of a shared resource has a percentage share in the plan, capped at its demand, with unused share reused by the others (ADR-E2EPS-015, 020). The share is a fraction of the carrier's airtime (time or bandwidth). Each terminal is evaluated on its own serving path and receives its airtime fraction times its own capacity (ADR-E2EPS-023).
 - A13. The Results & Metrics Publisher, a local React demo frontend and an AI-assisted Scenario Generator (Copilot adapter only) are in scope for the interview demo (ADR-E2EPS-020). Generated scenario values, including the node path of every carrier, must stay within validated, realistic ranges. The demo frontend visualises the constellation, carriers, paths and endpoints, with a page per carrier and step-by-step time replay.
 - A14. User terminals carry one signal at a time; gateways carry many feeder signals coupled through the gateway's power. The power each transmitter allocates to a carrier is given per hop in the plan, and a link shared by several terminals of one carrier is one signal (ADR-E2EPS-022).
+- A15. Packet loss is a probability per scenario node, independent between nodes: path loss is `1 - prod(1 - node loss)`. Lost packets still use airtime, so goodput is throughput times `1 - loss` (ADR-E2EPS-024).
 - A7. A scenario holds several constellation designs and beam layouts; a plan names the design, the beam, the terminal set and the end-to-end node path each carrier uses at each time (ADR-E2EPS-015). The E2EPS does not choose paths.
 - A9. Signals couple through the asset's power shared among the signals passing through it, and through interference computed by the Interference Evaluator or given in the plan as a dB delta per step (ADR-E2EPS-016, 017).
 - A11. Payload type (transparent or regenerative) is a scenario field per satellite and ISL (ADR-E2EPS-017).

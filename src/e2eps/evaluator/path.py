@@ -6,14 +6,22 @@ from e2eps.evaluator.models import IntArray, LinkSettings, PathInputs, PathPerfo
 from e2eps_perf.delay import path_delay_s, propagation_delay_s, queueing_delay_s
 from e2eps_perf.diagnostics import log_reason_summary, service_reason
 from e2eps_perf.modcod import NO_MODCOD, bits_per_symbol_of, link_margin_db, select_modcod
-from e2eps_perf.sinr import hop_sinr_linear, segment_sinr
+from e2eps_perf.sinr import combine_frame_error, hop_sinr_linear, segment_sinr
 from e2eps_perf.throughput import capacity_bps, path_bottleneck_bps
-from e2eps_perf.units import linear_to_db
+from e2eps_perf.units import FloatArray, linear_to_db
 
 
 def _bottleneck_index(index: IntArray, valid: np.ndarray) -> IntArray:
     """Lowest MODCOD index over the valid regenerative segments of each step."""
     return np.where(valid, index, np.iinfo(np.int64).max).min(axis=-1)
+
+
+def _path_loss_rate(node_loss: FloatArray, *, steps_shape: tuple[int, ...]) -> FloatArray:
+    """Combine independent per-node loss probabilities into the path loss of each step (ADR-E2EPS-024)."""
+    loss = np.asarray(node_loss, dtype=np.float64)
+    if np.any((loss < 0.0) | (loss > 1.0)):
+        raise ValueError("node_loss must be probabilities in [0, 1]")
+    return np.broadcast_to(combine_frame_error(loss), steps_shape)
 
 
 def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerformance:
@@ -58,6 +66,7 @@ def evaluate_path(inputs: PathInputs, *, settings: LinkSettings) -> PathPerforma
         capacity_bps=path_capacity,
         base_delay_s=base_delay,
         delay_s=base_delay + queueing,
+        loss_rate=_path_loss_rate(inputs.node_loss, steps_shape=fault.shape),
         available=path_capacity > 0.0,
         reason=reason,
     )

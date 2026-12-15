@@ -2,7 +2,7 @@ import numpy as np
 import pytest
 
 from e2eps.evaluator.models import LinkSettings, PathInputs
-from e2eps.evaluator.path import _bottleneck_index, evaluate_path
+from e2eps.evaluator.path import _bottleneck_index, _path_loss_rate, evaluate_path
 from e2eps_perf.diagnostics import ReasonCode
 from e2eps_perf.modcod import NO_MODCOD, make_modcod_table
 
@@ -39,6 +39,25 @@ def test_bottleneck_index_ignores_invalid_segments() -> None:
     valid = np.array([[True, False, False]])
 
     assert _bottleneck_index(index, valid).tolist() == [2]
+
+
+def test_path_loss_rate_combines_independent_node_losses_per_step() -> None:
+    assert _path_loss_rate(np.array([0.1, 0.0, 0.2]), steps_shape=(2,)) == pytest.approx([0.28, 0.28])
+    assert _path_loss_rate(np.array([[0.0, 0.5], [0.5, 0.5]]), steps_shape=(2,)) == pytest.approx([0.5, 0.75])
+    with pytest.raises(ValueError, match="node_loss"):
+        _path_loss_rate(np.array([0.1, 1.5]), steps_shape=(1,))
+
+
+def test_path_without_node_loss_is_lossless_and_reports_node_loss_otherwise() -> None:
+    lossless = evaluate_path(_inputs(carrier=[[1000.0], [1000.0]], regenerates=[False]), settings=SETTINGS)
+    base = _inputs(carrier=[[1000.0], [1000.0]], regenerates=[False])
+    lossy = evaluate_path(
+        PathInputs(**{**base.__dict__, "node_loss": np.array([0.01, 0.02])}),
+        settings=SETTINGS,
+    )
+
+    assert lossless.loss_rate.tolist() == [0.0, 0.0]
+    assert lossy.loss_rate == pytest.approx([1 - 0.99 * 0.98] * 2)
 
 
 def test_transparent_path_combines_hops_and_selects_top_modcod() -> None:

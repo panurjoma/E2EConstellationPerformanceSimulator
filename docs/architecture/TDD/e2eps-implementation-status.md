@@ -54,13 +54,14 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Component | Code | Tests | Decision |
 |---|---|---|---|
 | Performance library: units, SINR, transparent and regenerative combination, MODCOD and margin, throughput, delay, availability, contention, diagnostics | `libs/e2eps-perf/src/e2eps_perf/` | `libs/e2eps-perf/tests/` (100% coverage) | ADR-E2EPS-017, 019, 020 |
-| Evaluator core: `evaluate_path`, `evaluate_carrier` and `evaluate_terminals` (#14 item 1). See the details below the table. | `src/e2eps/evaluator/`, `e2eps_perf.contention.share_airtime` | `tests/evaluator/`, `libs/e2eps-perf/tests/test_contention.py` | ADR-E2EPS-015, 017, 023 |
+| Evaluator core: `evaluate_path`, `evaluate_carrier` and `evaluate_terminals` (#14 item 1). See the details below the table. | `src/e2eps/evaluator/`, `e2eps_perf.contention.share_airtime` | `tests/evaluator/`, `libs/e2eps-perf/tests/test_contention.py` | ADR-E2EPS-015, 017, 023, 024 |
 | Plan schema (pydantic, structural checks), `schedule_plan` and `node_power_w`. See the details below the table. | `src/e2eps/plan/` | `tests/plan/` | ADR-E2EPS-021, 022 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
 - `evaluate_carrier`: per terminal, the first available path serves.
 - `evaluate_terminals`: airtime share at each terminal's own capacity, with per-terminal M/M/1 queueing.
+- Packet loss: `PathInputs.node_loss` (one probability per node, default 0) gives the path loss `1 - prod(1 - node_loss)`. The serving path's loss gives `loss_rate`, and `goodput_bps = throughput * (1 - loss)` (ADR-E2EPS-024).
 
 **Plan schema and adaptor details**
 - Paths list nodes in signal-flow order, with one route per terminal (primary path, then backups) and a transmit power per hop.
@@ -71,9 +72,9 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 
 The source of truth is issue #14; this list mirrors it.
 
-- [x] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused.
+- [x] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused. Includes per-node packet loss and goodput (ADR-E2EPS-024, added at the user's request).
 - [ ] 2. **Minimal scenario catalogue** (pydantic).
-  - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag.
+  - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag, `loss_rate` in [0, 1] (default 0, ADR-E2EPS-024).
   - Carriers: frequency, bandwidth, roll-off, MODCOD table.
 - [ ] 3. **Position provider.** Minimal in-process version:
   - Circular Keplerian satellites and fixed ground nodes.
@@ -82,9 +83,9 @@ The source of truth is issue #14; this list mirrors it.
 - [ ] 4. **Network State Builder and a simple link budget.**
   - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
   - FSPL, G/T and an impairment margin in dB.
-  - Fills carrier, noise and distance in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
+  - Fills carrier, noise, distance and `node_loss` in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
 - [ ] 5. **Interference Evaluator, simple version.** Co-frequency carriers at the same receiver add to I. Combined with the plan delta per `interference_mode`.
-- [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity; plus run totals.
+- [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
 
 ## Roadmap after #14

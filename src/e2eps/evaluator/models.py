@@ -28,7 +28,8 @@ class PathInputs:
     """Per-step radio and geometry state of one carrier path. Arrays are (steps, hops) unless noted.
 
     ``regenerates_after`` and ``processing_s`` have shape (hops,) or (steps, hops); ``fault_active`` and
-    ``offered_bps`` have shape (steps,). Unavailable hops are flagged in ``hop_up``.
+    ``offered_bps`` have shape (steps,). Unavailable hops are flagged in ``hop_up``. ``node_loss`` is the packet loss
+    probability of each path node from the scenario, shape (nodes,) or (steps, nodes) (ADR-E2EPS-024).
     """
 
     carrier_w: FloatArray
@@ -40,6 +41,7 @@ class PathInputs:
     processing_s: FloatArray
     offered_bps: FloatArray
     fault_active: BoolArray = field(default_factory=lambda: np.zeros(1, dtype=np.bool_))
+    node_loss: FloatArray = field(default_factory=lambda: np.zeros(1))
 
 
 @dataclass(frozen=True, eq=False)
@@ -47,6 +49,7 @@ class PathPerformance:
     """Performance of one carrier path at each step, shape (steps,).
 
     ``base_delay_s`` is propagation plus processing; ``delay_s`` adds M/M/1 queueing of the path's offered load.
+    ``loss_rate`` combines the independent node losses: ``1 - prod(1 - node_loss)``.
     """
 
     sinr_db: FloatArray
@@ -55,6 +58,7 @@ class PathPerformance:
     capacity_bps: FloatArray
     base_delay_s: FloatArray
     delay_s: FloatArray
+    loss_rate: FloatArray
     available: BoolArray
     reason: IntArray
 
@@ -63,13 +67,15 @@ class PathPerformance:
 class CarrierPerformance:
     """The carrier towards one terminal, served by the first available of its paths (overlapping beams, backups).
 
-    Arrays have shape (steps,). ``capacity_bps`` is the rate with the whole carrier at the serving path's MODCOD.
+    Arrays have shape (steps,). ``capacity_bps`` is the rate with the whole carrier at the serving path's MODCOD;
+    ``loss_rate`` is the serving path's loss, 1 when no path serves.
     """
 
     serving_path: IntArray
     capacity_bps: FloatArray
     base_delay_s: FloatArray
     delay_s: FloatArray
+    loss_rate: FloatArray
     available: BoolArray
     reason: IntArray
 
@@ -80,12 +86,15 @@ class TerminalPerformance:
 
     ``capacity_bps`` is each terminal's rate with the whole carrier, ``airtime_fraction`` the share of carrier time it
     uses and ``throughput_bps`` what it receives; ``delay_s`` includes the terminal's queueing (ADR-E2EPS-023).
+    ``goodput_bps`` is the throughput delivered after the serving path's ``loss_rate`` (ADR-E2EPS-024).
     """
 
     serving_path: IntArray
     capacity_bps: FloatArray
     airtime_fraction: FloatArray
     throughput_bps: FloatArray
+    loss_rate: FloatArray
+    goodput_bps: FloatArray
     delay_s: FloatArray
     available: BoolArray
     reason: IntArray
@@ -94,3 +103,8 @@ class TerminalPerformance:
     def carrier_throughput_bps(self) -> FloatArray:
         """Total throughput delivered by the carrier at each step, shape (steps,)."""
         return self.throughput_bps.sum(axis=-1)
+
+    @property
+    def carrier_goodput_bps(self) -> FloatArray:
+        """Total goodput delivered by the carrier at each step, shape (steps,)."""
+        return self.goodput_bps.sum(axis=-1)
