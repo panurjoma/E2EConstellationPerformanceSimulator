@@ -15,7 +15,7 @@ Single source for picking up implementation work from a new session. It is updat
 
 1. Read this file, then ADR-E2EPS-021 and 022 (plan schema), 017 (transparent and regenerative) and 016 (pipeline and coupling).
 2. Run `git fetch` and `gh pr list --state open`, then check out `14-implement-e2eps-core-pipeline`.
-3. Continue with the first unchecked item of **Issue #14 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+3. All items of **Issue #14 scope** below are done; once its PR is merged, continue with **Roadmap after #14**, asking the user which item first. Otherwise continue with the first unchecked item. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the shared venv:
 
    ```sh
@@ -62,6 +62,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | KPI aggregation, asset utilisation and power-limited time (#14 item 6b). | `src/e2eps/kpi/asset.py`, `kpi/usage.py`, `KpiReport.assets`, `RfAntenna.available_bandwidth_hz` | `tests/kpi/` | ADR-E2EPS-030 |
 | KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
 | Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028 |
+| End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
@@ -82,7 +83,6 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `RfAntenna` (dish or phased array, with scan loss) and `OpticalTerminal` (power budget against receiver sensitivity, data rate caps the carrier).
 - `LinkClass` follows from the two node kinds and sets the technology; fixed `LinkImpairment` per class (rain, atmospheric, C/I for RF only).
 - Adaptor: `hop_link`, `path_links`, `regeneration_mask_for` (regenerative payload or technology change), `impairment_loss_db`, `node_loss`, `link_settings`.
-- `schedule_plan` still takes `regenerative_nodes`, but the Network State Builder uses `regeneration_mask_for`. Item 7 should drop the argument.
 
 **Position provider details**
 - `PositionProvider`: `(node_ids, *, offsets_s) -> NodeStates` (ECEF and boresight (steps, nodes, 3), `is_ground`). `keplerian_provider(scenario, *, epoch_utc)` is the in-process implementation; the Orbit Model can replace it.
@@ -101,7 +101,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `ServiceGroup` (steps, members) arrays plus a `scheduled` mask; `service_group(TerminalPerformance, *, demand_bps, bandwidth_hz, scheduled)`; `concat_groups` for the run.
 - `service_kpis(group, *, step_s, q, modcod_count, airtime)` returns `ServiceKpis`; `kpi_report([CarrierSeries], *, step_s, q)` returns the pydantic `KpiReport` (run, carriers, terminals).
 - Definitions are in ADR-E2EPS-029. `None` marks KPIs undefined at a level; JSON writes NaN and inf as the `NaN`/`Infinity` constants (pydantic 2.5.3 has no string mode).
-- Item 7 must assemble run-length groups per carrier from the plan entries (terminals can change between entries).
+- Item 7 assembles run-length groups per carrier from the plan entries (terminals can change between entries).
 - Assets: `asset_usage(schedules, *, performances, scenario, step_count)` returns one `UsageSeries` per satellite and gateway interface, direction and resource; pass it as `kpi_report(..., assets=...)`. Definitions are in ADR-E2EPS-030.
 
 **Interference details**
@@ -111,6 +111,13 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - `interference/delta.py`: `delta_degradation`, `plan_delta_interference_w` (`I = N (10^(Δ/10) - 1)` per side, summed) and `combine_interference` (flags per mode).
 - `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=COMPUTED, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
 - Computed co-frequency interference is deferred (user choice): `computed` adds nothing from the plan, and `computed_plus_delta` equals `delta_only` for now.
+
+**Pipeline details**
+- `run_simulation` returns `SimulationResult(time_base, offsets_s, carriers, assets, kpis)`; each `CarrierRun` has `terminal_ids`, `entry_index`, `scheduled`, `demand_bps`, a run-length `TerminalPerformance` and `reason_counts()`.
+- `reference_errors` / `check_references` reject unknown carriers, non-user-terminal terminals and unknown path nodes; a plan with no entry in the window raises.
+- `schedule_plan` no longer takes `regenerative_nodes`; regeneration comes from the scenario.
+- Golden snapshot: `tests/pipeline/golden/kpi_report.json`; regenerate with `E2EPS_UPDATE_GOLDEN=1 pytest tests/pipeline/test_pipeline_golden.py` and review the diff.
+- CLI: `python -m e2eps run --plan P --scenario S --time-base T [--out report.json] [--percentiles ...] [-v]`.
 
 ## Issue #14 scope (binding checklist, in order)
 
@@ -163,7 +170,8 @@ The source of truth is issue #14; this list mirrors it.
       - tx and rx reported separately;
       - optical terminals: carried throughput / data rate;
       - mean, peak and p95, per antenna, per node and constellation-wide.
-- [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
+- [x] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
+  - Agreed with the user (ADR-E2EPS-031): `run_simulation(plan, scenario, time_base, *, position_provider=None, percentiles)` with the Keplerian provider by default; run-length output per carrier with a scheduled mask; new reason `NOT_SCHEDULED`; Python objects out (array JSON deferred to #8); golden scenario with a committed snapshot plus invariant checks; a CLI (`python -m e2eps run`).
 
 ## Roadmap after #14
 

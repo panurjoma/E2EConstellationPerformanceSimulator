@@ -43,7 +43,6 @@ def _path(
         beam_id="b1",
         rank=rank,
         nodes=nodes,
-        regenerates_after=np.zeros(len(nodes) - 1, dtype=bool),
         tx_power_w=np.array(power),
         tx_delta_db=np.array(tx_delta or missing),
         rx_delta_db=np.array(rx_delta or missing),

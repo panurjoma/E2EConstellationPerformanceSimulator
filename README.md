@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 030, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12) and plan schema v1 with step scheduling. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
+Design is documented (C4 model, ADR-E2EPS-001 to 031, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), and the core pipeline from plan to KPIs (#14): scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
 
 ## Getting started
 
@@ -152,6 +152,16 @@ make e2eps-check     # ruff, mypy, unit tests with coverage (same as CI)
 make e2eps-run       # run the production image
 make c4-start        # serve the C4 diagrams at http://localhost:5173
 make c4-validate     # validate the C4 model
+```
+
+Run a plan end to end and write the KPI report (ADR-E2EPS-031), here on the golden test scenario:
+
+```bash
+PYTHONPATH=src:libs/e2eps-perf/src python -m e2eps run \
+  --plan tests/pipeline/golden/plan.json \
+  --scenario tests/pipeline/golden/scenario.json \
+  --time-base tests/pipeline/golden/time_base.json \
+  --out report.json
 ```
 
 ## License

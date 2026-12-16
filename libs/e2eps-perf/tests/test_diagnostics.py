@@ -28,7 +28,7 @@ def test_service_reason_follows_precedence() -> None:
 
 
 def test_reason_counts_names_codes() -> None:
-    assert reason_counts(np.array([0, 0, 4])) == {"OK": 2, "NO_MODCOD": 1}
+    assert reason_counts(np.array([0, 0, 4, 5])) == {"OK": 2, "NO_MODCOD": 1, "NOT_SCHEDULED": 1}
 
 
 def test_log_reason_summary_logs_on_the_library_logger(caplog: pytest.LogCaptureFixture) -> None:

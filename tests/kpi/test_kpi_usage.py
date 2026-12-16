@@ -39,7 +39,6 @@ def _path(*nodes: str, power: tuple[float, ...], rank: int = 0) -> PathTopology:
         beam_id="b1",
         rank=rank,
         nodes=nodes,
-        regenerates_after=np.zeros(hops, dtype=bool),
         tx_power_w=np.array(power),
         tx_delta_db=np.full(hops, np.nan),
         rx_delta_db=np.full(hops, np.nan),

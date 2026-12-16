@@ -19,6 +19,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-025](ADR-E2EPS-025-scenario-catalogue-node-subtypes-and-link-technology.md) | Accepted | Scenario catalogue, node subtypes and link technology per hop |
 | [ADR-E2EPS-026](ADR-E2EPS-026-position-provider-wgs84-circular-orbits.md) | Accepted | Position provider: WGS-84, unperturbed circular orbits and dead reckoning |
 | [ADR-E2EPS-030](ADR-E2EPS-030-asset-utilisation.md) | Accepted | Asset utilisation KPIs |
+| [ADR-E2EPS-031](ADR-E2EPS-031-end-to-end-pipeline-and-cli.md) | Accepted | End-to-end pipeline entry point and CLI |
 | [ADR-E2EPS-029](ADR-E2EPS-029-kpi-aggregation.md) | Accepted | KPI aggregation |
 | [ADR-E2EPS-028](ADR-E2EPS-028-plan-interference-deltas-per-node-side.md) | Accepted | Plan interference deltas per node side |
 | [ADR-E2EPS-027](ADR-E2EPS-027-network-state-builder-and-link-budget.md) | Accepted | Network State Builder and link budget |

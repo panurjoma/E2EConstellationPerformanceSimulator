@@ -1,0 +1,178 @@
+{
+  "plan_id": "golden-plan",
+  "design_id": "rivada-mini",
+  "entries": [
+    {
+      "carrier_id": "c1",
+      "start_utc": "2026-01-01T00:00:00Z",
+      "end_utc": "2026-01-01T00:02:30Z",
+      "terminals": [
+        {
+          "terminal_id": "ut1",
+          "share": 0.6,
+          "demand_bps": 300000000.0
+        },
+        {
+          "terminal_id": "ut2",
+          "share": 0.4,
+          "demand_bps": 200000000.0
+        }
+      ],
+      "beams": [
+        {
+          "beam_id": "b1",
+          "routes": [
+            {
+              "terminal_id": "ut1",
+              "paths": [
+                {
+                  "nodes": [
+                    "gw1",
+                    "sat1",
+                    "ut1"
+                  ],
+                  "tx_power_w": [
+                    100.0,
+                    120.0
+                  ]
+                },
+                {
+                  "nodes": [
+                    "ogs1",
+                    "sat2",
+                    "sat1",
+                    "ut1"
+                  ],
+                  "tx_power_w": [
+                    1.0,
+                    1.0,
+                    120.0
+                  ]
+                }
+              ]
+            },
+            {
+              "terminal_id": "ut2",
+              "paths": [
+                {
+                  "nodes": [
+                    "gw1",
+                    "sat1",
+                    "ut2"
+                  ],
+                  "tx_power_w": [
+                    100.0,
+                    120.0
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "carrier_id": "c1",
+      "start_utc": "2026-01-01T00:02:30Z",
+      "end_utc": "2026-01-01T00:05:00Z",
+      "interference_mode": "delta_only",
+      "terminals": [
+        {
+          "terminal_id": "ut1",
+          "share": 1.0,
+          "demand_bps": 400000000.0
+        }
+      ],
+      "beams": [
+        {
+          "beam_id": "b1",
+          "routes": [
+            {
+              "terminal_id": "ut1",
+              "paths": [
+                {
+                  "nodes": [
+                    "gw1",
+                    "sat1",
+                    "ut1"
+                  ],
+                  "tx_power_w": [
+                    100.0,
+                    120.0
+                  ],
+                  "interference": [
+                    {
+                      "tx_db": 0.5
+                    },
+                    {
+                      "rx_db": 0.5,
+                      "tx_db": 1.0
+                    },
+                    {
+                      "rx_db": 2.0
+                    }
+                  ]
+                },
+                {
+                  "nodes": [
+                    "ogs1",
+                    "sat2",
+                    "ut1"
+                  ],
+                  "tx_power_w": [
+                    1.0,
+                    120.0
+                  ],
+                  "interference": [
+                    {},
+                    {
+                      "tx_db": 1.0
+                    },
+                    {
+                      "rx_db": 2.0
+                    }
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "carrier_id": "c2",
+      "start_utc": "2026-01-01T00:00:00Z",
+      "end_utc": "2026-01-01T00:05:00Z",
+      "terminals": [
+        {
+          "terminal_id": "ut2",
+          "share": 1.0,
+          "demand_bps": 50000000.0
+        }
+      ],
+      "beams": [
+        {
+          "beam_id": "r1",
+          "routes": [
+            {
+              "terminal_id": "ut2",
+              "paths": [
+                {
+                  "nodes": [
+                    "ut2",
+                    "sat2",
+                    "gw1"
+                  ],
+                  "tx_power_w": [
+                    20.0,
+                    50.0
+                  ]
+                }
+              ]
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,199 @@
+{
+  "scenario_id": "golden-pass",
+  "nodes": [
+    {
+      "id": "ut1",
+      "kind": "user_terminal",
+      "subtype": "fixed_dish",
+      "position": {
+        "lat_deg": 6.0,
+        "lon_deg": 0.3
+      },
+      "antenna": {
+        "antenna_type": "dish",
+        "band": "Ka",
+        "tx_gain_dbi": 40.0,
+        "gt_db_per_k": 14.0,
+        "power_budget_w": 4.0
+      }
+    },
+    {
+      "id": "ut2",
+      "kind": "user_terminal",
+      "subtype": "maritime_mobile",
+      "position": {
+        "lat_deg": 8.0,
+        "lon_deg": -0.5
+      },
+      "antenna": {
+        "antenna_type": "phased_array",
+        "band": "Ka",
+        "tx_gain_dbi": 35.0,
+        "gt_db_per_k": 8.0,
+        "power_budget_w": 200.0
+      },
+      "motion": {
+        "speed_mps": 10.0,
+        "heading_deg": 90.0
+      }
+    },
+    {
+      "id": "gw1",
+      "kind": "gateway",
+      "subtype": "rf_gateway",
+      "position": {
+        "lat_deg": 2.0,
+        "lon_deg": 1.5
+      },
+      "rf_antenna": {
+        "antenna_type": "dish",
+        "band": "Ka",
+        "tx_gain_dbi": 60.0,
+        "gt_db_per_k": 35.0,
+        "power_budget_w": 500.0
+      },
+      "loss_rate": 0.001
+    },
+    {
+      "id": "ogs1",
+      "kind": "gateway",
+      "subtype": "optical_ground_station",
+      "position": {
+        "lat_deg": 10.0,
+        "lon_deg": 0.0
+      },
+      "rf_antenna": null,
+      "optical_terminal": {
+        "wavelength_nm": 1550.0,
+        "data_rate_bps": 10000000000.0,
+        "max_range_m": 5000000.0,
+        "tx_power_w": 1.0,
+        "tx_gain_db": 110.0,
+        "rx_gain_db": 110.0,
+        "rx_sensitivity_dbm": -40.0,
+        "count": 4
+      }
+    },
+    {
+      "id": "sat1",
+      "kind": "satellite",
+      "orbit": {
+        "altitude_m": 1050000.0,
+        "inclination_deg": 89.0,
+        "raan_deg": 100.6608,
+        "arg_latitude_deg": 0.0
+      },
+      "payload": "transparent",
+      "user_antenna": {
+        "antenna_type": "phased_array",
+        "band": "Ka",
+        "tx_gain_dbi": 35.0,
+        "gt_db_per_k": 8.0,
+        "power_budget_w": 200.0,
+        "max_scan_deg": 40.0,
+        "available_bandwidth_hz": 500000000.0
+      },
+      "feeder_antenna": {
+        "antenna_type": "dish",
+        "band": "Ka",
+        "tx_gain_dbi": 60.0,
+        "gt_db_per_k": 35.0,
+        "power_budget_w": 500.0
+      },
+      "optical_terminal": {
+        "wavelength_nm": 1550.0,
+        "data_rate_bps": 10000000000.0,
+        "max_range_m": 5000000.0,
+        "tx_power_w": 1.0,
+        "tx_gain_db": 110.0,
+        "rx_gain_db": 110.0,
+        "rx_sensitivity_dbm": -40.0,
+        "count": 4
+      },
+      "processing_delay_s": 0.0005
+    },
+    {
+      "id": "sat2",
+      "kind": "satellite",
+      "orbit": {
+        "altitude_m": 1050000.0,
+        "inclination_deg": 89.0,
+        "raan_deg": 100.6608,
+        "arg_latitude_deg": 350.0
+      },
+      "payload": "regenerative",
+      "user_antenna": {
+        "antenna_type": "phased_array",
+        "band": "Ka",
+        "tx_gain_dbi": 35.0,
+        "gt_db_per_k": 8.0,
+        "power_budget_w": 200.0
+      },
+      "feeder_antenna": {
+        "antenna_type": "dish",
+        "band": "Ka",
+        "tx_gain_dbi": 60.0,
+        "gt_db_per_k": 35.0,
+        "power_budget_w": 500.0
+      },
+      "optical_terminal": {
+        "wavelength_nm": 1550.0,
+        "data_rate_bps": 10000000000.0,
+        "max_range_m": 5000000.0,
+        "tx_power_w": 1.0,
+        "tx_gain_db": 110.0,
+        "rx_gain_db": 110.0,
+        "rx_sensitivity_dbm": -40.0,
+        "count": 4
+      },
+      "processing_delay_s": 0.002
+    }
+  ],
+  "carriers": [
+    {
+      "id": "c1",
+      "center_frequency_hz": 19500000000.0,
+      "bandwidth_hz": 250000000.0,
+      "rolloff": 0.1,
+      "modcod_table_id": "dvbs2x"
+    },
+    {
+      "id": "c2",
+      "center_frequency_hz": 29500000000.0,
+      "bandwidth_hz": 100000000.0,
+      "rolloff": 0.2,
+      "modcod_table_id": "dvbs2x"
+    }
+  ],
+  "modcod_tables": [
+    {
+      "id": "dvbs2x",
+      "required_sinr_db": [
+        -2.4,
+        1.0,
+        4.0,
+        6.6,
+        9.0,
+        12.7
+      ],
+      "bits_per_symbol": [
+        0.5,
+        1.0,
+        1.5,
+        2.0,
+        2.5,
+        3.5
+      ]
+    }
+  ],
+  "impairments": {
+    "user_downlink": {
+      "rain_db": 3.0,
+      "atmospheric_db": 0.5,
+      "c_over_i_db": 20.0
+    },
+    "optical_feeder_downlink": {
+      "atmospheric_db": 2.0
+    }
+  }
+}
