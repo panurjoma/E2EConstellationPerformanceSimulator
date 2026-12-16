@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted (default mode and accepted modes amended by ADR-E2EPS-034) |
 | Date | 2026-12-15 |
 | Author | Pablo Hinojosa |
 

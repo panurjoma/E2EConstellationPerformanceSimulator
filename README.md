@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 033, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
+Design is documented (C4 model, ADR-E2EPS-001 to 035, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: the frontend–backend demo (#18: FastAPI validate and run API, plan view and KPI dashboards), then the Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10). The Run Manager and computed co-frequency interference are future improvements.
 
 ## Getting started
 
@@ -171,6 +171,18 @@ PYTHONPATH=src:libs/e2eps-perf/src python -m e2eps validate \
   --plan tests/pipeline/golden/plan.json \
   --scenario tests/pipeline/golden/scenario.json \
   --time-base tests/pipeline/golden/time_base.json
+```
+
+Run the local API for the demo frontend (ADR-E2EPS-035) as its own process, at http://127.0.0.1:8000 (OpenAPI docs at `/docs`). Each endpoint takes the scenario, plan and time base as one JSON body:
+
+- `POST /validate` returns the validation report;
+- `POST /plan-view` returns node tracks and scheduled paths per step;
+- `POST /run` returns the KPI report and per-step series;
+- `GET /health` reports the status.
+
+```bash
+make e2eps-install   # Poetry environment with the API dependencies
+make e2eps-api       # uvicorn with auto-reload on port 8000
 ```
 
 ## License

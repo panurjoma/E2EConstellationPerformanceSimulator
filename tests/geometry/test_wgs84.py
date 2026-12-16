@@ -4,6 +4,7 @@ import pytest
 from e2eps.geometry.wgs84 import (
     SEMI_MAJOR_AXIS_M,
     SEMI_MINOR_AXIS_M,
+    ecef_to_geodetic,
     geodetic_to_ecef,
     local_up,
     meridian_radius_m,
@@ -37,3 +38,23 @@ def test_local_up_is_the_ellipsoid_normal() -> None:
     assert np.linalg.norm(up) == pytest.approx(1.0)
     assert (raised - surface) / 1000.0 == pytest.approx(up)
     assert np.dot(up, surface / np.linalg.norm(surface)) < 1.0
+
+
+@pytest.mark.parametrize("alt_m", [0.0, 1_000.0, 600e3, 20_000e3])
+def test_ecef_to_geodetic_round_trips_geodetic_to_ecef(alt_m: float) -> None:
+    lat = np.deg2rad(np.array([-89.9, -45.0, 0.0, 40.4, 89.9]))
+    lon = np.deg2rad(np.array([-179.0, -3.7, 0.0, 90.0, 179.0]))
+
+    lat_back, lon_back, alt_back = ecef_to_geodetic(geodetic_to_ecef(lat_rad=lat, lon_rad=lon, alt_m=alt_m))
+
+    assert lat_back == pytest.approx(lat, abs=1e-10)
+    assert lon_back == pytest.approx(lon, abs=1e-12)
+    assert alt_back == pytest.approx(np.full(5, alt_m), abs=1e-3)
+
+
+def test_ecef_to_geodetic_at_the_poles_and_on_the_equator() -> None:
+    lat, lon, alt = ecef_to_geodetic(np.array([[0.0, 0.0, SEMI_MINOR_AXIS_M + 500.0], [SEMI_MAJOR_AXIS_M, 0.0, 0.0]]))
+
+    assert lat == pytest.approx([np.pi / 2, 0.0])
+    assert lon == pytest.approx([0.0, 0.0])
+    assert alt == pytest.approx([500.0, 0.0], abs=1e-6)

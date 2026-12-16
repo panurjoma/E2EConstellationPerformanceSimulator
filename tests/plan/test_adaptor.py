@@ -127,7 +127,7 @@ def test_entry_schedule_keeps_terminal_order_and_shares() -> None:
     assert [len(terminal.paths) for terminal in schedule.terminals] == [3, 1]
     assert schedule.share.tolist() == pytest.approx([0.6, 0.4])
     assert schedule.demand_bps.tolist() == [5e6, 2e6]
-    assert schedule.interference_mode is InterferenceMode.COMPUTED
+    assert schedule.interference_mode is InterferenceMode.DELTA_ONLY
 
 
 def test_schedule_plan_resolves_steps_and_skips_entries_outside_the_window(caplog: pytest.LogCaptureFixture) -> None:

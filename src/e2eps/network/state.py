@@ -229,7 +229,7 @@ def build_path_inputs(
     geometry: HopGeometry,
     power_scale: FloatArray,
     offered_bps: ArrayLike,
-    interference_mode: InterferenceMode = InterferenceMode.COMPUTED,
+    interference_mode: InterferenceMode = InterferenceMode.DELTA_ONLY,
     interference_w: ArrayLike = 0.0,
 ) -> PathInputs:
     """``PathInputs`` of one plan path over its steps.

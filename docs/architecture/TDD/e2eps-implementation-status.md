@@ -5,17 +5,17 @@ Single source for picking up implementation work from a new session. It is updat
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-16 |
-| Active issue | #16 Implement a simple E2EPS Constraint Validator (references, geometry, power budgets) |
-| Active branch | `16-simple-constraint-validator` (from `main` at `042aa55`) |
-| Open PR | #17 (closes #16). Do not open another PR until it is merged. |
-| Previous | #15 merged (closes #14): core pipeline from plan to KPIs and CLI; #11 merged (closes #7 and #12) |
+| Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
+| Active branch | `18-frontend-backend-api` (from `main` at `b1561bb`) |
+| Open PR | #19 (#18 PR 1: interference default and API). Wait for the user to merge it before opening PR 2; PR 2 and 3 continue on a branch from the updated `main`. |
+| Previous | #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-014 (constraint tiers), 031 (pipeline), 032 (in-process positions) and 033 (validator).
-2. Run `git fetch` and `gh pr list --state open`, then check out `16-simple-constraint-validator`.
-3. Issue #16 is complete; once its PR is merged, agree the next issue with the user (see the Roadmap). Otherwise continue with the first unchecked item of **Issue #16 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference) and 035 (demo API).
+2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-backend-api`.
+3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the shared venv:
 
    ```sh
@@ -32,6 +32,7 @@ Single source for picking up implementation work from a new session. It is updat
 - `gh` must be logged in as `panurjoma`.
 - Push with `git -c "credential.helper=!gh auth git-credential" push`.
 - `gh pr view` and `gh pr edit` fail with a Projects-classic GraphQL error, so use `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/pulls/N` instead.
+- The shared venv has an `httpx` too new for its Starlette test client, so run the API tests in Docker (`make e2eps-single-test TEST=tests/api`) and do not install into the shared venv.
 - Check CI with `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/commits/<sha>/check-runs`, giving the real SHA rather than `HEAD`, because `HEAD` resolves to `main`.
 
 ## Target
@@ -61,7 +62,8 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Network State Builder and link budget (#14 item 4). See the details below the table. | `src/e2eps/link/`, `src/e2eps/network/`, `PathInputs.capacity_cap_bps` | `tests/link/`, `tests/network/` | ADR-E2EPS-027 |
 | KPI aggregation, asset utilisation and power-limited time (#14 item 6b). | `src/e2eps/kpi/asset.py`, `kpi/usage.py`, `KpiReport.assets`, `RfAntenna.available_bandwidth_hz` | `tests/kpi/` | ADR-E2EPS-030 |
 | KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
-| Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028 |
+| Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028, 034 |
+| Demo API (#18 PR 1): delta-only interference default, `ecef_to_geodetic`, `run_series`, FastAPI `/health`, `/validate`, `/plan-view`, `/run` | `src/e2eps/api/`, `pipeline/series.py`, `geometry/wgs84.py` | `tests/api/`, `tests/pipeline/test_pipeline_series.py`, `tests/geometry/` | ADR-E2EPS-034, 035 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
@@ -107,11 +109,11 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 
 **Interference details**
 - Per carrier and node (user correction): the deltas live in the paths of a plan entry, which is one carrier, so carriers never share values, and the rx delta also depends on the incoming link. A link shared by paths of one carrier must have the same deltas (`_check_shared_links`, like `tx_power_w`).
-- Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Required on every path in `computed_plus_delta` and `delta_only`.
+- Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Optional per path; a path without it adds no plan interference (ADR-E2EPS-034).
 - `NodePath.link_deltas_db` and `plan_deltas_db(path)`: hop i takes node i's tx and node i+1's rx; NaN when absent (`PathTopology.tx_delta_db`, `rx_delta_db`).
 - `interference/delta.py`: `delta_degradation`, `plan_delta_interference_w` (`I = N (10^(Δ/10) - 1)` per side, summed) and `combine_interference` (flags per mode).
-- `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=COMPUTED, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
-- Computed co-frequency interference is deferred (user choice): `computed` adds nothing from the plan, and `computed_plus_delta` equals `delta_only` for now.
+- `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=DELTA_ONLY, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
+- Computed co-frequency interference is a future improvement (user choice): plans accept only `delta_only`, the default, and reject the computed modes (ADR-E2EPS-034).
 
 **Pipeline details**
 - `run_simulation` returns `SimulationResult(time_base, offsets_s, carriers, assets, kpis)`; each `CarrierRun` has `terminal_ids`, `entry_index`, `scheduled`, `demand_bps`, a run-length `TerminalPerformance` and `reason_counts()`.
@@ -133,55 +135,73 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 
 All seven items (evaluator, scenario catalogue, position provider, Network State Builder, plan interference deltas, KPIs, end-to-end pipeline) were merged in #15. See the Done table and ADR-E2EPS-023 to 031.
 
-## Issue #16 scope (binding checklist, in order)
+## Issue #16 (done)
 
-Simplest Constraint Validator following ADR-E2EPS-014: references, geometry and power budgets only. No spectrum, capability, PFD, EIRP-density or thermal rules. The source of truth is issue #16; this list mirrors it.
+Simple Constraint Validator merged in #17 (ADR-E2EPS-033). See the Done table and the validator details.
 
-Decisions confirmed by the user (record in ADR-E2EPS-033):
-- tier 0 and tier 1 reject the plan; tier 2 only flags (ADR-E2EPS-014);
-- tier 1 checks primary paths only, because backups exist to cover a failed primary;
-- one violation per element and rule, with the first step, step count, worst measured value and limit, rather than one per step;
-- the phased-array scan limit **is** a tier 1 rule: off-axis angle at or below `max_scan_deg` at each phased-array end of an RF hop (user choice).
+## Issue #18 scope (binding checklist, in order)
 
-- [x] 1. **Violation model.** Module `src/e2eps/validation/` with:
-  - `violations.py`: `Tier` (0, 1, 2), a frozen pydantic `Violation` (tier, rule, element, entry index, first step, step count, measured, limit, message);
-  - a pydantic `ValidationReport`: `valid` (no tier 0 or 1 violation), violations, counts per rule.
-- [x] 2. **Tier 0, references** (`validation/references.py`). Move `reference_errors` from `pipeline/run.py`: unknown carriers and path nodes, terminals that are not user terminals. Add a user terminal on more than one carrier at the same step (ADR-E2EPS-022), from the schedules.
-- [x] 3. **Tier 1, geometry** (`validation/geometry.py`):
-  - pure helpers reusing the Network State Builder's checks: line of sight, elevation of the ground end at or above `min_elevation_deg`, and phased-array off-axis angle at or below `max_scan_deg` at either RF end;
-  - an adapter over primary paths at their scheduled steps, using the run's `PositionProvider`.
-- [x] 4. **Tier 2, power budgets** (`validation/power.py`):
-  - a pure helper over a (steps,) power series and a budget, giving steps over budget and the peak;
-  - an adapter over `rf_power_w` and each antenna's `power_budget_w`.
-- [x] 5. **Entry points:**
-  - `validate_plan(plan, scenario, time_base, *, position_provider=None) -> ValidationReport` runs tier 0, then tiers 1 and 2 only if tier 0 passes;
-  - `run_simulation` validates first and raises `PlanRejectedError(ValueError)` carrying the report, replacing `check_references`;
-  - `SimulationResult.validation` holds the report, and `KpiReport.validation` (optional) puts it in the JSON;
-  - CLI: `python -m e2eps validate --plan --scenario --time-base [--out]`, exit 0 when valid, 1 when rejected;
-  - `run` prints the rejection reasons.
-- [x] 6. **Tests and docs:**
-  - unit tests per module, including private functions;
-  - golden scenario: make the plan valid and regenerate the snapshot:
-    - start the return carrier c2 after ut2 sees sat2 above minimum elevation;
-    - keep ut1's primary within sat1's scan limit, so a backup is used only when a primary fails on the link budget, or drop the backup assertion;
-    - sat1's power overload stays as a tier 2 flag;
-  - rejected-plan tests with the old c2 timing and the old scan geometry;
-  - ADR-E2EPS-033, TDD (API paragraph, assumption), README CLI, handoff file and issue;
-  - commit, then open the PR when none is open.
+Local demo: a FastAPI backend and a React frontend, each in its own process; no Docker or Kubernetes yet. Scenario, plan and time base are selected from JSON files (no generator yet, #9). The source of truth is issue #18; this list mirrors it.
 
-## Roadmap after #14
+Decisions confirmed by the user (record in the ADRs named below):
+- interference: `delta_only` is the default; a path without deltas adds no plan interference (0 dB, fixed C/I still applies); `computed` and `computed_plus_delta` are rejected as not supported yet (ADR-E2EPS-034, amends 028);
+- backend: FastAPI, with the existing pydantic models as request and response bodies (ADR-E2EPS-035);
+- positions for the plan view come from a backend endpoint (in-process Keplerian provider), not from the frontend;
+- `/run` returns the `KpiReport` plus per-step series per carrier and terminal;
+- frontend: React, Vite and TypeScript in `frontend/` (npm), Plotly for the globe and the charts (ADR-E2EPS-036);
+- ports: API on 8000, frontend on 5180 (LikeC4 uses 5173);
+- delivery: three sequential PRs.
 
-1. **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028.
-2. **Constraint Validator, simple version:** issue #16 (done, PR pending merge). Spectrum and capability rules come later.
-3. **Run Manager**, with the step cache and parallel steps.
-4. **Results & Metrics Publisher** (#8).
-5. **Scenario Generator** (#9).
-6. **React demo frontend** (#10).
+**PR 1: interference default and backend API**
+- [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
+- [x] 2. **Geodetic conversion:** pure `ecef_to_geodetic` in `geometry/wgs84.py`, with round-trip tests.
+- [x] 3. **Series:** pure `run_series(result)` giving JSON-ready per-step arrays per carrier and terminal (offsets, entry index, scheduled, throughput, goodput, demand, SINR, margin, MODCOD, delay, serving path, reason).
+- [x] 4. **API** (`src/e2eps/api/`, ADR-E2EPS-035):
+  - `create_app(*, cors_origins)`;
+  - `StudyRequest {scenario, plan, time_base}`;
+  - `GET /health`;
+  - `POST /validate` returns a `ValidationReport`;
+  - `POST /plan-view` returns node tracks (latitude, longitude and altitude per step) and the scheduled paths of each entry (renamed from `/positions`);
+  - `POST /run` returns `{kpis, series}`, and 422 with the `ValidationReport` for a rejected plan;
+  - bodies are strict JSON (NaN and infinities as `null`); other `ValueError`s answer 400.
+- [x] 5. **Tooling:** added `fastapi` 0.109.2 and `uvicorn` 0.27.1 (`httpx` 0.26.0 for tests) with `poetry lock`; `make e2eps-install` and `make e2eps-api` (uvicorn on port 8000); API tests with the FastAPI test client on the golden scenario; ADR-034 and 035, TDD, README and handoff. Open PR 1.
+
+**PR 2: frontend scaffold and tab 1 (scenario and plan view)**
+- [ ] 6. **Scaffold** `frontend/` (Vite, React, TypeScript, ESLint, Vitest), with a typed API client and the backend URL in config. Make targets for install, dev (port 5180), lint, test and build, and a CI job for the frontend (ADR-E2EPS-036).
+- [ ] 7. **Tab 1:**
+  - file pickers for the scenario, plan and time base;
+  - a Validate button showing the reject and flag lines;
+  - a Plotly globe with satellites, gateways and terminals, and the active carrier paths per step;
+  - a step time control (play, pause, step, speed) and a carrier selector with its configuration.
+- [ ] 8. Component tests, docs (TDD, README run instructions for both processes, handoff); open PR 2.
+
+**PR 3: tab 2 (KPI dashboards)**
+- [ ] 9. **Tab 2:**
+  - run through `/run`;
+  - KPI cards for the run, carriers and terminals;
+  - time series of throughput against demand, SINR and margin, serving path and reason;
+  - MODCOD distribution;
+  - asset utilisation (power, bandwidth, optical) per interface;
+  - validation flags.
+- [ ] 10. Component tests, docs, handoff; open PR 3 and close #18.
+
+## Roadmap
+
+1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab.
+2. **Results & Metrics Publisher** (#8).
+3. **Scenario Generator** (#9).
+4. **Rest of the demo frontend** (#10), for example the generator conversation and heatmaps.
+
+## Future improvements
+
+- **Run Manager**, with the step cache and parallel steps (moved out of the implementation plan by the user).
+- **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028. Until then only the plan deltas are accepted (`delta_only`, ADR-E2EPS-034).
+- **Full Constraint Validator:** spectrum, capability, EIRP and PFD rules (ADR-E2EPS-014).
+- **Deployment:** Docker Compose or Kubernetes for the API and frontend; Orbit Model as a gRPC service (ADR-E2EPS-032).
 
 ## Open questions
 
 - Orbit Model: answered, in-process for the demo (ADR-E2EPS-032).
-- API endpoint so the frontend can run the E2EPS and the validator: next candidate after #16 (user).
 - Scenario model fields and the realistic range table for generated values (#9).
 
 ## Conventions to remember
