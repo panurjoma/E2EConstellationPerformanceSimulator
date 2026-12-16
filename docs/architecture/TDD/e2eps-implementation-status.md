@@ -131,6 +131,11 @@ The source of truth is issue #14; this list mirrors it.
     - no pointing loss or Doppler on RF hops for now.
 - [x] 5. **Interference Evaluator, simple version.** Scope narrowed with the user to the plan deltas (ADR-E2EPS-028): a predefined delta per carrier and node of the path, on its rx and tx sides, applied only to RF receivers (rejected on optical hops) and combined per `interference_mode`. Computed co-frequency interference is deferred to the roadmap.
 - [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
+  - Agreed with the user (to record in ADR-E2EPS-029):
+    - percentiles p5, p50, p95 and p99 for both throughput and delay;
+    - unavailable steps count as 0 in throughput statistics and are excluded from delay statistics;
+    - availability is reported twice: link available (a path is up) and demand met;
+    - output from a pure numpy/dict module, with a thin pydantic result model at the edge.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
 
 ## Roadmap after #14
