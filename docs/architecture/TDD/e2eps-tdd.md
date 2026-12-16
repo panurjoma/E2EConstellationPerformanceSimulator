@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 037 |
+| Related ADRs | ADR-E2EPS-001 to 038 |
 
 ## 2. Scope and Overview
 
@@ -88,7 +88,13 @@ Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with P
   - **Show plan view** draws a globe.gl 3D globe (ADR-E2EPS-037), or a Plotly flat map, with satellite icons at altitude and their orbit rings, gateways and terminals; RF hops are a spread beam to a footprint, optical hops (ISLs included) a single laser line, primary paths solid and backups dashed per carrier; toggles show all satellites or only those in use at the step, and hide the orbits;
   - selecting a carrier highlights it; the panel tabs show the carrier configuration and plan entries, the Links per hop (technology, spectrum and interfaces) and the Constellation by orbital plane;
   - a step control replays the window (1 step per second divided by the speed).
-- Tab **KPI dashboards**: planned in #18 PR 3.
+- Both tabs share one study session held by the App (ADR-E2EPS-038): the loaded files, validation report, plan view, run result and playback step survive tab switches; loading new files clears the results.
+- Tab **KPI dashboards** (implemented, ADR-E2EPS-038):
+  - **Run** posts the study to `/run`; a rejected plan shows its report, an accepted run its validation flags;
+  - a scope selector (whole run, carrier, terminal; also by clicking a row of the carrier and terminal tables) drives KPI cards grouped as service, throughput, link, latency, outages and resources;
+  - time series of throughput, goodput and demand, a service reason and serving path timeline, and SINR, margin and delay per terminal, each with a marker at the shared step and a step control;
+  - the MODCOD distribution of a carrier or terminal, labelled from the scenario table;
+  - asset utilisation per resource: mean and peak bars per loaded interface against the capacity line, a heatmap of interfaces over steps, and one interface's use against its capacity.
 
 ## 4. API Contracts and Data Model
 

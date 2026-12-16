@@ -7,13 +7,13 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
 | Active branch | `18-kpi-dashboards` (from `main` at `629ecec`) |
-| Open PR | none yet (PR 3 opens when items 9 and 10 are done) |
+| Open PR | PR 3 (see `gh pr list --state open`) |
 | Previous | #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend) and 037 (3D constellation plan view).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view) and 038 (KPI dashboards and shared session).
 2. Run `git fetch` and `gh pr list --state open`, then check out `18-kpi-dashboards` (or, once PR 3 is merged, a new PR 4 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
@@ -200,7 +200,7 @@ Decisions confirmed by the user (record in the ADRs named below):
   - validation flags;
   - a marker at the shared step on the time-series charts, with the step control.
   - checked live on both examples (constellation and basic).
-- [ ] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
+- [x] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
 
 **PR 4: live editing** (moved out of PR 2 by the user)
 - [ ] 11. **Live editing:** edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
