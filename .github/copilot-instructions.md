@@ -17,7 +17,7 @@ make e2eps-build && make e2eps-run   # production image
 ```
 
 - Config: `pyproject.toml` (Poetry, py3.11, `src/e2eps`), `.ruff.toml` (130 cols), `mypy.ini` (strict untyped-def rules, pydantic plugin), `docker/Dockerfile` (stages `e2eps-prod`, `e2eps-test`).
-- For fast iteration outside Docker, use the shared venv `/home/sesadm/arc/.venv` (`ruff`, `mypy`, `pytest` available); run with `PYTHONPATH=src`.
+- For fast iteration outside Docker, use the untracked repo-local `.venv` created by `make e2eps-install` (`.venv/bin/ruff`, `mypy`, `pytest`, `uvicorn`). npm packages live in the untracked `frontend/node_modules/`. Keep environments inside the repo; do not install into shared environments.
 - After editing `pyproject.toml` dependencies run `poetry lock` and commit `poetry.lock`.
 
 ## CI (GitHub Actions)

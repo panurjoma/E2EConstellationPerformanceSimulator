@@ -10,6 +10,7 @@ from e2eps.geometry.orbit import (
     eci_to_ecef,
     gmst_rad,
     mean_motion_rad_s,
+    orbital_period_s,
 )
 
 J2000 = datetime(2000, 1, 1, 12, tzinfo=UTC)
@@ -26,6 +27,10 @@ def test_gmst_at_j2000_and_one_sidereal_day_later() -> None:
 def test_mean_motion_gives_the_leo_period() -> None:
     period_s = 2 * np.pi / mean_motion_rad_s(RADIUS)
     assert period_s / 60 == pytest.approx(106.2, abs=0.1)
+
+
+def test_orbital_period_is_one_turn_of_the_mean_motion() -> None:
+    assert float(orbital_period_s(RADIUS)) * float(mean_motion_rad_s(RADIUS)) == pytest.approx(2 * np.pi)
 
 
 def test_circular_orbit_keeps_radius_and_closes_after_one_period() -> None:

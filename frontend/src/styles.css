@@ -1,0 +1,177 @@
+:root {
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+  color: #e6edf3;
+  background: #0b1320;
+}
+body {
+  margin: 0;
+}
+.app {
+  padding: 1rem 1.5rem;
+}
+header {
+  display: flex;
+  align-items: baseline;
+  gap: 1rem;
+}
+h1 {
+  font-size: 1.3rem;
+  margin: 0 0 0.75rem;
+}
+nav[role="tablist"] {
+  display: flex;
+  gap: 0.25rem;
+  border-bottom: 1px solid #2b3b55;
+  margin-bottom: 1rem;
+}
+nav button[aria-selected="true"] {
+  background: #29335c;
+  border-bottom-color: #f3a712;
+}
+button,
+select,
+input[type="file"] {
+  font: inherit;
+  color: inherit;
+  background: #16243a;
+  border: 1px solid #2b3b55;
+  border-radius: 4px;
+  padding: 0.3rem 0.7rem;
+}
+button:disabled {
+  opacity: 0.5;
+}
+.muted {
+  color: #8193ad;
+}
+.panel {
+  background: #111c2e;
+  border: 1px solid #2b3b55;
+  border-radius: 6px;
+  padding: 0.75rem;
+  margin-bottom: 0.75rem;
+}
+.study-loader {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem;
+  align-items: center;
+}
+.file-picker {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+}
+.actions {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-bottom: 0.75rem;
+}
+.error {
+  color: #ff8a80;
+}
+.valid {
+  color: #a8c686;
+}
+.rejected,
+.rejections {
+  color: #ff8a80;
+}
+.flags {
+  color: #f3a712;
+}
+.plan-view {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(18rem, 1fr);
+  gap: 0.75rem;
+}
+.plotly-chart {
+  width: 100%;
+  height: 32rem;
+}
+.step-control {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 0.5rem;
+}
+.step-control input[type="range"] {
+  flex: 1;
+  min-width: 10rem;
+}
+.carrier-config {
+  display: grid;
+  grid-template-columns: auto 1fr;
+  gap: 0.2rem 0.75rem;
+}
+.carrier-config dd {
+  margin: 0;
+}
+.entries {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.85rem;
+  margin-top: 0.75rem;
+}
+.entries th,
+.entries td {
+  border-bottom: 1px solid #2b3b55;
+  padding: 0.2rem 0.3rem;
+  text-align: left;
+}
+.entries tr.active {
+  background: #29335c;
+}
+.carrier-panel {
+  min-width: 0;
+  overflow-x: auto;
+}
+.entries td {
+  overflow-wrap: anywhere;
+}
+.globe-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  margin-bottom: 0.5rem;
+}
+.legend-note {
+  font-size: 0.8rem;
+}
+.globe-3d {
+  width: 100%;
+  height: 32rem;
+  overflow: hidden;
+  border-radius: 6px;
+}
+.globe-node {
+  pointer-events: auto;
+  cursor: default;
+  filter: drop-shadow(0 0 2px #000);
+}
+.panel-tabs {
+  display: flex;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+.panel-tabs button.active {
+  background: #29335c;
+  border-color: #f3a712;
+}
+.entries tr.plane th {
+  background: #16243a;
+}
+.tech-optical {
+  color: #f3a712;
+}
+.tech-rf {
+  color: #669bbc;
+}
+@media (max-width: 60rem) {
+  .plan-view {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

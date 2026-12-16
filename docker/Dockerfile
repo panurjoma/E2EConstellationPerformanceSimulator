@@ -46,6 +46,7 @@ COPY pyproject.toml mypy.ini .ruff.toml ./
 COPY src src
 COPY libs libs
 COPY tests tests
+COPY frontend/public/examples frontend/public/examples
 
 ############################ Production Image #################################
 FROM ${CONTAINER_REGISTRY}python:3.11-slim-bookworm AS e2eps-prod

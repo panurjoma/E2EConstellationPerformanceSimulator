@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 035 |
+| Related ADRs | ADR-E2EPS-001 to 037 |
 
 ## 2. Scope and Overview
 
@@ -81,6 +81,15 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
 
+Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035).
+- Tab **Scenario and plan** (implemented):
+  - load the scenario, plan and time base JSON files, or a bundled example study (Constellation: 24 satellites and 4 carriers; Basic: the golden study);
+  - **Validate** lists rejections and flags;
+  - **Show plan view** draws a globe.gl 3D globe (ADR-E2EPS-037), or a Plotly flat map, with satellite icons at altitude and their orbit rings, gateways and terminals; RF hops are a spread beam to a footprint, optical hops (ISLs included) a single laser line, primary paths solid and backups dashed per carrier; toggles show all satellites or only those in use at the step, and hide the orbits;
+  - selecting a carrier highlights it; the panel tabs show the carrier configuration and plan entries, the Links per hop (technology, spectrum and interfaces) and the Constellation by orbital plane;
+  - a step control replays the window (1 step per second divided by the speed).
+- Tab **KPI dashboards**: planned in #18 PR 3.
+
 ## 4. API Contracts and Data Model
 
 Integration style per interface (ADR-E2EPS-006):
@@ -98,7 +107,7 @@ Integration style per interface (ADR-E2EPS-006):
 | Models and libraries inside E2EPS | In-process |
 
 Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`. A plan holds entries with UTC intervals and terminals with a share and demand. Beams hold one route per terminal, with primary and backup paths in signal-flow order, a transmit power per hop and optional interference deltas of the entry's carrier per node, for its rx and tx sides (ADR-E2EPS-028). `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator, and `node_power_w` sums the power each node (gateway, satellite, terminal) allocates to carriers per step. Scenario catalogue (ADR-E2EPS-024, 025): pydantic models in `src/e2eps/scenario/models.py` cover nodes with subtypes and RF or optical interfaces, RF carriers, MODCOD tables and fixed impairments per link class. `src/e2eps/scenario/adaptor.py` resolves each hop's link class, technology and interfaces, and gives the per-path regeneration mask, impairment loss, node loss and carrier `LinkSettings`. Position provider (ADR-E2EPS-026): `src/e2eps/position/provider.py` defines the `PositionProvider` interface (node ids and step offsets in, ECEF positions, boresights and a ground mask out) and the in-process `keplerian_provider`; `src/e2eps/position/hops.py` gives per-hop distance, elevation, off-axis angles and line of sight. The pure geometry (WGS-84, circular orbits, dead reckoning, visibility) is in `src/e2eps/geometry/`. Network State Builder (ADR-E2EPS-027): `src/e2eps/link/budget.py` holds the pure RF and optical budget functions; `src/e2eps/network/state.py` sums RF power per transmitting antenna (`rf_power_w`), scales over-budget antennas, and builds `PathInputs` per path (`build_path_inputs`) or per plan entry (`build_entry_inputs`), including the optical capacity cap. Interference (ADR-E2EPS-028): `src/e2eps/interference/delta.py` turns plan deltas into interference power, `I = N (10^(Δ/10) - 1)` per side, and combines it with the computed term per `interference_mode`; plans accept only `delta_only`, the default, and paths without deltas add none (ADR-E2EPS-034); the builder rejects deltas on optical hops. KPI aggregation (ADR-E2EPS-029): `src/e2eps/kpi/stats.py` holds generic masked statistics, `src/e2eps/kpi/service.py` computes the same `ServiceKpis` for a terminal, a carrier or the run from run-length `ServiceGroup` arrays with a scheduled mask, and `src/e2eps/kpi/report.py` builds the pydantic `KpiReport`. Asset utilisation (ADR-E2EPS-030): `src/e2eps/kpi/usage.py` builds per-interface `UsageSeries` of satellites and gateways (RF transmit power, RF bandwidth and optical throughput per direction), and `src/e2eps/kpi/asset.py` gives mean, peak and p95 use and utilisation and the over-capacity (power-limited) fraction, per interface, per node and per node kind. End-to-end pipeline (ADR-E2EPS-031): `src/e2eps/pipeline/run.py` gives `run_simulation(plan, scenario, time_base, *, position_provider=None, percentiles)`, which validates the plan, schedules it, evaluates every entry, assembles run-length `CarrierRun` arrays per carrier (`src/e2eps/pipeline/assembly.py`, unscheduled terminal-steps filled with reason `NOT_SCHEDULED`) and returns a `SimulationResult` with the asset usage and the `KpiReport`; `python -m e2eps run` (`src/e2eps/cli.py`) runs it on JSON files and writes the report. Constraint Validator (ADR-E2EPS-033): `src/e2eps/validation/` gives `validate_plan(plan, scenario, time_base, *, position_provider=None) -> ValidationReport` with tier 0 references and terminal-carrier overlap (`references.py`), tier 1 line of sight, minimum elevation and phased-array scan limit on primary paths (`geometry.py`), and tier 2 RF power budgets (`power.py`); `run_simulation` raises `PlanRejectedError` on a tier 0 or 1 violation and keeps the report in `KpiReport.validation`, and `python -m e2eps validate` checks a plan without evaluating it (exit 1 when rejected). This is the demo subset of the target validator: spectrum, capability, EIRP and PFD rules are not implemented. Demo API (ADR-E2EPS-035): `src/e2eps/api/app.py` gives `create_app(*, cors_origins)` with `GET /health` and `POST /validate`, `POST /plan-view` and `POST /run`. They all take `StudyRequest {scenario, plan, time_base}`:
-- `/plan-view` returns geodetic node tracks per step (`ecef_to_geodetic`) and the scheduled paths of each entry (`src/e2eps/api/plan_view.py`);
+- `/plan-view` returns geodetic node tracks per step (`ecef_to_geodetic`), an orbit ring per satellite (one period, 120 samples, frozen at the epoch GMST) and the scheduled paths of each entry with their hop descriptors: link class, technology, interfaces and spectrum (`src/e2eps/api/plan_view.py`, ADR-E2EPS-037);
 - `/run` returns the `KpiReport` and `RunSeries`, the per-step series per carrier, terminal and asset interface (`src/e2eps/pipeline/series.py`);
 - a rejected plan answers 422 with its `ValidationReport`, and bodies are strict JSON (NaN and infinities as `null`).
 
@@ -123,7 +132,7 @@ TBD (structured logs expected, per architectural principles).
 ## 9. Deployment and Infrastructure
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
-- Demo, as local processes (ADR-E2EPS-035): `make e2eps-install`, then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); the frontend runs in another process on port 5180.
+- Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); in another terminal, `make frontend-install`, then `make frontend-dev` (Vite on `127.0.0.1:5180`, API URL from `VITE_E2EPS_API_URL`) (ADR-E2EPS-036).
 - CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
 - Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011. Compute and caching: ADR-E2EPS-013.
 
@@ -134,11 +143,12 @@ TBD.
 ## 11. Testing Strategy
 
 - pytest (unit), 80% coverage gate, private functions tested, mypy strict, Ruff (ADR-E2EPS-002).
+- Frontend: Vitest with jsdom and Testing Library, ESLint and `tsc`, 80% coverage gate, run with `make frontend-check` (ADR-E2EPS-036).
 - Run: `make e2eps-check`; single test: `make e2eps-single-test TEST="tests/test_package.py::test_name"`.
 
 ## 12. Dependencies
 
-Python 3.11, numpy 1.26.4, pydantic 2.5.3, fastapi 0.109.2 and uvicorn 0.27.1 (httpx 0.26.0 for tests), pinned in `pyproject.toml`; `likec4/likec4:1.61.1` for diagrams.
+Python 3.11, numpy 1.26.4, pydantic 2.5.3, fastapi 0.109.2 and uvicorn 0.27.1 (httpx 0.26.0 for tests), pinned in `pyproject.toml`; frontend on Node 20 with React 19.3, Vite 6.4, TypeScript 5.9 and plotly.js-dist-min 3.7, pinned in `frontend/package-lock.json`; `likec4/likec4:1.61.1` for diagrams.
 
 ## 13. Traceability
 
