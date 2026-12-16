@@ -1,6 +1,7 @@
 import { useMemo, useState } from "react";
 
 import { createApiClient, type ApiClient } from "./api/client";
+import { KpiTab } from "./components/KpiTab";
 import { PlanViewTab } from "./components/PlanViewTab";
 import { useStudySession } from "./study/useStudySession";
 
@@ -39,7 +40,7 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
         {tab === "plan" ? (
           <PlanViewTab client={api} session={session} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
         ) : (
-          <p className="muted">The KPI dashboards come with #18 PR 3.</p>
+          <KpiTab client={api} session={session} />
         )}
       </main>
     </div>

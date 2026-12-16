@@ -175,3 +175,61 @@ button:disabled {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+.kpi-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+.kpi-cards h2 {
+  margin: 0 0 0.5rem;
+  font-size: 1.1rem;
+}
+.kpi-group h3 {
+  margin: 0.5rem 0 0.25rem;
+  font-size: 0.85rem;
+  color: #8193ad;
+  text-transform: uppercase;
+}
+.kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.5rem;
+}
+.kpi-card {
+  display: flex;
+  flex-direction: column;
+  background: #16243a;
+  border-left: 3px solid #669bbc;
+  border-radius: 4px;
+  padding: 0.4rem 0.6rem;
+}
+.kpi-label {
+  font-size: 0.8rem;
+  color: #8193ad;
+}
+.kpi-value {
+  font-size: 1.3rem;
+  font-weight: 600;
+}
+.kpi-detail {
+  font-size: 0.72rem;
+}
+.kpi-tables table {
+  width: 100%;
+  margin-bottom: 0.75rem;
+}
+.kpi-tables tbody tr {
+  cursor: pointer;
+}
+.kpi-tables tr.active td {
+  background: #29335c;
+}
+@media (max-width: 60rem) {
+  .kpi-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.kpi-series .plotly-chart,
+.assets .plotly-chart {
+  margin-bottom: 0.75rem;
+}

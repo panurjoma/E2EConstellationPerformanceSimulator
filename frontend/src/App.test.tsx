@@ -11,17 +11,21 @@ describe("App", () => {
     expect(screen.getByRole("tab", { name: "Scenario and plan" }).getAttribute("aria-selected")).toBe("true");
     expect(screen.getByText("Load example")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "KPI dashboards" }));
-    expect(screen.getByText("The KPI dashboards come with #18 PR 3.")).toBeTruthy();
+    expect(screen.getByText(/Load a study in the Scenario and plan tab first/)).toBeTruthy();
     expect(screen.queryByText("Load example")).toBeNull();
   });
 
-  it("keeps the loaded study when switching tabs", async () => {
+  it("keeps the loaded study and the run when switching tabs", async () => {
     render(<App apiUrl="http://api" examplesBaseUrl="/" client={fakeClient()} fetchFn={exampleFetch} />);
     fireEvent.click(screen.getByText("Load example"));
     await screen.findByText("example plan.json");
     fireEvent.click(screen.getByRole("tab", { name: "KPI dashboards" }));
+    fireEvent.click(screen.getByText("Run"));
+    expect(await screen.findByLabelText("KPI cards")).toBeTruthy();
     fireEvent.click(screen.getByRole("tab", { name: "Scenario and plan" }));
     expect(screen.getByText("example plan.json")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "KPI dashboards" }));
+    expect(screen.getByLabelText("KPI cards")).toBeTruthy();
   });
 
   it("creates its API client when none is given", () => {

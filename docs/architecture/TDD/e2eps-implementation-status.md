@@ -156,7 +156,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 - frontend: React, Vite and TypeScript in `frontend/` (npm), Plotly for the globe and the charts (ADR-E2EPS-036);
 - ports: API on 8000, frontend on 5180 (LikeC4 uses 5173);
 - delivery: four sequential PRs (live editing added as PR 4);
-- KPI tab (PR 3): it shares the study, plan view, run and step with tab 1 (state held by the App); the time-series charts show a marker at the shared step; asset utilisation as bars per resource (unused interfaces hidden, sorted by peak, click for the interface's series) and as a heatmap of interfaces over steps (ADR-E2EPS-038).
+- KPI tab (PR 3): it shares the study, plan view, run and step with tab 1 (state held by the App); the time-series charts show a marker at the shared step; asset utilisation as bars per resource (unused interfaces hidden, sorted by peak, an interface selector for its series against capacity) and as a heatmap of interfaces over steps (ADR-E2EPS-038).
 
 **PR 1: interference default and backend API**
 - [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
@@ -190,16 +190,16 @@ Decisions confirmed by the user (record in the ADRs named below):
 
 **PR 3: tab 2 (KPI dashboards)**
 - [x] 9a. **Shared state:** the App holds the study, validation report, plan view, run result and playback step; both tabs read them, so switching tabs keeps them (`study/session.ts` reducer, `study/useStudySession.ts` hook, `components/callApi.ts`).
-- [ ] 9. **Tab 2:**
+- [x] 9. **Tab 2** (`components/KpiTab.tsx`; pure modules in `src/kpi/`: `format`, `cards`, `scope`, `traces`, `modcod`, `assets`):
   - run through `/run` (`ApiClient.run`), showing the report of a rejected plan;
   - a scope selector (run, carrier, terminal) for the cards and charts;
   - KPI cards for the run, carriers and terminals;
   - time series of throughput against demand, SINR and margin, delay, serving path and reason;
   - MODCOD distribution;
-  - asset utilisation (power, bandwidth, optical) per interface, as bars and a heatmap;
+  - asset utilisation (power, bandwidth, throughput) per interface, as bars and a heatmap, with an interface selector showing its use against capacity;
   - validation flags;
   - a marker at the shared step on the time-series charts, with the step control.
-  - progress: `RunResult` types, `ApiClient.run` and the `RUN_RESULT` test fixture done.
+  - checked live on both examples (constellation and basic).
 - [ ] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
 
 **PR 4: live editing** (moved out of PR 2 by the user)
