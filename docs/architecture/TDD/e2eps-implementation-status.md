@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
 | Active branch | `18-kpi-dashboards` (from `main` at `629ecec`) |
-| Open PR | PR 3 (see `gh pr list --state open`) |
+| Open PR | #21 (PR 3, KPI dashboards tab) |
 | Previous | #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
