@@ -5,17 +5,17 @@ Single source for picking up implementation work from a new session. It is updat
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-16 |
-| Active issue | #14 Implement the E2EPS core pipeline (plan to KPIs) |
-| Active branch | `14-implement-e2eps-core-pipeline` (from `main` at `0a7015f`) |
-| Open PR | #15 (closes #14). Do not open another PR until it is merged. |
-| Previous | #11 merged (closes #7 and #12): library, evaluator core, plan schema |
+| Active issue | #16 Implement a simple E2EPS Constraint Validator (references, geometry, power budgets) |
+| Active branch | `16-simple-constraint-validator` (from `main` at `042aa55`) |
+| Open PR | None yet. Open one only when no other PR is open. |
+| Previous | #15 merged (closes #14): core pipeline from plan to KPIs and CLI; #11 merged (closes #7 and #12) |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-021 and 022 (plan schema), 017 (transparent and regenerative) and 016 (pipeline and coupling).
-2. Run `git fetch` and `gh pr list --state open`, then check out `14-implement-e2eps-core-pipeline`.
-3. All items of **Issue #14 scope** below are done; once its PR is merged, continue with **Roadmap after #14**, asking the user which item first. Otherwise continue with the first unchecked item. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+1. Read this file, then ADR-E2EPS-014 (constraint tiers), 031 (pipeline) and 032 (in-process positions).
+2. Run `git fetch` and `gh pr list --state open`, then check out `16-simple-constraint-validator`.
+3. Continue with the first unchecked item of **Issue #16 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the shared venv:
 
    ```sh
@@ -119,67 +119,47 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - Golden snapshot: `tests/pipeline/golden/kpi_report.json`; regenerate with `E2EPS_UPDATE_GOLDEN=1 pytest tests/pipeline/test_pipeline_golden.py` and review the diff.
 - CLI: `python -m e2eps run --plan P --scenario S --time-base T [--out report.json] [--percentiles ...] [-v]`.
 
-## Issue #14 scope (binding checklist, in order)
+## Issue #14 (done)
 
-The source of truth is issue #14; this list mirrors it.
+All seven items (evaluator, scenario catalogue, position provider, Network State Builder, plan interference deltas, KPIs, end-to-end pipeline) were merged in #15. See the Done table and ADR-E2EPS-023 to 031.
 
-- [x] 1. **Per-terminal evaluator.** Run `evaluate_path` and `evaluate_carrier` per terminal. Carrier contention is an airtime fraction: `fraction * C_terminal`, capped at demand, with unused airtime reused. Includes per-node packet loss and goodput (ADR-E2EPS-024, added at the user's request).
-- [x] 2. **Minimal scenario catalogue** (pydantic).
-  - Nodes: kind (`user_terminal`, `gateway`, `satellite`), power budget, antenna gain, G/T, regenerative flag, `loss_rate` in [0, 1] (default 0, ADR-E2EPS-024).
-  - Carriers: frequency, bandwidth, roll-off, MODCOD table.
-  - Added with the user: node subtypes, RF and optical interfaces, link technology per hop, and fixed impairments per link class (ADR-E2EPS-025).
-- [x] 3. **Position provider.** Minimal in-process version:
-  - Circular Keplerian satellites, fixed ground nodes, and maritime terminals moving at constant speed and heading.
-  - Per step and hop: distance, elevation and line of sight.
-  - Behind an interface so the Orbit Model can replace it.
-  - WGS-84 ellipsoid, no orbit perturbations (user choice, ADR-E2EPS-026).
-- [x] 4. **Network State Builder and a simple link budget.**
-  - EIRP from `tx_power_w`, scaled down when `node_power_w` exceeds the budget.
-  - FSPL, G/T, phased-array scan loss, and the fixed rain and atmospheric loss per link class. The fixed C/I is added to I.
-  - Optical hops: power budget against receiver sensitivity and maximum range. The evaluator treats an optical segment as capped at the terminal data rate, without MODCOD (ADR-E2EPS-025).
-  - Use `regeneration_mask_for` for `regenerates_after`.
-  - Fills carrier, noise, distance and `node_loss` in `PathInputs`; `hop_up` is False without line of sight or below minimum elevation.
-  - Agreed with the user (ADR-E2EPS-027):
-    - noise from G/T: N = k T Rs with the symbol rate Rs = bandwidth / (1 + roll-off) (corrected with the user: `bandwidth_hz` already includes roll-off);
-    - a node over its power budget scales all its carriers down by budget / total;
-    - optical hops are up or down, and their data rate caps carrier capacity through an optional per-hop cap in `PathInputs` (no MODCOD or SINR);
-    - ISL grazing altitude is a scenario field, default 0 m;
-    - no pointing loss or Doppler on RF hops for now.
-- [x] 5. **Interference Evaluator, simple version.** Scope narrowed with the user to the plan deltas (ADR-E2EPS-028): a predefined delta per carrier and node of the path, on its rx and tx sides, applied only to RF receivers (rejected on optical hops) and combined per `interference_mode`. Computed co-frequency interference is deferred to the roadmap.
-- [x] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
-  - Agreed with the user (to record in ADR-E2EPS-029):
-    - percentiles p5, p50, p95 and p99 for both throughput and delay;
-    - unavailable steps count as 0 in throughput statistics and are excluded from delay statistics;
-    - availability is reported twice: link available (a path is up) and demand met;
-    - output from a pure numpy/dict module, with a thin pydantic result model at the edge.
-  - Extra KPIs agreed with the user (industry set), implemented as 6a then 6b:
-    - 6a (done, ADR-E2EPS-029; power-limited time moved to 6b because it is per antenna), service KPIs per carrier and terminal, plus run totals:
-      - SINR and link-margin distribution;
-      - MODCOD distribution and spectral efficiency (capacity / occupied bandwidth);
-      - outage events: a run of consecutive unavailable steps (resolution = step), giving count, mean and maximum duration, and MTBO = available time / outages;
-      - path switches and share of time on a backup path;
-      - jitter: p99 - p50 delay and the mean absolute step-to-step delay change;
-      - demand satisfaction (served / demand) and unmet demand volume;
-      - delivered data volume;
-      - capacity utilisation (offered / capacity), mean and peak;
-      - fairness: Jain index of served / demand per carrier and over the run;
-      - power-limited time (share of steps an antenna exceeds its budget).
-    - 6b (done, ADR-E2EPS-030), asset utilisation for satellites and gateways, plus power-limited time per antenna:
-      - RF power: allocated / `power_budget_w`;
-      - RF bandwidth: summed distinct carrier bandwidth / new optional `RfAntenna.available_bandwidth_hz` (used bandwidth only when absent);
-      - tx and rx reported separately;
-      - optical terminals: carried throughput / data rate;
-      - mean, peak and p95, per antenna, per node and constellation-wide.
-- [x] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
-  - Agreed with the user (ADR-E2EPS-031): `run_simulation(plan, scenario, time_base, *, position_provider=None, percentiles)` with the Keplerian provider by default; run-length output per carrier with a scheduled mask; new reason `NOT_SCHEDULED`; Python objects out (array JSON deferred to #8); golden scenario with a committed snapshot plus invariant checks; a CLI (`python -m e2eps run`).
+## Issue #16 scope (binding checklist, in order)
+
+Simplest Constraint Validator following ADR-E2EPS-014: references, geometry and power budgets only. No spectrum, capability, PFD, EIRP-density or thermal rules. The source of truth is issue #16; this list mirrors it.
+
+Defaults proposed to the user (to confirm before item 1):
+- tier 0 and tier 1 reject the plan and tier 2 only flags (ADR-E2EPS-014);
+- tier 1 checks primary paths only, because backups exist to cover a failed primary;
+- one violation per element and rule, with the first step, step count, worst measured value and limit, rather than one per step;
+- the phased-array scan limit stays a link-budget outcome (`HOP_DOWN`), not a tier 1 rule.
+
+- [ ] 1. **Violation model.** Module `src/e2eps/validation/` with:
+  - `violations.py`: `Tier` (0, 1, 2), a frozen `Violation` dataclass (tier, rule, element, entry index, first step, step count, measured, limit, message);
+  - a pydantic `ValidationReport`: `valid` (no tier 0 or 1 violation), violations, counts per rule.
+- [ ] 2. **Tier 0, references** (`validation/references.py`). Move `reference_errors` from `pipeline/run.py`: unknown carriers and path nodes, terminals that are not user terminals. Add a user terminal on more than one carrier at the same step (ADR-E2EPS-022), from the schedules.
+- [ ] 3. **Tier 1, geometry** (`validation/geometry.py`):
+  - a pure helper reusing the Network State Builder's elevation check: line of sight, and elevation of the ground end at or above `min_elevation_deg`;
+  - an adapter over primary paths at their scheduled steps, using the run's `PositionProvider`.
+- [ ] 4. **Tier 2, power budgets** (`validation/power.py`):
+  - a pure helper over a (steps,) power series and a budget, giving steps over budget and the peak;
+  - an adapter over `rf_power_w` and each antenna's `power_budget_w`.
+- [ ] 5. **Entry points:**
+  - `validate_plan(plan, scenario, time_base, *, position_provider=None) -> ValidationReport` runs tier 0, then tiers 1 and 2 only if tier 0 passes;
+  - `run_simulation` validates first and raises `PlanRejected(ValueError)` carrying the report, replacing `check_references`;
+  - `SimulationResult.validation` holds the report, and `KpiReport.validation` (optional) puts it in the JSON;
+  - CLI: `python -m e2eps validate --plan --scenario --time-base [--out]`, exit 0 when valid, 1 when rejected;
+  - `run` prints the rejection reasons.
+- [ ] 6. **Tests and docs:**
+  - unit tests per module, including private functions;
+  - golden scenario: start the return carrier c2 after ut2 sees sat2 above minimum elevation so the plan is valid (sat1's power overload stays as a tier 2 flag), and regenerate the snapshot;
+  - a rejected-plan test with the old c2 timing;
+  - ADR-E2EPS-033, TDD (API paragraph, assumption), README CLI, handoff file and issue;
+  - commit, then open the PR when none is open.
 
 ## Roadmap after #14
 
 1. **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028.
-2. **Constraint Validator:**
-   - tier 0: catalogue references, bands, one carrier per user terminal;
-   - tier 1: geometry;
-   - tier 2: power budget from `node_power_w`.
+2. **Constraint Validator, simple version:** issue #16 (in progress). Spectrum and capability rules come later.
 3. **Run Manager**, with the step cache and parallel steps.
 4. **Results & Metrics Publisher** (#8).
 5. **Scenario Generator** (#9).
@@ -187,7 +167,8 @@ The source of truth is issue #14; this list mirrors it.
 
 ## Open questions
 
-- Orbit Model: gRPC service or in-process (unanswered).
+- Orbit Model: answered, in-process for the demo (ADR-E2EPS-032).
+- API endpoint so the frontend can run the E2EPS and the validator: later, after #16 (user).
 - Scenario model fields and the realistic range table for generated values (#9).
 
 ## Conventions to remember

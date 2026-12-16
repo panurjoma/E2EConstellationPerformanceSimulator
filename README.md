@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 031, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), and the core pipeline from plan to KPIs (#14): scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
+Design is documented (C4 model, ADR-E2EPS-001 to 032, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), and the core pipeline from plan to KPIs (#14): scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
 
 ## Getting started
 

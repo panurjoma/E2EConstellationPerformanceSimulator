@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 031 |
+| Related ADRs | ADR-E2EPS-001 to 032 |
 
 ## 2. Scope and Overview
 
@@ -90,7 +90,7 @@ Integration style per interface (ADR-E2EPS-006):
 | Frontend to API Gateway | REST, WebSocket for live telemetry |
 | API Gateway to Scenario Manager, Orchestrator, Data Store | REST |
 | Orchestrator to E2EPS | Async job queue |
-| E2EPS to Orbit Model | gRPC |
+| E2EPS to Orbit Model | gRPC in the target; in-process `keplerian_provider` for the demo (ADR-E2EPS-032) |
 | E2EPS, emulators, Orchestrator, API Gateway on time-step state | Redis Streams |
 | Run lifecycle, faults, KPI ready | Events |
 | Ephemeris cache, KPI results to Data Store | Parquet files |
