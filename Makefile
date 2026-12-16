@@ -11,6 +11,9 @@ VENV           := $(CURDIR)/.venv
 VENV_POETRY    := VIRTUAL_ENV=$(VENV) PATH=$(VENV)/bin:$$PATH $(POETRY)
 API_HOST       ?= 127.0.0.1
 API_PORT       ?= 8000
+NPM            ?= npm
+FRONTEND       := $(CURDIR)/frontend
+FRONTEND_NPM   := $(NPM) --prefix $(FRONTEND)
 
 ##############################################################################
 # Docker images
@@ -34,6 +37,33 @@ e2eps-install:
 .PHONY: e2eps-api ## Run the E2EPS API locally with auto-reload: http://127.0.0.1:8000/docs
 e2eps-api:
 	$(VENV)/bin/uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)
+
+##############################################################################
+# Frontend (React, Vite and TypeScript in frontend/, ADR-E2EPS-036)
+##############################################################################
+.PHONY: frontend-install ## Install the locked frontend packages in the untracked frontend/node_modules.
+frontend-install:
+	$(FRONTEND_NPM) ci --no-audit --no-fund
+
+.PHONY: frontend-dev ## Run the frontend dev server: http://127.0.0.1:5180 (start make e2eps-api first).
+frontend-dev:
+	$(FRONTEND_NPM) run dev
+
+.PHONY: frontend-lint ## Run ESLint and the TypeScript check on the frontend.
+frontend-lint:
+	$(FRONTEND_NPM) run lint
+	$(FRONTEND_NPM) run typecheck
+
+.PHONY: frontend-test ## Run the frontend tests with coverage (fails under 80%).
+frontend-test:
+	$(FRONTEND_NPM) run test:coverage
+
+.PHONY: frontend-build ## Build the static frontend into frontend/dist.
+frontend-build:
+	$(FRONTEND_NPM) run build
+
+.PHONY: frontend-check ## Run frontend lint, type check, tests and build (what CI runs).
+frontend-check: frontend-lint frontend-test frontend-build
 
 ##############################################################################
 # Tests

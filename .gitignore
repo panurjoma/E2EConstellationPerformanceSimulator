@@ -232,3 +232,4 @@ node_modules/
 frontend/dist/
 frontend/coverage/
 *.tsbuildinfo
+.playwright-mcp/

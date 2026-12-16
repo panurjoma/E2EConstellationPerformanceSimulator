@@ -24,6 +24,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-033](ADR-E2EPS-033-simple-constraint-validator.md) | Accepted | Simple Constraint Validator |
 | [ADR-E2EPS-034](ADR-E2EPS-034-delta-only-interference-by-default.md) | Accepted | Plan interference deltas only, by default |
 | [ADR-E2EPS-035](ADR-E2EPS-035-local-fastapi-api-for-the-demo.md) | Accepted | Local FastAPI API of the E2EPS for the demo frontend |
+| [ADR-E2EPS-036](ADR-E2EPS-036-demo-frontend-structure.md) | Accepted | Demo frontend structure and the plan view tab |
 | [ADR-E2EPS-029](ADR-E2EPS-029-kpi-aggregation.md) | Accepted | KPI aggregation |
 | [ADR-E2EPS-028](ADR-E2EPS-028-plan-interference-deltas-per-node-side.md) | Accepted | Plan interference deltas per node side |
 | [ADR-E2EPS-027](ADR-E2EPS-027-network-state-builder-and-link-budget.md) | Accepted | Network State Builder and link budget |
