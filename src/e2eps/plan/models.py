@@ -142,7 +142,7 @@ def _check_shared_links(beams: tuple[BeamAssignment, ...]) -> None:
                 for link, watts, delta in zip(path.links, path.tx_power_w, path.link_deltas_db, strict=True):
                     if power.setdefault(link, watts) != watts:
                         raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
-                    if path.interference is not None and deltas.setdefault(link, delta) != delta:
+                    if deltas.setdefault(link, delta) != delta:
                         raise ValueError(f"link {link[0]}->{link[1]} has different interference deltas in one entry")
 
 

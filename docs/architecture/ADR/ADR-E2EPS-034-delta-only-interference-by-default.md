@@ -20,7 +20,7 @@ ADR-E2EPS-017 and 028 define three interference modes per plan entry: `computed`
 ## Consequences
 
 - Plan deltas are always applied when given; no plan can ignore them by accident.
-- Deltas become optional per path, so a plan with deltas on some paths only is valid.
+- Deltas become optional per path, so a plan with deltas on some paths only is valid. A link shared by paths of one entry still takes one value: a path without deltas counts as 0 dB on it, so it conflicts with a path that gives that link a delta.
 - The golden scenario is unchanged: its only entry with deltas already used `delta_only`, and the other entries have none.
 - A plan that sets a computed mode is now rejected at load time.
 

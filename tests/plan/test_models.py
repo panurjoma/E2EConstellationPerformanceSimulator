@@ -170,6 +170,19 @@ def test_shared_link_takes_one_delta_but_other_links_of_a_node_may_differ() -> N
         _check_shared_links((_beam_with_deltas([{}, {"rx_db": 1.0}, {}], [{}, {"rx_db": 4.0}, {}]),))
 
 
+def test_entry_rejects_a_shared_link_with_deltas_on_one_path_only() -> None:
+    beam = {
+        "beam_id": "b1",
+        "routes": [
+            {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}]},
+            {"terminal_id": "t2", "paths": [forward_path("t2")]},
+        ],
+    }
+
+    with pytest.raises(ValidationError, match="link gw1->sat1 has different interference deltas"):
+        PlanEntry.model_validate(entry_data(beams=[beam]))
+
+
 def test_entry_rejects_a_shared_link_with_different_deltas() -> None:
     beam = {
         "beam_id": "b1",
