@@ -13,13 +13,17 @@ LOGGER = logging.getLogger("e2eps_perf")
 
 
 class ReasonCode(IntEnum):
-    """Why a carrier has no service at a step; when several causes apply, the first in this order is reported."""
+    """Why a carrier has no service at a step; when several causes apply, the first in this order is reported.
+
+    ``NOT_SCHEDULED`` marks steps where the carrier is not assigned to the terminal at all, so it is not an outage.
+    """
 
     OK = 0
     NO_PATH = 1
     FAULT = 2
     HOP_DOWN = 3
     NO_MODCOD = 4
+    NOT_SCHEDULED = 5
 
 
 def limiting_hop(hop_sinr: ArrayLike, *, axis: int = -1) -> NDArray[np.int64]:

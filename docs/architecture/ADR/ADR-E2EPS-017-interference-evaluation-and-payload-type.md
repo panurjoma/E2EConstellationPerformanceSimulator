@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted, plan override amended by ADR-E2EPS-028 (deltas per node side) |
 | Date | 2026-12-13 |
 | Author | Pablo Hinojosa |
 

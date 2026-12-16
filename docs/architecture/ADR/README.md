@@ -14,6 +14,15 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-008](ADR-E2EPS-008-study-modes-and-mission-planner.md) | Accepted | Study modes and Mission Planner |
 | [ADR-E2EPS-009](ADR-E2EPS-009-emulators-as-per-link-feeds.md) | Accepted | Emulators as per-link impairment and demand feeds |
 | [ADR-E2EPS-010](ADR-E2EPS-010-emulator-configuration-and-calibration.md) | Accepted | Emulator configuration and calibration |
+| [ADR-E2EPS-023](ADR-E2EPS-023-per-terminal-evaluation-and-airtime-contention.md) | Accepted | Per-terminal evaluation and airtime contention |
+| [ADR-E2EPS-024](ADR-E2EPS-024-per-node-packet-loss.md) | Accepted | Per-node packet loss |
+| [ADR-E2EPS-025](ADR-E2EPS-025-scenario-catalogue-node-subtypes-and-link-technology.md) | Accepted | Scenario catalogue, node subtypes and link technology per hop |
+| [ADR-E2EPS-026](ADR-E2EPS-026-position-provider-wgs84-circular-orbits.md) | Accepted | Position provider: WGS-84, unperturbed circular orbits and dead reckoning |
+| [ADR-E2EPS-030](ADR-E2EPS-030-asset-utilisation.md) | Accepted | Asset utilisation KPIs |
+| [ADR-E2EPS-031](ADR-E2EPS-031-end-to-end-pipeline-and-cli.md) | Accepted | End-to-end pipeline entry point and CLI |
+| [ADR-E2EPS-029](ADR-E2EPS-029-kpi-aggregation.md) | Accepted | KPI aggregation |
+| [ADR-E2EPS-028](ADR-E2EPS-028-plan-interference-deltas-per-node-side.md) | Accepted | Plan interference deltas per node side |
+| [ADR-E2EPS-027](ADR-E2EPS-027-network-state-builder-and-link-budget.md) | Accepted | Network State Builder and link budget |
 | [ADR-E2EPS-022](ADR-E2EPS-022-endpoint-kinds-signal-flow-paths-and-hop-power.md) | Accepted | Endpoint kinds, signal-flow paths and per-hop transmit power |
 | [ADR-E2EPS-021](ADR-E2EPS-021-plan-schema-v1-and-step-scheduling.md) | Accepted, amended by 022 | Plan schema v1 and step scheduling adaptor |
 | [ADR-E2EPS-020](ADR-E2EPS-020-demo-frontend-scenario-generator-and-results-publisher.md) | Accepted | Demo frontend, AI-assisted scenario generator and Results Publisher scope |

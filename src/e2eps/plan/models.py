@@ -32,23 +32,40 @@ class TimeBase(_Frozen):
 
 
 class TerminalAssignment(_Frozen):
-    """A terminal served by the carrier, with its contention share and offered load for the entry interval."""
+    """A terminal served by the carrier, with its offered load for the entry interval.
+
+    ``share`` is the fraction of the carrier's airtime (time or bandwidth) reserved for it (ADR-E2EPS-023).
+    """
 
     terminal_id: str = Field(min_length=1)
     share: float = Field(ge=0, le=1)
     demand_bps: float = Field(ge=0)
 
 
+class NodeInterference(_Frozen):
+    """Plan interference delta of this entry's carrier at one path node, as SINR degradation in dB (ADR-E2EPS-028).
+
+    It is per carrier (the plan entry) and per link, so carriers, or the same carrier arriving from different
+    directions, can see different values at one node. ``rx_db`` applies to the hop arriving at the node, ``tx_db`` to
+    the hop leaving it. An absent side has no delta;
+    the first node has no receive side and the last no transmit side. Optical sides take none (checked against the
+    scenario by the Network State Builder).
+    """
+
+    rx_db: float | None = Field(default=None, ge=0)
+    tx_db: float | None = Field(default=None, ge=0)
+
+
 class NodePath(_Frozen):
     """Nodes in signal-flow order, so hop ``i`` goes from ``nodes[i]`` to ``nodes[i + 1]``.
 
-    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference_delta_db``
-    holds one value per hop for the whole entry interval.
+    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference``
+    holds one ``NodeInterference`` per node for the whole entry interval (ADR-E2EPS-028).
     """
 
     nodes: tuple[str, ...] = Field(min_length=2)
     tx_power_w: tuple[PositiveFloat, ...]
-    interference_delta_db: tuple[float, ...] | None = None
+    interference: tuple[NodeInterference, ...] | None = None
 
     @property
     def hop_count(self) -> int:
@@ -59,14 +76,24 @@ class NodePath(_Frozen):
         """(transmitter, receiver) of every hop."""
         return tuple(pairwise(self.nodes))
 
+    @property
+    def link_deltas_db(self) -> tuple[tuple[float | None, float | None], ...]:
+        """(tx, rx) plan delta of every hop: hop ``i`` takes node ``i``'s tx side and node ``i + 1``'s rx side."""
+        if self.interference is None:
+            return ((None, None),) * self.hop_count
+        return tuple((sender.tx_db, receiver.rx_db) for sender, receiver in pairwise(self.interference))
+
     @model_validator(mode="after")
     def _check_path(self) -> Self:
         if len(set(self.nodes)) != len(self.nodes):
             raise ValueError("a path must not visit a node twice")
         if len(self.tx_power_w) != self.hop_count:
             raise ValueError(f"tx_power_w needs one value per hop ({self.hop_count})")
-        if self.interference_delta_db is not None and len(self.interference_delta_db) != self.hop_count:
-            raise ValueError(f"interference_delta_db needs one value per hop ({self.hop_count})")
+        if self.interference is not None:
+            if len(self.interference) != len(self.nodes):
+                raise ValueError(f"interference needs one entry per node ({len(self.nodes)})")
+            if self.interference[0].rx_db is not None or self.interference[-1].tx_db is not None:
+                raise ValueError("interference: the first node has no rx side and the last node no tx side")
         return self
 
 
@@ -98,15 +125,19 @@ class BeamAssignment(_Frozen):
         return self
 
 
-def _check_shared_link_power(beams: tuple[BeamAssignment, ...]) -> None:
-    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power."""
+def _check_shared_links(beams: tuple[BeamAssignment, ...]) -> None:
+    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power and
+    one (tx, rx) interference delta. Different links into or out of the same node may differ (ADR-E2EPS-028)."""
     power: dict[tuple[str, str], float] = {}
+    deltas: dict[tuple[str, str], tuple[float | None, float | None]] = {}
     for beam in beams:
         for route in beam.routes:
             for path in route.paths:
-                for link, watts in zip(path.links, path.tx_power_w, strict=True):
+                for link, watts, delta in zip(path.links, path.tx_power_w, path.link_deltas_db, strict=True):
                     if power.setdefault(link, watts) != watts:
                         raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
+                    if path.interference is not None and deltas.setdefault(link, delta) != delta:
+                        raise ValueError(f"link {link[0]}->{link[1]} has different interference deltas in one entry")
 
 
 class PlanEntry(_Frozen):
@@ -134,11 +165,9 @@ class PlanEntry(_Frozen):
         routed = {route.terminal_id for beam in self.beams for route in beam.routes}
         if routed != set(terminal_ids):
             raise ValueError("every terminal needs a route and every route needs a listed terminal")
-        if self.interference_mode is not InterferenceMode.COMPUTED and any(
-            path.interference_delta_db is None for path in self.paths()
-        ):
-            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference_delta_db on every path")
-        _check_shared_link_power(self.beams)
+        if self.interference_mode is not InterferenceMode.COMPUTED and any(path.interference is None for path in self.paths()):
+            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference on every path")
+        _check_shared_links(self.beams)
         return self
 
     def paths(self) -> tuple[NodePath, ...]:

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from e2eps_perf.contention import share_capacity_bps, validate_shares
+from e2eps_perf.contention import share_airtime, share_capacity_bps, validate_shares
 
 
 def test_validate_shares_accepts_up_to_one() -> None:
@@ -49,3 +49,34 @@ def test_batches_over_steps_with_per_step_capacity() -> None:
 
     assert result.tolist() == [[50.0, 50.0], [10.0, 40.0]]
     assert np.all(result.sum(axis=-1) <= np.array([100.0, 50.0]) + 1e-9)
+
+
+def test_airtime_share_scales_each_member_by_its_own_capacity() -> None:
+    result = share_airtime(capacity_bps=[300.0, 100.0], share=[0.5, 0.5], demand_bps=[500.0, 500.0])
+
+    assert result.fraction == pytest.approx([0.5, 0.5])
+    assert result.throughput_bps == pytest.approx([150.0, 50.0])
+    assert result.available_rate_bps == pytest.approx([150.0, 50.0])
+
+
+def test_airtime_unused_by_a_capped_member_is_reused() -> None:
+    result = share_airtime(capacity_bps=[300.0, 100.0], share=[0.5, 0.5], demand_bps=[60.0, 500.0])
+
+    assert result.fraction == pytest.approx([0.2, 0.8])
+    assert result.throughput_bps == pytest.approx([60.0, 80.0])
+    assert result.available_rate_bps == pytest.approx([60.0, 80.0])
+
+
+def test_airtime_left_free_raises_the_available_rate() -> None:
+    result = share_airtime(capacity_bps=[300.0, 100.0], share=[0.5, 0.5], demand_bps=[30.0, 20.0])
+
+    assert result.throughput_bps == pytest.approx([30.0, 20.0])
+    assert result.available_rate_bps == pytest.approx([300.0 * 0.8, 100.0 * 0.9])
+
+
+def test_member_without_capacity_uses_no_airtime() -> None:
+    result = share_airtime(capacity_bps=[[0.0, 100.0]], share=[0.5, 0.5], demand_bps=[50.0, 500.0])
+
+    assert result.fraction.tolist() == [[0.0, 1.0]]
+    assert result.throughput_bps.tolist() == [[0.0, 100.0]]
+    assert result.available_rate_bps.tolist() == [[0.0, 100.0]]

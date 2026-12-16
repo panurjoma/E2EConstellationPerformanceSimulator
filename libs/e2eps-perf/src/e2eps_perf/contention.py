@@ -1,5 +1,7 @@
 """Shared-capacity contention: each member (terminal or carrier) has a plan share, unused share is reused."""
 
+from typing import NamedTuple
+
 import numpy as np
 from numpy.typing import ArrayLike
 
@@ -37,3 +39,29 @@ def share_capacity_bps(*, capacity_bps: ArrayLike, share: ArrayLike, demand_bps:
         allocation += taken
         remaining = remaining - taken.sum(axis=-1)
     return allocation
+
+
+class AirtimeShare(NamedTuple):
+    """Result of airtime contention, shape (..., members).
+
+    ``fraction`` is the airtime each member uses, ``throughput_bps`` what it gets and ``available_rate_bps`` the rate
+    it could reach with the airtime the other members leave free (the service rate of its queue).
+    """
+
+    fraction: FloatArray
+    throughput_bps: FloatArray
+    available_rate_bps: FloatArray
+
+
+def share_airtime(*, capacity_bps: ArrayLike, share: ArrayLike, demand_bps: ArrayLike) -> AirtimeShare:
+    """Split the time (or bandwidth) of a carrier among members that each see their own capacity.
+
+    ``capacity_bps`` is the rate a member would get with the whole carrier (its own MODCOD), shape (..., members).
+    Each member needs ``demand / capacity`` of the airtime; airtime is shared by plan share, capped at that need,
+    with unused airtime reused (``share_capacity_bps`` on a unit resource). A member with no capacity uses no airtime.
+    """
+    capacity, demand = np.broadcast_arrays(_as_float_array(capacity_bps), _as_float_array(demand_bps))
+    airtime_need = np.divide(demand, capacity, out=np.zeros(demand.shape), where=capacity > 0.0)
+    fraction = share_capacity_bps(capacity_bps=1.0, share=share, demand_bps=airtime_need)
+    free = np.clip(1.0 - fraction.sum(axis=-1, keepdims=True) + fraction, 0.0, 1.0)
+    return AirtimeShare(fraction=fraction, throughput_bps=fraction * capacity, available_rate_bps=free * capacity)
