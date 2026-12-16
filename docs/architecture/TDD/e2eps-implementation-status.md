@@ -6,15 +6,15 @@ Single source for picking up implementation work from a new session. It is updat
 |---|---|
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
-| Active branch | `18-frontend-backend-api` (from `main` at `b1561bb`) |
-| Open PR | #19 (#18 PR 1: interference default and API). Wait for the user to merge it before opening PR 2; PR 2 and 3 continue on a branch from the updated `main`. |
-| Previous | #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
-| Validation | `make e2eps-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) |
+| Active branch | `18-frontend-plan-view` (from `main` at `adcc0e6`) |
+| Open PR | none yet for #18 PR 2 (opened at the end of item 8). Wait for the user to merge it before starting PR 3 on a branch from the updated `main`. |
+| Previous | #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference) and 035 (demo API).
-2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-backend-api`.
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API) and 036 (demo frontend).
+2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-plan-view` (or, once PR 2 is merged, a new PR 3 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
@@ -25,7 +25,9 @@ Single source for picking up implementation work from a new session. It is updat
    .venv/bin/pytest -q -n 4 tests libs/e2eps-perf/tests --cov=e2eps --cov=e2eps_perf
    ```
 
-   CI runs `make e2eps-check`.
+   Frontend: `make frontend-install` once, then `make frontend-check` (lint, `tsc`, Vitest with coverage, build). For a live check run `make e2eps-api` and `make frontend-dev` in two terminals (use `API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010` when port 8000 is taken).
+
+   CI runs `make e2eps-check` and `make frontend-check`.
 
 **Tooling notes**
 - `gh` must be logged in as `panurjoma`.
@@ -63,6 +65,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
 | Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028, 034 |
 | Demo API (#18 PR 1): delta-only interference default, `ecef_to_geodetic`, `run_series`, FastAPI `/health`, `/validate`, `/plan-view`, `/run` | `src/e2eps/api/`, `pipeline/series.py`, `geometry/wgs84.py` | `tests/api/`, `tests/pipeline/test_pipeline_series.py`, `tests/geometry/` | ADR-E2EPS-034, 035 |
+| Demo frontend scaffold and tab 1, Scenario and plan (#18 PR 2): typed API client, study loading with the bundled example, validation lines, Plotly globe or flat map fitted to the nodes, carrier highlight and details, step playback | `frontend/src/` (`api/`, `study/`, `planView/`, `validation/`, `components/`), `frontend/public/examples/`, make `frontend-*` targets, CI `frontend` job | tests next to each module in `frontend/src/` (Vitest, 100% statements) | ADR-E2EPS-036 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
@@ -166,13 +169,13 @@ Decisions confirmed by the user (record in the ADRs named below):
 - [x] 5. **Tooling:** added `fastapi` 0.109.2 and `uvicorn` 0.27.1 (`httpx` 0.26.0 for tests) with `poetry lock`; `make e2eps-install` and `make e2eps-api` (uvicorn on port 8000); API tests with the FastAPI test client on the golden scenario; ADR-034 and 035, TDD, README and handoff. Open PR 1.
 
 **PR 2: frontend scaffold and tab 1 (scenario and plan view)**
-- [ ] 6. **Scaffold** `frontend/` (Vite, React, TypeScript, ESLint, Vitest), with a typed API client and the backend URL in config. Make targets for install, dev (port 5180), lint, test and build, and a CI job for the frontend (ADR-E2EPS-036).
-- [ ] 7. **Tab 1:**
+- [x] 6. **Scaffold** `frontend/` (Vite, React, TypeScript, ESLint, Vitest), with a typed API client and the backend URL in config. Make targets for install, dev (port 5180), lint, test and build, and a CI job for the frontend (ADR-E2EPS-036).
+- [x] 7. **Tab 1:**
   - file pickers for the scenario, plan and time base;
   - a Validate button showing the reject and flag lines;
   - a Plotly globe with satellites, gateways and terminals, and the active carrier paths per step;
   - a step time control (play, pause, step, speed) and a carrier selector with its configuration.
-- [ ] 8. Component tests, docs (TDD, README run instructions for both processes, handoff); open PR 2.
+- [x] 8. Component tests, docs (TDD, README run instructions for both processes, handoff); open PR 2.
 
 **PR 3: tab 2 (KPI dashboards)**
 - [ ] 9. **Tab 2:**

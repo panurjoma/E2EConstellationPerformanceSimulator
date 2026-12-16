@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 035 |
+| Related ADRs | ADR-E2EPS-001 to 036 |
 
 ## 2. Scope and Overview
 
@@ -81,6 +81,15 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
 
+Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035).
+- Tab **Scenario and plan** (implemented):
+  - load the scenario, plan and time base JSON files, or the bundled example study;
+  - **Validate** lists rejections and flags;
+  - **Show plan view** draws satellites, gateways and terminals on an orthographic globe (or a flat map), with primary paths solid and backups dashed per carrier;
+  - selecting a carrier highlights it and shows its configuration and plan entries;
+  - a step control replays the window (1 step per second divided by the speed).
+- Tab **KPI dashboards**: planned in #18 PR 3.
+
 ## 4. API Contracts and Data Model
 
 Integration style per interface (ADR-E2EPS-006):
@@ -123,7 +132,7 @@ TBD (structured logs expected, per architectural principles).
 ## 9. Deployment and Infrastructure
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
-- Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); the frontend runs in another process on port 5180.
+- Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); in another terminal, `make frontend-install`, then `make frontend-dev` (Vite on `127.0.0.1:5180`, API URL from `VITE_E2EPS_API_URL`) (ADR-E2EPS-036).
 - CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
 - Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011. Compute and caching: ADR-E2EPS-013.
 
@@ -134,11 +143,12 @@ TBD.
 ## 11. Testing Strategy
 
 - pytest (unit), 80% coverage gate, private functions tested, mypy strict, Ruff (ADR-E2EPS-002).
+- Frontend: Vitest with jsdom and Testing Library, ESLint and `tsc`, 80% coverage gate, run with `make frontend-check` (ADR-E2EPS-036).
 - Run: `make e2eps-check`; single test: `make e2eps-single-test TEST="tests/test_package.py::test_name"`.
 
 ## 12. Dependencies
 
-Python 3.11, numpy 1.26.4, pydantic 2.5.3, fastapi 0.109.2 and uvicorn 0.27.1 (httpx 0.26.0 for tests), pinned in `pyproject.toml`; `likec4/likec4:1.61.1` for diagrams.
+Python 3.11, numpy 1.26.4, pydantic 2.5.3, fastapi 0.109.2 and uvicorn 0.27.1 (httpx 0.26.0 for tests), pinned in `pyproject.toml`; frontend on Node 20 with React 19.3, Vite 6.4, TypeScript 5.9 and plotly.js-dist-min 3.7, pinned in `frontend/package-lock.json`; `likec4/likec4:1.61.1` for diagrams.
 
 ## 13. Traceability
 

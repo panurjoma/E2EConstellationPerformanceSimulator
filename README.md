@@ -185,6 +185,16 @@ make e2eps-install   # locked dependencies in the untracked repo-local .venv
 make e2eps-api       # uvicorn with auto-reload on port 8000
 ```
 
+Run the demo frontend (ADR-E2EPS-036) in a second terminal. It needs Node 20 and opens at http://127.0.0.1:5180. Its **Scenario and plan** tab loads the three JSON files or the bundled example. You can then validate the plan and replay it on a globe, carrier by carrier.
+
+```bash
+make frontend-install   # npm ci into the untracked frontend/node_modules
+make frontend-dev       # Vite dev server on port 5180
+make frontend-check     # lint, type check, tests with coverage and build
+```
+
+When port 8000 is taken, run the API elsewhere and point the frontend at it: `make e2eps-api API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010 make frontend-dev`. The map coastlines load from the Plotly CDN, so they need internet access.
+
 ## License
 
 See [LICENSE](LICENSE).
