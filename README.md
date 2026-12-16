@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 035, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: the frontend–backend demo (#18: FastAPI validate and run API, plan view and KPI dashboards), then the Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10). The Run Manager and computed co-frequency interference are future improvements.
+Design is documented (C4 model, ADR-E2EPS-001 to 037, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: the frontend–backend demo (#18: FastAPI validate and run API, plan view and KPI dashboards), then the Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10). The Run Manager and computed co-frequency interference are future improvements.
 
 ## Getting started
 
@@ -185,7 +185,7 @@ make e2eps-install   # locked dependencies in the untracked repo-local .venv
 make e2eps-api       # uvicorn with auto-reload on port 8000
 ```
 
-Run the demo frontend (ADR-E2EPS-036) in a second terminal. It needs Node 20 and opens at http://127.0.0.1:5180. Its **Scenario and plan** tab loads the three JSON files or the bundled example. You can then validate the plan and replay it on a globe, carrier by carrier.
+Run the demo frontend (ADR-E2EPS-036) in a second terminal. It needs Node 20 and opens at http://127.0.0.1:5180. Its **Scenario and plan** tab loads the three JSON files or a bundled example (a 24-satellite constellation, or the basic golden study). You can then validate the plan and replay it on a 3D globe or a flat map: satellites with their orbits, RF beams spread to a footprint and optical lasers (ISLs included) as single lines, carrier by carrier. Side tabs list the links per hop and the constellation by orbital plane.
 
 ```bash
 make frontend-install   # npm ci into the untracked frontend/node_modules
@@ -193,7 +193,7 @@ make frontend-dev       # Vite dev server on port 5180
 make frontend-check     # lint, type check, tests with coverage and build
 ```
 
-When port 8000 is taken, run the API elsewhere and point the frontend at it: `make e2eps-api API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010 make frontend-dev`. The map coastlines load from the Plotly CDN, so they need internet access.
+When port 8000 is taken, run the API elsewhere and point the frontend at it: `make e2eps-api API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010 make frontend-dev`. The 3D globe texture is bundled; the flat map coastlines load from the Plotly CDN, so they need internet access.
 
 To debug the backend, start the VS Code launch config **Debug: E2EPS API (FastAPI, port 8020)**. It runs uvicorn under debugpy with the repo-local `.venv`. Then run `./scripts/frontend-dev.sh`: it serves the frontend on port 5180 against the API on port 8020, and `E2EPS_API_PORT` overrides that port.
 

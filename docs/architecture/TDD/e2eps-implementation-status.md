@@ -13,7 +13,7 @@ Single source for picking up implementation work from a new session. It is updat
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API) and 036 (demo frontend).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API) 036 (demo frontend) and 037 (3D constellation plan view).
 2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-plan-view` (or, once PR 2 is merged, a new PR 3 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
@@ -68,6 +68,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028, 034 |
 | Demo API (#18 PR 1): delta-only interference default, `ecef_to_geodetic`, `run_series`, FastAPI `/health`, `/validate`, `/plan-view`, `/run` | `src/e2eps/api/`, `pipeline/series.py`, `geometry/wgs84.py` | `tests/api/`, `tests/pipeline/test_pipeline_series.py`, `tests/geometry/` | ADR-E2EPS-034, 035 |
 | Demo frontend scaffold and tab 1, Scenario and plan (#18 PR 2): typed API client, study loading with the bundled example, validation lines, Plotly globe or flat map fitted to the nodes, carrier highlight and details, step playback | `frontend/src/` (`api/`, `study/`, `planView/`, `validation/`, `components/`), `frontend/public/examples/`, make `frontend-*` targets, CI `frontend` job | tests next to each module in `frontend/src/` (Vitest, 100% statements) | ADR-E2EPS-036 |
+| Constellation plan view (#18 PR 2, item 8b): `/plan-view` orbit rings and hop descriptors, globe.gl 3D globe with RF beams and optical lasers, satellites filter, Links and Constellation tabs, 24-satellite example | `src/e2eps/api/plan_view.py`, `frontend/src/components/Globe3D.tsx`, `frontend/src/planView/{geo,hops,scene3d,links}.ts`, `frontend/src/study/constellation.ts`, `frontend/public/examples/constellation/` | `tests/api/test_api_plan_view.py`, `tests/test_examples.py`, tests next to each frontend module | ADR-E2EPS-037 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
@@ -178,13 +179,13 @@ Decisions confirmed by the user (record in the ADRs named below):
   - a Plotly globe with satellites, gateways and terminals, and the active carrier paths per step;
   - a step time control (play, pause, step, speed) and a carrier selector with its configuration.
 - [x] 8. Component tests, docs (TDD, README run instructions for both processes, handoff); open PR 2.
-- [ ] 8b. **Constellation view upgrade** (added on PR 2 by the user, ADR-E2EPS-037):
+- [x] 8b. **Constellation view upgrade** (added on PR 2 by the user, ADR-E2EPS-037):
   - [x] backend `/plan-view`: an orbit ring per satellite and hop descriptors per path;
   - [x] a 24-satellite constellation example, with the golden study kept as "basic";
   - [x] a globe.gl 3D globe with satellite icons, orbit rings, RF spread beams and single-line optical lasers (ISLs are optical only), and backups dashed;
   - [x] a flat-map option (Plotly), a Satellites filter (all or in use) and a Show orbits toggle;
   - [x] panel tabs: Carrier, Links (per hop, with technology and interfaces) and Constellation (satellites by orbital plane);
-  - [ ] ADR-037, TDD, README and handoff.
+  - [x] ADR-037, TDD, README and handoff.
 - [ ] 8c. **Live editing** (next, agreed with the user): edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
 
 **PR 3: tab 2 (KPI dashboards)**

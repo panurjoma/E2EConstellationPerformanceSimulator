@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted (globe partly superseded by ADR-E2EPS-037) |
 | Date | 2026-12-16 |
 | Author | Pablo Hinojosa |
 
@@ -64,4 +64,4 @@ Tab 2 comes in #18 PR 3. The frontend runs as a separate local process with no D
 
 ## Traceability
 
-Related to ADR-E2EPS-002, 020 and 035. Issue #18 (PR 2). TDD sections 3, 9 and 12 and the implementation status.
+ADR-E2EPS-037 replaces the Plotly orthographic globe with a globe.gl 3D view (the flat map stays Plotly) and fits the flat map to the ground nodes only. Related to ADR-E2EPS-002, 020 and 035. Issue #18 (PR 2). TDD sections 3, 9 and 12 and the implementation status.
