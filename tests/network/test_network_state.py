@@ -320,6 +320,23 @@ def test_build_path_inputs_combines_plan_deltas_per_mode(
     assert inputs.interference_w[0] / inputs.noise_w[0] == pytest.approx(expected_inr, rel=1e-4)
 
 
+def test_build_path_inputs_defaults_to_delta_only_and_no_deltas_add_nothing(raw_scenario: dict[str, Any]) -> None:
+    raw_scenario["impairments"] = {}
+    scenario = Scenario.model_validate(raw_scenario)
+
+    inputs = build_path_inputs(
+        _path("gw1", "sat1", "ut1", power=(50.0, 10.0)),
+        scenario=scenario,
+        carrier_id="c1",
+        geometry=_geometry(elevation=[40.0, 40.0]),
+        power_scale=np.ones((2, 2)),
+        offered_bps=1e6,
+        interference_w=0.5 * BOLTZMANN_J_PER_K * 250e6 / 1.1,
+    )
+
+    assert inputs.interference_w[0].tolist() == [0.0, 0.0]
+
+
 def test_build_path_inputs_rejects_a_delta_on_an_optical_hop(scenario: Scenario) -> None:
     with pytest.raises(ValueError, match="optical and takes no interference delta"):
         build_path_inputs(

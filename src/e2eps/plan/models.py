@@ -16,11 +16,17 @@ class _Frozen(BaseModel):
 
 
 class InterferenceMode(str, Enum):
-    """How the plan delta combines with computed interference (ADR-E2EPS-017)."""
+    """How the plan delta combines with computed interference (ADR-E2EPS-017).
+
+    Plans accept only ``delta_only`` until computed co-frequency interference exists (ADR-E2EPS-034).
+    """
 
     COMPUTED = "computed"
     COMPUTED_PLUS_DELTA = "computed_plus_delta"
     DELTA_ONLY = "delta_only"
+
+
+SUPPORTED_INTERFERENCE_MODES = frozenset({InterferenceMode.DELTA_ONLY})
 
 
 class TimeBase(_Frozen):
@@ -148,7 +154,7 @@ class PlanEntry(_Frozen):
     end_utc: AwareDatetime
     terminals: tuple[TerminalAssignment, ...] = Field(min_length=1)
     beams: tuple[BeamAssignment, ...] = Field(min_length=1)
-    interference_mode: InterferenceMode = InterferenceMode.COMPUTED
+    interference_mode: InterferenceMode = InterferenceMode.DELTA_ONLY
 
     @model_validator(mode="after")
     def _check_entry(self) -> Self:
@@ -165,8 +171,8 @@ class PlanEntry(_Frozen):
         routed = {route.terminal_id for beam in self.beams for route in beam.routes}
         if routed != set(terminal_ids):
             raise ValueError("every terminal needs a route and every route needs a listed terminal")
-        if self.interference_mode is not InterferenceMode.COMPUTED and any(path.interference is None for path in self.paths()):
-            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference on every path")
+        if self.interference_mode not in SUPPORTED_INTERFERENCE_MODES:
+            raise ValueError(f"interference_mode {self.interference_mode.value} is not supported yet; use delta_only")
         _check_shared_links(self.beams)
         return self
 

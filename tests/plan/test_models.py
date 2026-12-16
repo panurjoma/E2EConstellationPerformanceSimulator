@@ -45,11 +45,12 @@ def entry_data(**overrides: Any) -> dict[str, Any]:
     return {**data, **overrides}
 
 
-def test_valid_entry_defaults_to_computed_interference() -> None:
+def test_valid_entry_defaults_to_delta_only_interference_without_deltas() -> None:
     entry = PlanEntry.model_validate(entry_data())
 
-    assert entry.interference_mode is InterferenceMode.COMPUTED
+    assert entry.interference_mode is InterferenceMode.DELTA_ONLY
     assert len(entry.paths()) == 2
+    assert all(path.interference is None for path in entry.paths())
 
 
 def test_node_path_hops_and_links_follow_signal_flow() -> None:
@@ -118,7 +119,8 @@ def _two_terminals(share: float = 0.4) -> list[dict[str, Any]]:
             },
             "link gw1->sat1 has different tx_power_w",
         ),
-        ({"interference_mode": "delta_only"}, "needs interference on every path"),
+        ({"interference_mode": "computed"}, "interference_mode computed is not supported yet"),
+        ({"interference_mode": "computed_plus_delta"}, "interference_mode computed_plus_delta is not supported yet"),
         ({"extra": 1}, "Extra inputs"),
     ],
 )

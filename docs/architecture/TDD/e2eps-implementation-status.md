@@ -61,7 +61,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Network State Builder and link budget (#14 item 4). See the details below the table. | `src/e2eps/link/`, `src/e2eps/network/`, `PathInputs.capacity_cap_bps` | `tests/link/`, `tests/network/` | ADR-E2EPS-027 |
 | KPI aggregation, asset utilisation and power-limited time (#14 item 6b). | `src/e2eps/kpi/asset.py`, `kpi/usage.py`, `KpiReport.assets`, `RfAntenna.available_bandwidth_hz` | `tests/kpi/` | ADR-E2EPS-030 |
 | KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
-| Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028 |
+| Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028, 034 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
@@ -107,11 +107,11 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 
 **Interference details**
 - Per carrier and node (user correction): the deltas live in the paths of a plan entry, which is one carrier, so carriers never share values, and the rx delta also depends on the incoming link. A link shared by paths of one carrier must have the same deltas (`_check_shared_links`, like `tx_power_w`).
-- Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Required on every path in `computed_plus_delta` and `delta_only`.
+- Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Optional per path; a path without it adds no plan interference (ADR-E2EPS-034).
 - `NodePath.link_deltas_db` and `plan_deltas_db(path)`: hop i takes node i's tx and node i+1's rx; NaN when absent (`PathTopology.tx_delta_db`, `rx_delta_db`).
 - `interference/delta.py`: `delta_degradation`, `plan_delta_interference_w` (`I = N (10^(Δ/10) - 1)` per side, summed) and `combine_interference` (flags per mode).
-- `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=COMPUTED, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
-- Computed co-frequency interference is deferred (user choice): `computed` adds nothing from the plan, and `computed_plus_delta` equals `delta_only` for now.
+- `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=DELTA_ONLY, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
+- Computed co-frequency interference is a future improvement (user choice): plans accept only `delta_only`, the default, and reject the computed modes (ADR-E2EPS-034).
 
 **Pipeline details**
 - `run_simulation` returns `SimulationResult(time_base, offsets_s, carriers, assets, kpis)`; each `CarrierRun` has `terminal_ids`, `entry_index`, `scheduled`, `demand_bps`, a run-length `TerminalPerformance` and `reason_counts()`.
@@ -151,7 +151,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 - delivery: three sequential PRs.
 
 **PR 1: interference default and backend API**
-- [ ] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
+- [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
 - [ ] 2. **Geodetic conversion:** pure `ecef_to_geodetic` in `geometry/wgs84.py`, with round-trip tests.
 - [ ] 3. **Series:** pure `run_series(result)` giving JSON-ready per-step arrays per carrier and terminal (offsets, entry index, scheduled, throughput, goodput, demand, SINR, margin, MODCOD, delay, serving path, reason).
 - [ ] 4. **API** (`src/e2eps/api/`, ADR-E2EPS-035):

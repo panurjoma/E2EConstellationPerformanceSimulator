@@ -41,7 +41,7 @@ def _schedule(carrier: str, terminal: str, steps: list[int]) -> EntrySchedule:
         entry_index=0,
         steps=np.array(steps),
         terminals=(TerminalSchedule(terminal_id=terminal, share=1.0, demand_bps=1e6, paths=()),),
-        interference_mode=InterferenceMode.COMPUTED,
+        interference_mode=InterferenceMode.DELTA_ONLY,
     )
 
 

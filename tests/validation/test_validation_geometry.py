@@ -53,7 +53,7 @@ def test_primary_links_dedupe_primary_hops_and_skip_backups() -> None:
             ),
             TerminalSchedule(terminal_id="ut2", share=0.5, demand_bps=1e6, paths=(_path("gw1", "sat1", "ut2"),)),
         ),
-        interference_mode=InterferenceMode.COMPUTED,
+        interference_mode=InterferenceMode.DELTA_ONLY,
     )
     assert primary_links(schedule) == (("gw1", "sat1"), ("sat1", "ut1"), ("sat1", "ut2"))
 
