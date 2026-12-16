@@ -189,7 +189,7 @@ Decisions confirmed by the user (record in the ADRs named below):
   - [x] ADR-037, TDD, README and handoff.
 
 **PR 3: tab 2 (KPI dashboards)**
-- [ ] 9a. **Shared state:** the App holds the study, validation report, plan view, run result and playback step; both tabs read them, so switching tabs keeps them.
+- [x] 9a. **Shared state:** the App holds the study, validation report, plan view, run result and playback step; both tabs read them, so switching tabs keeps them (`study/session.ts` reducer, `study/useStudySession.ts` hook, `components/callApi.ts`).
 - [ ] 9. **Tab 2:**
   - run through `/run` (`ApiClient.run`), showing the report of a rejected plan;
   - a scope selector (run, carrier, terminal) for the cards and charts;

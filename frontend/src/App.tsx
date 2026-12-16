@@ -2,6 +2,7 @@ import { useMemo, useState } from "react";
 
 import { createApiClient, type ApiClient } from "./api/client";
 import { PlanViewTab } from "./components/PlanViewTab";
+import { useStudySession } from "./study/useStudySession";
 
 const TABS = [
   { id: "plan", label: "Scenario and plan" },
@@ -20,6 +21,7 @@ export interface AppProps {
 export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
   const [tab, setTab] = useState<TabId>("plan");
   const api = useMemo(() => client ?? createApiClient({ baseUrl: apiUrl }), [client, apiUrl]);
+  const session = useStudySession();
   return (
     <div className="app">
       <header>
@@ -35,7 +37,7 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
       </nav>
       <main>
         {tab === "plan" ? (
-          <PlanViewTab client={api} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
+          <PlanViewTab client={api} session={session} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
         ) : (
           <p className="muted">The KPI dashboards come with #18 PR 3.</p>
         )}

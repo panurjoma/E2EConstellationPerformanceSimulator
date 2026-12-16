@@ -15,6 +15,15 @@ describe("App", () => {
     expect(screen.queryByText("Load example")).toBeNull();
   });
 
+  it("keeps the loaded study when switching tabs", async () => {
+    render(<App apiUrl="http://api" examplesBaseUrl="/" client={fakeClient()} fetchFn={exampleFetch} />);
+    fireEvent.click(screen.getByText("Load example"));
+    await screen.findByText("example plan.json");
+    fireEvent.click(screen.getByRole("tab", { name: "KPI dashboards" }));
+    fireEvent.click(screen.getByRole("tab", { name: "Scenario and plan" }));
+    expect(screen.getByText("example plan.json")).toBeTruthy();
+  });
+
   it("creates its API client when none is given", () => {
     render(<App apiUrl="http://api" examplesBaseUrl="/" />);
     expect(screen.getByRole("tablist")).toBeTruthy();

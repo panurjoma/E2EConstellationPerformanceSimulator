@@ -5,17 +5,22 @@ import { describe, expect, it, vi } from "vitest";
 import { ApiError } from "../api/client";
 import { exampleFetch, fakeClient, ISL_VIEW, PLAN_VIEW, violation } from "../test/fixtures";
 import { globeInstances, lastCall } from "../test/globeMock";
-import { PlanViewTab } from "./PlanViewTab";
+import { useStudySession } from "../study/useStudySession";
+import { PlanViewTab, type PlanViewTabProps } from "./PlanViewTab";
+
+function Tab(props: Omit<PlanViewTabProps, "session">) {
+  return <PlanViewTab session={useStudySession()} {...props} />;
+}
 
 async function loadExample(client = fakeClient()) {
-  render(<PlanViewTab client={client} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+  render(<Tab client={client} examplesBaseUrl="/" fetchFn={exampleFetch} />);
   fireEvent.click(screen.getByText("Load example"));
   await screen.findByText("example plan.json");
 }
 
 describe("PlanViewTab", () => {
   it("enables the actions only when the study is complete", async () => {
-    render(<PlanViewTab client={fakeClient()} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+    render(<Tab client={fakeClient()} examplesBaseUrl="/" fetchFn={exampleFetch} />);
     expect(screen.getByText("Validate")).toHaveProperty("disabled", true);
     fireEvent.click(screen.getByText("Load example"));
     await waitFor(() => expect(screen.getByText("Validate")).toHaveProperty("disabled", false));
@@ -47,7 +52,7 @@ describe("PlanViewTab", () => {
 
   it("loads the basic example when selected", async () => {
     const validate = vi.fn(fakeClient().validate);
-    render(<PlanViewTab client={fakeClient({ validate })} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+    render(<Tab client={fakeClient({ validate })} examplesBaseUrl="/" fetchFn={exampleFetch} />);
     fireEvent.change(screen.getByLabelText("Example"), { target: { value: "basic" } });
     fireEvent.click(screen.getByText("Load example"));
     await screen.findByText("example plan.json");
@@ -108,20 +113,20 @@ describe("PlanViewTab", () => {
   });
 
   it("shows a file that is not JSON as an error", async () => {
-    render(<PlanViewTab client={fakeClient()} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+    render(<Tab client={fakeClient()} examplesBaseUrl="/" fetchFn={exampleFetch} />);
     fireEvent.change(screen.getByLabelText("Scenario JSON"), { target: { files: [new File(["{"], "bad.json")] } });
     expect((await screen.findByRole("alert")).textContent).toMatch(/^bad.json is not valid JSON/);
   });
 
   it("shows a missing example as an error", async () => {
-    render(<PlanViewTab client={fakeClient()} examplesBaseUrl="/" fetchFn={() => Promise.resolve(new Response("", { status: 404 }))} />);
+    render(<Tab client={fakeClient()} examplesBaseUrl="/" fetchFn={() => Promise.resolve(new Response("", { status: 404 }))} />);
     fireEvent.click(screen.getByText("Load example"));
     expect((await screen.findByRole("alert")).textContent).toBe("example scenario.json not found (HTTP 404)");
   });
 
   it("uses the scheduled carriers and no time when the study has no carriers or epoch", async () => {
     const client = fakeClient({ planView: () => Promise.resolve(PLAN_VIEW) });
-    render(<PlanViewTab client={client} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+    render(<Tab client={client} examplesBaseUrl="/" fetchFn={exampleFetch} />);
     for (const [label, body] of [
       ["Scenario JSON", {}],
       ["Plan JSON", {}],
