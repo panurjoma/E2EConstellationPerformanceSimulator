@@ -13,9 +13,9 @@ Single source for picking up implementation work from a new session. It is updat
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 028 (interference deltas), 031 (pipeline), 032 (in-process positions) and 033 (validator).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference) and 035 (demo API).
 2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-backend-api`.
-3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the shared venv:
 
    ```sh
@@ -32,6 +32,7 @@ Single source for picking up implementation work from a new session. It is updat
 - `gh` must be logged in as `panurjoma`.
 - Push with `git -c "credential.helper=!gh auth git-credential" push`.
 - `gh pr view` and `gh pr edit` fail with a Projects-classic GraphQL error, so use `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/pulls/N` instead.
+- The shared venv has an `httpx` too new for its Starlette test client, so run the API tests in Docker (`make e2eps-single-test TEST=tests/api`) and do not install into the shared venv.
 - Check CI with `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/commits/<sha>/check-runs`, giving the real SHA rather than `HEAD`, because `HEAD` resolves to `main`.
 
 ## Target
@@ -62,6 +63,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | KPI aggregation, asset utilisation and power-limited time (#14 item 6b). | `src/e2eps/kpi/asset.py`, `kpi/usage.py`, `KpiReport.assets`, `RfAntenna.available_bandwidth_hz` | `tests/kpi/` | ADR-E2EPS-030 |
 | KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
 | Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028, 034 |
+| Demo API (#18 PR 1): delta-only interference default, `ecef_to_geodetic`, `run_series`, FastAPI `/health`, `/validate`, `/plan-view`, `/run` | `src/e2eps/api/`, `pipeline/series.py`, `geometry/wgs84.py` | `tests/api/`, `tests/pipeline/test_pipeline_series.py`, `tests/geometry/` | ADR-E2EPS-034, 035 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
@@ -162,7 +164,7 @@ Decisions confirmed by the user (record in the ADRs named below):
   - `POST /plan-view` returns node tracks (latitude, longitude and altitude per step) and the scheduled paths of each entry (renamed from `/positions`);
   - `POST /run` returns `{kpis, series}`, and 422 with the `ValidationReport` for a rejected plan;
   - bodies are strict JSON (NaN and infinities as `null`); other `ValueError`s answer 400.
-- [ ] 5. **Tooling:** add `fastapi` and `uvicorn` (`httpx` for tests) with `poetry lock`; `make e2eps-api` runs uvicorn on port 8000; API tests with the FastAPI test client on the golden scenario; ADR-034 and 035, TDD, README and handoff; open PR 1.
+- [x] 5. **Tooling:** added `fastapi` 0.109.2 and `uvicorn` 0.27.1 (`httpx` 0.26.0 for tests) with `poetry lock`; `make e2eps-install` and `make e2eps-api` (uvicorn on port 8000); API tests with the FastAPI test client on the golden scenario; ADR-034 and 035, TDD, README and handoff. Open PR 1.
 
 **PR 2: frontend scaffold and tab 1 (scenario and plan view)**
 - [ ] 6. **Scaffold** `frontend/` (Vite, React, TypeScript, ESLint, Vitest), with a typed API client and the backend URL in config. Make targets for install, dev (port 5180), lint, test and build, and a CI job for the frontend (ADR-E2EPS-036).
