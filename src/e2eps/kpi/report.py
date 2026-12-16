@@ -1,14 +1,16 @@
 """Thin pydantic edge of the KPI aggregation: per-terminal, per-carrier and run records (ADR-E2EPS-029)."""
 
-from collections.abc import Sequence
+from collections.abc import Callable, Sequence
 from dataclasses import dataclass, fields
 from typing import Any
 
 import numpy as np
 from pydantic import BaseModel, ConfigDict, Field
 
+from e2eps.kpi.asset import usage_stats
 from e2eps.kpi.service import ServiceGroup, ServiceKpis, concat_groups, service_kpis
 from e2eps.kpi.stats import DEFAULT_PERCENTILES
+from e2eps.kpi.usage import AssetKey, Direction, Resource, UsageSeries
 
 _PERCENTILE_FIELDS = (
     "throughput_percentiles_bps",
@@ -67,6 +69,37 @@ class CarrierKpiRecord(KpiRecord):
     carrier_id: str
 
 
+class AssetUsageRecord(BaseModel):
+    """Use of one resource (power W, bandwidth Hz, optical throughput bit/s) in one direction, for an interface, a node
+    (``port`` None) or all nodes of a kind (``node_id`` and ``port`` None). Pooled levels use the ratio of sums; the
+    over-capacity fraction is the share of steps any pooled interface exceeds its capacity (power-limited time for
+    transmit power). NaN where the capacity is unknown (ADR-E2EPS-030)."""
+
+    model_config = _MODEL_CONFIG
+
+    node_kind: str
+    node_id: str | None
+    port: str | None
+    direction: Direction
+    resource: Resource
+    capacity: float
+    used_mean: float
+    used_peak: float
+    used_p95: float
+    utilisation_mean: float
+    utilisation_peak: float
+    utilisation_p95: float
+    over_capacity_fraction: float
+
+
+class AssetReport(BaseModel):
+    model_config = _MODEL_CONFIG
+
+    interfaces: tuple[AssetUsageRecord, ...]
+    nodes: tuple[AssetUsageRecord, ...]
+    fleet: tuple[AssetUsageRecord, ...]
+
+
 class KpiReport(BaseModel):
     model_config = _MODEL_CONFIG
 
@@ -74,6 +107,7 @@ class KpiReport(BaseModel):
     run: KpiRecord
     carriers: tuple[CarrierKpiRecord, ...]
     terminals: tuple[TerminalKpiRecord, ...]
+    assets: AssetReport | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -100,9 +134,44 @@ def record_fields(kpis: ServiceKpis, *, q: Sequence[float]) -> dict[str, Any]:
     return values
 
 
-def kpi_report(carriers: Sequence[CarrierSeries], *, step_s: float, q: Sequence[float] = DEFAULT_PERCENTILES) -> KpiReport:
-    """KPIs per terminal, per carrier and for the run. Run-level MODCOD fractions and airtime utilisation are not
-    defined (tables and carriers differ), and terminal-level fairness is trivial, so they are ``None``."""
+def _asset_record(series: Sequence[UsageSeries], *, node_id: str | None, port: str | None) -> AssetUsageRecord:
+    key = series[0].key
+    stats = usage_stats(np.column_stack([item.used for item in series]), capacity=np.array([item.capacity for item in series]))
+    return AssetUsageRecord(
+        node_kind=key.node_kind, node_id=node_id, port=port, direction=key.direction, resource=key.resource, **stats._asdict()
+    )
+
+
+def _pooled(
+    series: Sequence[UsageSeries], *, level: Callable[[AssetKey], tuple[Any, ...]]
+) -> dict[tuple[Any, ...], list[UsageSeries]]:
+    groups: dict[tuple[Any, ...], list[UsageSeries]] = {}
+    for item in series:
+        groups.setdefault(level(item.key), []).append(item)
+    return groups
+
+
+def asset_report(series: Sequence[UsageSeries]) -> AssetReport:
+    """Asset utilisation per interface, per node (its interfaces pooled) and per node kind (all its nodes pooled)."""
+    nodes = _pooled(series, level=lambda key: (key.node_kind, key.node_id, key.direction, key.resource))
+    fleet = _pooled(series, level=lambda key: (key.node_kind, key.direction, key.resource))
+    return AssetReport(
+        interfaces=tuple(_asset_record([item], node_id=item.key.node_id, port=item.key.port) for item in series),
+        nodes=tuple(_asset_record(group, node_id=group[0].key.node_id, port=None) for group in nodes.values()),
+        fleet=tuple(_asset_record(group, node_id=None, port=None) for group in fleet.values()),
+    )
+
+
+def kpi_report(
+    carriers: Sequence[CarrierSeries],
+    *,
+    step_s: float,
+    q: Sequence[float] = DEFAULT_PERCENTILES,
+    assets: Sequence[UsageSeries] | None = None,
+) -> KpiReport:
+    """KPIs per terminal, per carrier and for the run, plus asset utilisation when ``assets`` is given. Run-level
+    MODCOD fractions and airtime utilisation are not defined (tables and carriers differ), and terminal-level fairness
+    is trivial, so they are ``None``."""
     if not carriers:
         raise ValueError("kpi_report needs at least one carrier")
     terminals: list[TerminalKpiRecord] = []
@@ -122,4 +191,5 @@ def kpi_report(carriers: Sequence[CarrierSeries], *, step_s: float, q: Sequence[
         run=KpiRecord(**record_fields(run, q=q)),
         carriers=tuple(carrier_records),
         terminals=tuple(terminals),
+        assets=asset_report(assets) if assets else None,
     )

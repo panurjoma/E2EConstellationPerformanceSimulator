@@ -1,10 +1,21 @@
 import json
 import math
 
+import numpy as np
 import pytest
 
-from e2eps.kpi.report import CarrierSeries, KpiReport, kpi_report, percentile_key, record_fields
+from e2eps.kpi.report import (
+    CarrierSeries,
+    KpiReport,
+    _asset_record,
+    _pooled,
+    asset_report,
+    kpi_report,
+    percentile_key,
+    record_fields,
+)
 from e2eps.kpi.service import ServiceGroup, service_kpis
+from e2eps.kpi.usage import AssetKey, Direction, Resource, UsageSeries
 
 
 def test_percentile_key() -> None:
@@ -47,3 +58,60 @@ def test_kpi_report_rejects_bad_input(group: ServiceGroup) -> None:
         kpi_report([], step_s=1.0)
     with pytest.raises(ValueError, match="one terminal ID per member"):
         kpi_report([CarrierSeries(carrier_id="c1", terminal_ids=("t1",), group=group, modcod_count=3)], step_s=1.0)
+
+
+def _power(node: str, port: str, used: list[float], *, kind: str = "satellite") -> UsageSeries:
+    key = AssetKey(node_kind=kind, node_id=node, port=port, direction=Direction.TX, resource=Resource.POWER)
+    return UsageSeries(key=key, used=np.array(used), capacity=4.0)
+
+
+ASSETS = [
+    _power("sat1", "feeder", [2.0, 2.0]),
+    _power("sat1", "user", [1.0, 5.0]),
+    _power("sat2", "user", [0.0, 0.0]),
+    _power("gw1", "feeder", [4.0, 4.0], kind="gateway"),
+]
+
+
+def test_pooled_groups_series_by_level() -> None:
+    groups = _pooled(ASSETS, level=lambda key: (key.node_kind,))
+    assert {level: len(group) for level, group in groups.items()} == {("satellite",): 3, ("gateway",): 1}
+
+
+def test_asset_record_pools_its_series() -> None:
+    record = _asset_record(ASSETS[:2], node_id="sat1", port=None)
+
+    assert (record.node_id, record.port, record.capacity) == ("sat1", None, 8.0)
+    assert record.utilisation_mean == pytest.approx(10.0 / 16.0)
+    assert record.over_capacity_fraction == 0.5
+
+
+def test_asset_report_per_interface_node_and_fleet() -> None:
+    report = asset_report(ASSETS)
+
+    assert [(r.node_id, r.port) for r in report.interfaces] == [
+        ("sat1", "feeder"),
+        ("sat1", "user"),
+        ("sat2", "user"),
+        ("gw1", "feeder"),
+    ]
+    assert [(r.node_kind, r.node_id, r.capacity) for r in report.nodes] == [
+        ("satellite", "sat1", 8.0),
+        ("satellite", "sat2", 4.0),
+        ("gateway", "gw1", 4.0),
+    ]
+    satellites = report.fleet[0]
+    assert (satellites.node_kind, satellites.node_id, satellites.capacity) == ("satellite", None, 12.0)
+    assert satellites.utilisation_peak == pytest.approx(7.0 / 12.0)
+    assert satellites.over_capacity_fraction == 0.5
+    assert report.fleet[1].utilisation_mean == 1.0 and report.fleet[1].over_capacity_fraction == 0.0
+
+
+def test_kpi_report_includes_assets_when_given(group: ServiceGroup) -> None:
+    carriers = [CarrierSeries(carrier_id="c1", terminal_ids=("t1", "t2"), group=group, modcod_count=3)]
+
+    assert kpi_report(carriers, step_s=10.0).assets is None
+    report = kpi_report(carriers, step_s=10.0, assets=ASSETS)
+    assert report.assets is not None and len(report.assets.fleet) == 2
+    restored = KpiReport.model_validate_json(report.model_dump_json())
+    assert restored.assets == report.assets

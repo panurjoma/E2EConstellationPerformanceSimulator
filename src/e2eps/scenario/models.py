@@ -55,7 +55,8 @@ class PayloadType(str, Enum):
 
 class RfAntenna(_Frozen):
     """RF interface. A phased array loses ``-10 * scan_loss_exponent * log10(cos(scan))`` dB and cannot steer past
-    ``max_scan_deg``; a dish has no scan loss."""
+    ``max_scan_deg``; a dish has no scan loss. ``available_bandwidth_hz`` is the spectrum the antenna can use, for
+    bandwidth utilisation (ADR-E2EPS-030); without it only the used bandwidth is reported."""
 
     antenna_type: AntennaType
     band: str = Field(min_length=1)
@@ -64,6 +65,7 @@ class RfAntenna(_Frozen):
     power_budget_w: float = Field(ge=0)
     scan_loss_exponent: float = Field(default=1.2, ge=0)
     max_scan_deg: float = Field(default=60.0, gt=0, lt=90)
+    available_bandwidth_hz: PositiveFloat | None = None
 
 
 class OpticalTerminal(_Frozen):
