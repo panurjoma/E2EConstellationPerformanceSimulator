@@ -7,18 +7,19 @@ import pytest
 from e2eps.evaluator.path import evaluate_path
 from e2eps.link.budget import BOLTZMANN_J_PER_K, free_space_loss_db, scan_loss_db, wavelength_m
 from e2eps.network.state import (
-    _geometry_up,
     _hop_state,
-    _min_elevation_rad,
     _optical_hop,
     _rf_hop,
     _scan,
     build_entry_inputs,
     build_path_inputs,
     check_optical_deltas,
+    geometry_up,
+    hop_min_elevation_rad,
     interface_key,
     path_power_scale,
     rf_power_w,
+    scan_reachable,
 )
 from e2eps.plan.adaptor import EntrySchedule, PathTopology, TerminalSchedule, step_offsets_s
 from e2eps.plan.models import InterferenceMode
@@ -96,16 +97,16 @@ def test_rf_power_sums_primary_rf_links_per_interface(scenario: Scenario) -> Non
 def test_min_elevation_comes_from_the_ground_end(scenario: Scenario) -> None:
     ut1, sat1, sat2, gw1 = (scenario.node(node) for node in ("ut1", "sat1", "sat2", "gw1"))
 
-    assert _min_elevation_rad(ut1, sat1) == pytest.approx(10 * DEG)
-    assert _min_elevation_rad(sat1, gw1) == pytest.approx(10 * DEG)
-    assert _min_elevation_rad(sat1, sat2) == -np.inf
+    assert hop_min_elevation_rad(ut1, sat1) == pytest.approx(10 * DEG)
+    assert hop_min_elevation_rad(sat1, gw1) == pytest.approx(10 * DEG)
+    assert hop_min_elevation_rad(sat1, sat2) == -np.inf
 
 
 def test_geometry_up_needs_line_of_sight_and_minimum_elevation() -> None:
     elevation = np.array([5.0, 20.0, np.nan, 30.0]) * DEG
     los = np.array([True, True, True, False])
 
-    assert _geometry_up(elevation, line_of_sight=los, min_elevation_rad=10 * DEG).tolist() == [False, True, True, False]
+    assert geometry_up(elevation, line_of_sight=los, min_elevation_rad=10 * DEG).tolist() == [False, True, True, False]
 
 
 def test_scan_of_dish_and_phased_array(scenario: Scenario) -> None:
@@ -118,6 +119,15 @@ def test_scan_of_dish_and_phased_array(scenario: Scenario) -> None:
     loss, reachable = _scan(array, off_axis_rad=angles)
     assert loss == pytest.approx(scan_loss_db(angles, exponent=1.2))
     assert reachable.tolist() == [True, True, False]
+
+
+def test_scan_reachable_limits_phased_arrays_only(scenario: Scenario) -> None:
+    dish = scenario.node("ut1").antenna  # type: ignore[union-attr]
+    array = scenario.node("ut2").antenna  # type: ignore[union-attr]
+    angles = np.array([10.0, 60.0, 61.0]) * DEG
+
+    assert scan_reachable(dish, off_axis_rad=angles).tolist() == [True, True, True]
+    assert scan_reachable(array, off_axis_rad=angles).tolist() == [True, True, False]
 
 
 def test_rf_hop_budget_noise_and_fixed_interference(scenario: Scenario) -> None:

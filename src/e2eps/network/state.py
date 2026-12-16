@@ -89,22 +89,30 @@ def rf_power_w(schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_c
     return total
 
 
-def _min_elevation_rad(tx: AnyNode, rx: AnyNode) -> float:
+def hop_min_elevation_rad(tx: AnyNode, rx: AnyNode) -> float:
+    """Minimum elevation of a hop's ground end; -inf for an ISL."""
     ground = next((node for node in (tx, rx) if isinstance(node, UserTerminal | Gateway)), None)
     return -np.inf if ground is None else float(np.deg2rad(ground.min_elevation_deg))
 
 
-def _geometry_up(elevation_rad: FloatArray, *, line_of_sight: BoolArray, min_elevation_rad: float) -> BoolArray:
+def geometry_up(elevation_rad: FloatArray, *, line_of_sight: BoolArray, min_elevation_rad: float) -> BoolArray:
     """Line of sight and, for a hop with a ground end, elevation at or above the minimum (NaN for ISLs passes)."""
     return line_of_sight & (np.nan_to_num(elevation_rad, nan=np.inf) >= min_elevation_rad)
 
 
+def scan_reachable(antenna: RfAntenna, *, off_axis_rad: FloatArray) -> BoolArray:
+    """Whether the antenna can point at ``off_axis_rad``: a dish tracks anywhere, a phased array up to ``max_scan_deg``."""
+    if antenna.antenna_type is AntennaType.DISH:
+        return np.ones(off_axis_rad.shape, dtype=np.bool_)
+    return off_axis_rad <= np.deg2rad(antenna.max_scan_deg)
+
+
 def _scan(antenna: RfAntenna, *, off_axis_rad: FloatArray) -> tuple[FloatArray, BoolArray]:
     """Scan loss in dB and whether the antenna can point there; a dish tracks without loss."""
+    reachable = scan_reachable(antenna, off_axis_rad=off_axis_rad)
     if antenna.antenna_type is AntennaType.DISH:
-        return np.zeros_like(off_axis_rad), np.ones(off_axis_rad.shape, dtype=np.bool_)
-    loss = scan_loss_db(off_axis_rad, exponent=antenna.scan_loss_exponent)
-    return loss, off_axis_rad <= np.deg2rad(antenna.max_scan_deg)
+        return np.zeros_like(off_axis_rad), reachable
+    return scan_loss_db(off_axis_rad, exponent=antenna.scan_loss_exponent), reachable
 
 
 def _rf_hop(
@@ -243,12 +251,12 @@ def build_path_inputs(
             geometry=geometry,
             impairment=scenario.impairment(link.link_class),
         )
-        geometry_up = _geometry_up(
+        visible = geometry_up(
             geometry.elevation_rad[:, hop],
             line_of_sight=geometry.line_of_sight[:, hop],
-            min_elevation_rad=_min_elevation_rad(nodes[hop], nodes[hop + 1]),
+            min_elevation_rad=hop_min_elevation_rad(nodes[hop], nodes[hop + 1]),
         )
-        states.append((state, geometry_up))
+        states.append((state, visible))
 
     def _stack(values: list[FloatArray]) -> FloatArray:
         return np.stack(values, axis=-1)
