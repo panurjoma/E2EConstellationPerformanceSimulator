@@ -152,7 +152,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 
 **PR 1: interference default and backend API**
 - [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
-- [ ] 2. **Geodetic conversion:** pure `ecef_to_geodetic` in `geometry/wgs84.py`, with round-trip tests.
+- [x] 2. **Geodetic conversion:** pure `ecef_to_geodetic` in `geometry/wgs84.py`, with round-trip tests.
 - [ ] 3. **Series:** pure `run_series(result)` giving JSON-ready per-step arrays per carrier and terminal (offsets, entry index, scheduled, throughput, goodput, demand, SINR, margin, MODCOD, delay, serving path, reason).
 - [ ] 4. **API** (`src/e2eps/api/`, ADR-E2EPS-035):
   - `create_app(*, cors_origins)`;
