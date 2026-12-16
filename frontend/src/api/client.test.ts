@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 
-import { PLAN_VIEW, VALID_REPORT } from "../test/fixtures";
+import { PLAN_VIEW, RUN_RESULT, VALID_REPORT } from "../test/fixtures";
 import { ApiError, createApiClient, errorMessage, requestJson } from "./client";
 
 const STUDY = { scenario: { a: 1 }, plan: { b: 2 }, time_base: { c: 3 } };
@@ -66,13 +66,14 @@ describe("requestJson", () => {
 
 describe("createApiClient", () => {
   it("maps each method to its endpoint", async () => {
-    const bodies: Record<string, unknown> = { "/health": { status: "ok", version: "1" }, "/validate": VALID_REPORT, "/plan-view": PLAN_VIEW };
+    const bodies: Record<string, unknown> = { "/health": { status: "ok", version: "1" }, "/validate": VALID_REPORT, "/plan-view": PLAN_VIEW, "/run": RUN_RESULT };
     const fetchFn = vi.fn((url: string) => Promise.resolve(jsonResponse(bodies[url.replace("http://api", "")])));
     const client = createApiClient({ baseUrl: "http://api", fetchFn });
     await expect(client.health()).resolves.toEqual({ status: "ok", version: "1" });
     await expect(client.validate(STUDY)).resolves.toEqual(VALID_REPORT);
     await expect(client.planView(STUDY)).resolves.toEqual(PLAN_VIEW);
-    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/health", "http://api/validate", "http://api/plan-view"]);
+    await expect(client.run(STUDY)).resolves.toEqual(RUN_RESULT);
+    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/health", "http://api/validate", "http://api/plan-view", "http://api/run"]);
   });
 
   it("uses the global fetch by default", async () => {

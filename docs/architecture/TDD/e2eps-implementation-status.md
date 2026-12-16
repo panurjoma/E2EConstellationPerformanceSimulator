@@ -199,6 +199,7 @@ Decisions confirmed by the user (record in the ADRs named below):
   - asset utilisation (power, bandwidth, optical) per interface, as bars and a heatmap;
   - validation flags;
   - a marker at the shared step on the time-series charts, with the step control.
+  - progress: `RunResult` types, `ApiClient.run` and the `RUN_RESULT` test fixture done.
 - [ ] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
 
 **PR 4: live editing** (moved out of PR 2 by the user)
