@@ -1,3 +1,5 @@
+import dataclasses
+
 import numpy as np
 import pytest
 
@@ -48,6 +50,22 @@ def test_primary_path_serves_while_available_and_backup_takes_over() -> None:
 def test_carrier_requires_a_path() -> None:
     with pytest.raises(ValueError, match="at least one path"):
         evaluate_carrier([])
+
+
+def test_carrier_reports_the_serving_path_link_quality() -> None:
+    primary = _path(available=[True, False, False], capacity=100.0, base_delay=0.0, reason=ReasonCode.HOP_DOWN)
+    backup = _path(available=[True, True, False], capacity=60.0, base_delay=0.0, reason=ReasonCode.HOP_DOWN)
+    primary = dataclasses.replace(primary, sinr_db=np.full(3, 10.0), margin_db=np.full(3, 2.0), modcod_index=np.full(3, 5))
+    backup = dataclasses.replace(backup, sinr_db=np.full(3, 6.0), margin_db=np.full(3, 1.0), modcod_index=np.full(3, 2))
+
+    result = evaluate_carrier([primary, backup])
+    terminals = evaluate_terminals([result], share=[1.0], demand_bps=[1.0], packet_bits=PACKET_BITS)
+
+    assert result.sinr_db.tolist()[:2] == [10.0, 6.0] and np.isnan(result.sinr_db[2])
+    assert result.margin_db.tolist()[:2] == [2.0, 1.0] and np.isnan(result.margin_db[2])
+    assert result.modcod_index.tolist() == [5, 2, -1]
+    assert terminals.modcod_index[:, 0].tolist() == [5, 2, -1]
+    assert terminals.sinr_db.shape == terminals.margin_db.shape == (3, 1)
 
 
 def test_stack_terminals_puts_terminals_on_the_last_axis() -> None:

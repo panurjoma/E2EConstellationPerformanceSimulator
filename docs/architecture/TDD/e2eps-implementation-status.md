@@ -59,6 +59,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Scenario catalogue and adaptor (#14 item 2). See the details below the table. | `src/e2eps/scenario/` | `tests/scenario/` | ADR-E2EPS-024, 025 |
 | Position provider and hop geometry (#14 item 3). See the details below the table. | `src/e2eps/geometry/`, `src/e2eps/position/` | `tests/geometry/`, `tests/position/` | ADR-E2EPS-026 |
 | Network State Builder and link budget (#14 item 4). See the details below the table. | `src/e2eps/link/`, `src/e2eps/network/`, `PathInputs.capacity_cap_bps` | `tests/link/`, `tests/network/` | ADR-E2EPS-027 |
+| KPI aggregation, service KPIs (#14 item 6a). See the details below the table. | `src/e2eps/kpi/`, serving SINR, margin and MODCOD in `evaluator/` | `tests/kpi/`, `tests/evaluator/` | ADR-E2EPS-029 |
 | Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028 |
 
 **Evaluator details**
@@ -94,6 +95,12 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - RF powers are in W/K (referred to receiver temperature): any interference must be in the same units (`interference_w`).
 - Optical hops: carrier `inf`, noise 0, `capacity_cap_bps` = lower data rate; always their own regenerative segment.
 - Scenario field `isl_grazing_altitude_m` (default 0 m).
+
+**KPI details**
+- `ServiceGroup` (steps, members) arrays plus a `scheduled` mask; `service_group(TerminalPerformance, *, demand_bps, bandwidth_hz, scheduled)`; `concat_groups` for the run.
+- `service_kpis(group, *, step_s, q, modcod_count, airtime)` returns `ServiceKpis`; `kpi_report([CarrierSeries], *, step_s, q)` returns the pydantic `KpiReport` (run, carriers, terminals).
+- Definitions are in ADR-E2EPS-029. `None` marks KPIs undefined at a level; JSON writes NaN and inf as the `NaN`/`Infinity` constants (pydantic 2.5.3 has no string mode).
+- Item 7 must assemble run-length groups per carrier from the plan entries (terminals can change between entries).
 
 **Interference details**
 - Per carrier and node (user correction): the deltas live in the paths of a plan entry, which is one carrier, so carriers never share values, and the rx delta also depends on the incoming link. A link shared by paths of one carrier must have the same deltas (`_check_shared_links`, like `tx_power_w`).
@@ -137,7 +144,7 @@ The source of truth is issue #14; this list mirrors it.
     - availability is reported twice: link available (a path is up) and demand met;
     - output from a pure numpy/dict module, with a thin pydantic result model at the edge.
   - Extra KPIs agreed with the user (industry set), implemented as 6a then 6b:
-    - 6a, service KPIs per carrier and terminal, plus run totals:
+    - 6a (done, ADR-E2EPS-029; power-limited time moved to 6b because it is per antenna), service KPIs per carrier and terminal, plus run totals:
       - SINR and link-margin distribution;
       - MODCOD distribution and spectral efficiency (capacity / occupied bandwidth);
       - outage events: a run of consecutive unavailable steps (resolution = step), giving count, mean and maximum duration, and MTBO = available time / outages;
@@ -148,7 +155,7 @@ The source of truth is issue #14; this list mirrors it.
       - capacity utilisation (offered / capacity), mean and peak;
       - fairness: Jain index of served / demand per carrier and over the run;
       - power-limited time (share of steps an antenna exceeds its budget).
-    - 6b, asset utilisation for satellites and gateways:
+    - 6b (next), asset utilisation for satellites and gateways, plus power-limited time per antenna:
       - RF power: allocated / `power_budget_w`;
       - RF bandwidth: summed distinct carrier bandwidth / new optional `RfAntenna.available_bandwidth_hz` (used bandwidth only when absent);
       - tx and rx reported separately;

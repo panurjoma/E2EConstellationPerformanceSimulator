@@ -10,9 +10,9 @@ from e2eps_perf.availability import carrier_available
 from e2eps_perf.contention import share_airtime, validate_shares
 from e2eps_perf.delay import queueing_delay_s
 from e2eps_perf.diagnostics import ReasonCode
-from e2eps_perf.units import FloatArray
 
 NO_PATH_SERVING = -1
+NO_MODCOD = -1
 
 
 def evaluate_carrier(paths: Sequence[PathPerformance]) -> CarrierPerformance:
@@ -26,7 +26,7 @@ def evaluate_carrier(paths: Sequence[PathPerformance]) -> CarrierPerformance:
     serving = np.argmax(available, axis=-1)
     served = carrier_available(available)
 
-    def _pick(values: list[FloatArray]) -> FloatArray:
+    def _pick(values: list[np.ndarray]) -> np.ndarray:
         return np.take_along_axis(np.stack(values, axis=-1), serving[..., None], axis=-1)[..., 0]
 
     return CarrierPerformance(
@@ -37,6 +37,9 @@ def evaluate_carrier(paths: Sequence[PathPerformance]) -> CarrierPerformance:
         loss_rate=np.where(served, _pick([path.loss_rate for path in paths]), 1.0),
         available=served,
         reason=np.where(served, ReasonCode.OK, paths[0].reason).astype(np.int64),
+        sinr_db=np.where(served, _pick([path.sinr_db for path in paths]), np.nan),
+        margin_db=np.where(served, _pick([path.margin_db for path in paths]), np.nan),
+        modcod_index=np.where(served, _pick([path.modcod_index for path in paths]), NO_MODCOD).astype(np.int64),
     )
 
 
@@ -73,4 +76,7 @@ def evaluate_terminals(
         delay_s=np.where(available, _stack_terminals([link.base_delay_s for link in links]) + queueing, np.inf),
         available=available,
         reason=_stack_terminals([link.reason for link in links]),
+        sinr_db=_stack_terminals([link.sinr_db for link in links]),
+        margin_db=_stack_terminals([link.margin_db for link in links]),
+        modcod_index=_stack_terminals([link.modcod_index for link in links]),
     )

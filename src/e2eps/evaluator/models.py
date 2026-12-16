@@ -71,7 +71,8 @@ class CarrierPerformance:
     """The carrier towards one terminal, served by the first available of its paths (overlapping beams, backups).
 
     Arrays have shape (steps,). ``capacity_bps`` is the rate with the whole carrier at the serving path's MODCOD;
-    ``loss_rate`` is the serving path's loss, 1 when no path serves.
+    ``loss_rate`` is the serving path's loss, 1 when no path serves. ``sinr_db``, ``margin_db`` and ``modcod_index``
+    are the serving path's; NaN (index -1) when no path serves.
     """
 
     serving_path: IntArray
@@ -81,6 +82,9 @@ class CarrierPerformance:
     loss_rate: FloatArray
     available: BoolArray
     reason: IntArray
+    sinr_db: FloatArray
+    margin_db: FloatArray
+    modcod_index: IntArray
 
 
 @dataclass(frozen=True, eq=False)
@@ -90,6 +94,7 @@ class TerminalPerformance:
     ``capacity_bps`` is each terminal's rate with the whole carrier, ``airtime_fraction`` the share of carrier time it
     uses and ``throughput_bps`` what it receives; ``delay_s`` includes the terminal's queueing (ADR-E2EPS-023).
     ``goodput_bps`` is the throughput delivered after the serving path's ``loss_rate`` (ADR-E2EPS-024).
+    ``sinr_db``, ``margin_db`` and ``modcod_index`` are the serving path's (NaN or -1 when unserved).
     """
 
     serving_path: IntArray
@@ -101,6 +106,9 @@ class TerminalPerformance:
     delay_s: FloatArray
     available: BoolArray
     reason: IntArray
+    sinr_db: FloatArray
+    margin_db: FloatArray
+    modcod_index: IntArray
 
     @property
     def carrier_throughput_bps(self) -> FloatArray:
