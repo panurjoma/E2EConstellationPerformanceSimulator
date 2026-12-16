@@ -154,13 +154,14 @@ Decisions confirmed by the user (record in the ADRs named below):
 - [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
 - [x] 2. **Geodetic conversion:** pure `ecef_to_geodetic` in `geometry/wgs84.py`, with round-trip tests.
 - [x] 3. **Series:** pure `run_series(result)` giving JSON-ready per-step arrays per carrier and terminal (offsets, entry index, scheduled, throughput, goodput, demand, SINR, margin, MODCOD, delay, serving path, reason).
-- [ ] 4. **API** (`src/e2eps/api/`, ADR-E2EPS-035):
+- [x] 4. **API** (`src/e2eps/api/`, ADR-E2EPS-035):
   - `create_app(*, cors_origins)`;
   - `StudyRequest {scenario, plan, time_base}`;
   - `GET /health`;
   - `POST /validate` returns a `ValidationReport`;
+  - `POST /plan-view` returns node tracks (latitude, longitude and altitude per step) and the scheduled paths of each entry (renamed from `/positions`);
   - `POST /run` returns `{kpis, series}`, and 422 with the `ValidationReport` for a rejected plan;
-  - `POST /positions` returns latitude, longitude and altitude per node per step, plus the carrier paths active per step.
+  - bodies are strict JSON (NaN and infinities as `null`); other `ValueError`s answer 400.
 - [ ] 5. **Tooling:** add `fastapi` and `uvicorn` (`httpx` for tests) with `poetry lock`; `make e2eps-api` runs uvicorn on port 8000; API tests with the FastAPI test client on the golden scenario; ADR-034 and 035, TDD, README and handoff; open PR 1.
 
 **PR 2: frontend scaffold and tab 1 (scenario and plan view)**

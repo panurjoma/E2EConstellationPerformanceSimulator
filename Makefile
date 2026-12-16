@@ -5,6 +5,9 @@ COMPOSE        := $(DOCKER_COMPOSE) -f $(COMPOSE_FILE)
 NUM_PROCS      := $(shell expr `nproc` - 1)
 LIKEC4_IMAGE   ?= likec4/likec4:1.61.1
 DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
+POETRY         ?= poetry
+API_HOST       ?= 127.0.0.1
+API_PORT       ?= 8000
 
 ##############################################################################
 # Docker images
@@ -16,6 +19,17 @@ e2eps-build:
 .PHONY: e2eps-run ## Run the E2EPS production image locally.
 e2eps-run: e2eps-build
 	$(COMPOSE) run --rm e2eps
+
+##############################################################################
+# Local processes (demo, ADR-E2EPS-035)
+##############################################################################
+.PHONY: e2eps-install ## Install the E2EPS and its dependencies in the local Poetry environment.
+e2eps-install:
+	$(POETRY) install --no-interaction
+
+.PHONY: e2eps-api ## Run the E2EPS API locally with auto-reload: http://127.0.0.1:8000/docs
+e2eps-api:
+	$(POETRY) run uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)
 
 ##############################################################################
 # Tests
