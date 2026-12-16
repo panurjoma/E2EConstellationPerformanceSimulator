@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
 | Active branch | `18-frontend-backend-api` (from `main` at `b1561bb`) |
-| Open PR | None. #18 is delivered in three sequential PRs (API, tab 1, tab 2); open each only when no other PR is open. |
+| Open PR | #19 (#18 PR 1: interference default and API). Wait for the user to merge it before opening PR 2; PR 2 and 3 continue on a branch from the updated `main`. |
 | Previous | #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
