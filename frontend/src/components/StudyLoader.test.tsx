@@ -21,10 +21,12 @@ describe("StudyLoader", () => {
     expect(onFile).not.toHaveBeenCalled();
   });
 
-  it("loads the example", () => {
+  it("loads the selected example, the constellation by default", () => {
     const onExample = vi.fn();
     render(<StudyLoader parts={{}} onFile={vi.fn()} onExample={onExample} />);
     fireEvent.click(screen.getByText("Load example"));
-    expect(onExample).toHaveBeenCalledOnce();
+    fireEvent.change(screen.getByLabelText("Example"), { target: { value: "basic" } });
+    fireEvent.click(screen.getByText("Load example"));
+    expect(onExample.mock.calls).toEqual([["constellation"], ["basic"]]);
   });
 });

@@ -4,12 +4,15 @@ import { ApiError, type ApiClient } from "../api/client";
 import type { PlanView, ValidationReport } from "../api/types";
 import { activeEntries, scheduledCarriers } from "../planView/frame";
 import { stepTimeUtc } from "../planView/format";
-import type { Projection } from "../planView/traces";
+import { type SatelliteFilter, visibleSatellites } from "../planView/hops";
+import { linkRows } from "../planView/links";
 import { usePlayback } from "../planView/usePlayback";
 import { carrierIds, planEntries, scenarioCarriers } from "../study/carriers";
+import { orbitalPlanes } from "../study/constellation";
 import { loadExampleStudy, readStudyFile, studyRequest, type StudyPart, type StudyParts } from "../study/study";
 import { CarrierPanel } from "./CarrierPanel";
-import { GlobeView } from "./GlobeView";
+import { FlatMapView } from "./FlatMapView";
+import { Globe3D } from "./Globe3D";
 import { StepControl } from "./StepControl";
 import { StudyLoader } from "./StudyLoader";
 import { ValidationPanel } from "./ValidationPanel";
@@ -19,6 +22,8 @@ export interface PlanViewTabProps {
   examplesBaseUrl: string;
   fetchFn?: (input: string) => Promise<Response>;
 }
+
+export type SceneMode = "globe" | "flat";
 
 function messageOf(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
@@ -31,7 +36,9 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedCarrier, setSelectedCarrier] = useState<string | null>(null);
-  const [projection, setProjection] = useState<Projection>("orthographic");
+  const [mode, setMode] = useState<SceneMode>("globe");
+  const [showOrbits, setShowOrbits] = useState(true);
+  const [satelliteFilter, setSatelliteFilter] = useState<SatelliteFilter>("all");
 
   const study = useMemo(() => studyRequest(parts), [parts]);
   const stepCount = view?.offsets_s.length ?? 0;
@@ -44,6 +51,9 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
   );
   const entries = useMemo(() => (study ? planEntries(study.plan) : []), [study]);
   const configs = useMemo(() => (study ? scenarioCarriers(study.scenario) : []), [study]);
+  const planes = useMemo(() => (study ? orbitalPlanes(study.scenario) : []), [study]);
+  const links = useMemo(() => (view ? linkRows(view, { carrierId: selectedCarrier }) : []), [view, selectedCarrier]);
+  const satellites = useMemo(() => (view ? visibleSatellites(view, { step, filter: satelliteFilter }) : new Set<string>()), [view, step, satelliteFilter]);
   const activeIndices = useMemo(() => new Set(view ? activeEntries(view, step).map((entry) => entry.entry_index) : []), [view, step]);
 
   const replaceParts = (next: StudyParts) => {
@@ -62,8 +72,8 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
     );
   };
 
-  const onExample = () => {
-    loadExampleStudy({ baseUrl: examplesBaseUrl, fetchFn }).then(replaceParts, (failure: unknown) => setError(messageOf(failure)));
+  const onExample = (example: string) => {
+    loadExampleStudy({ baseUrl: examplesBaseUrl, example, fetchFn }).then(replaceParts, (failure: unknown) => setError(messageOf(failure)));
   };
 
   const call = async (action: () => Promise<void>) => {
@@ -94,6 +104,7 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
       dispatch({ type: "seek", step: 0 });
     });
 
+  const sceneProps = view && { view, step, selectedCarrier, carriers, satellites, showOrbits };
   const epochUtc = typeof study?.time_base.epoch_utc === "string" ? study.time_base.epoch_utc : "";
 
   return (
@@ -114,19 +125,34 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
         </p>
       )}
       {report && <ValidationPanel report={report} />}
-      {view && (
+      {view && sceneProps && (
         <div className="plan-view">
           <div className="globe">
             <div className="globe-toolbar">
               <label>
-                Projection{" "}
-                <select value={projection} onChange={(event) => setProjection(event.target.value as Projection)}>
-                  <option value="orthographic">Globe (orthographic)</option>
-                  <option value="equirectangular">Flat map (equirectangular)</option>
+                View{" "}
+                <select value={mode} onChange={(event) => setMode(event.target.value as SceneMode)}>
+                  <option value="globe">3D globe</option>
+                  <option value="flat">Flat map</option>
                 </select>
               </label>
+              <label>
+                Satellites{" "}
+                <select value={satelliteFilter} onChange={(event) => setSatelliteFilter(event.target.value as SatelliteFilter)}>
+                  <option value="all">All satellites</option>
+                  <option value="in_use">In use at this step</option>
+                </select>
+              </label>
+              <label>
+                <input type="checkbox" checked={showOrbits} onChange={(event) => setShowOrbits(event.target.checked)} /> Show orbits
+              </label>
+              <span className="legend-note muted">RF: spread beam to a footprint · Optical: single laser line · Backup: dashed</span>
             </div>
-            <GlobeView view={view} step={step} selectedCarrier={selectedCarrier} carriers={carriers} projection={projection} />
+            {mode === "globe" ? (
+              <Globe3D {...sceneProps} textureUrl={`${examplesBaseUrl}textures/earth-blue-marble.jpg`} />
+            ) : (
+              <FlatMapView {...sceneProps} />
+            )}
             <StepControl
               state={{ ...playback, step }}
               stepCount={stepCount}
@@ -142,6 +168,8 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
             config={configs.find((config) => config.id === selectedCarrier) ?? null}
             entries={entries.filter((entry) => entry.carrierId === selectedCarrier)}
             activeEntryIndices={activeIndices}
+            links={links}
+            planes={planes}
           />
         </div>
       )}

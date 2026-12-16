@@ -25,15 +25,15 @@ export interface EntrySummary {
   terminals: TerminalAssignmentSummary[];
 }
 
-function objects(value: unknown): JsonObject[] {
+export function objects(value: unknown): JsonObject[] {
   return Array.isArray(value) ? value.filter((item): item is JsonObject => typeof item === "object" && item !== null) : [];
 }
 
-function numberOrNull(value: unknown): number | null {
+export function numberOrNull(value: unknown): number | null {
   return typeof value === "number" && Number.isFinite(value) ? value : null;
 }
 
-function stringOr(value: unknown, fallback: string): string {
+export function stringOr(value: unknown, fallback: string): string {
   return typeof value === "string" ? value : fallback;
 }
 

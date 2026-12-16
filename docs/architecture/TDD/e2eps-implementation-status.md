@@ -178,6 +178,14 @@ Decisions confirmed by the user (record in the ADRs named below):
   - a Plotly globe with satellites, gateways and terminals, and the active carrier paths per step;
   - a step time control (play, pause, step, speed) and a carrier selector with its configuration.
 - [x] 8. Component tests, docs (TDD, README run instructions for both processes, handoff); open PR 2.
+- [ ] 8b. **Constellation view upgrade** (added on PR 2 by the user, ADR-E2EPS-037):
+  - [x] backend `/plan-view`: an orbit ring per satellite and hop descriptors per path;
+  - [x] a 24-satellite constellation example, with the golden study kept as "basic";
+  - [x] a globe.gl 3D globe with satellite icons, orbit rings, RF spread beams and single-line optical lasers (ISLs are optical only), and backups dashed;
+  - [x] a flat-map option (Plotly), a Satellites filter (all or in use) and a Show orbits toggle;
+  - [x] panel tabs: Carrier, Links (per hop, with technology and interfaces) and Constellation (satellites by orbital plane);
+  - [ ] ADR-037, TDD, README and handoff.
+- [ ] 8c. **Live editing** (next, agreed with the user): edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
 
 **PR 3: tab 2 (KPI dashboards)**
 - [ ] 9. **Tab 2:**

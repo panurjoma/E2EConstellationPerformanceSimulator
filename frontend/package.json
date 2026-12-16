@@ -16,6 +16,7 @@
     "test:coverage": "vitest run --coverage"
   },
   "dependencies": {
+    "globe.gl": "2.46.2",
     "plotly.js-dist-min": "3.7.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"

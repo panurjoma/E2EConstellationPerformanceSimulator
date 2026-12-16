@@ -54,10 +54,11 @@ export function viewCenter(view: PlanView): { lat: number; lon: number } {
   return { lat, lon: Math.atan2(y, x) / radians };
 }
 
-/** Largest great-circle distance (degrees) from `center` to any node at step 0. */
+/** Largest great-circle distance (degrees) from `center` to any ground node at step 0 (satellites span the globe). */
 export function viewSpan(view: PlanView, center: { lat: number; lon: number }): number {
   const radians = Math.PI / 180;
   const distances = view.nodes
+    .filter((track) => track.kind !== "satellite")
     .map((track) => positionAt(track, 0))
     .filter((point): point is GeoPoint => point !== null)
     .map((point) => {

@@ -3,7 +3,8 @@ import Plotly from "plotly.js-dist-min";
 import { describe, expect, it, vi } from "vitest";
 
 import { ApiError } from "../api/client";
-import { exampleFetch, fakeClient, PLAN_VIEW, violation } from "../test/fixtures";
+import { exampleFetch, fakeClient, ISL_VIEW, PLAN_VIEW, violation } from "../test/fixtures";
+import { globeInstances, lastCall } from "../test/globeMock";
 import { PlanViewTab } from "./PlanViewTab";
 
 async function loadExample(client = fakeClient()) {
@@ -25,7 +26,7 @@ describe("PlanViewTab", () => {
     await loadExample(fakeClient({ validate }));
     fireEvent.click(screen.getByText("Validate"));
     expect(await screen.findByText("Plan valid · 0 rejections · 1 flag")).toBeTruthy();
-    expect(validate.mock.calls[0]?.[0].plan.plan_id).toBe("golden-plan");
+    expect(validate.mock.calls[0]?.[0].plan.plan_id).toBe("rivada-demo-plan");
   });
 
   it("shows an API error with the report of a rejected plan", async () => {
@@ -44,7 +45,45 @@ describe("PlanViewTab", () => {
     expect(screen.queryByLabelText("Validation")).toBeNull();
   });
 
-  it("shows the plan view and plays, selects a carrier and switches projection", async () => {
+  it("loads the basic example when selected", async () => {
+    const validate = vi.fn(fakeClient().validate);
+    render(<PlanViewTab client={fakeClient({ validate })} examplesBaseUrl="/" fetchFn={exampleFetch} />);
+    fireEvent.change(screen.getByLabelText("Example"), { target: { value: "basic" } });
+    fireEvent.click(screen.getByText("Load example"));
+    await screen.findByText("example plan.json");
+    fireEvent.click(screen.getByText("Validate"));
+    await screen.findByLabelText("Validation");
+    expect(validate.mock.calls[0]?.[0].plan.plan_id).toBe("golden-plan");
+  });
+
+  it("shows the plan view on the 3D globe, filters satellites, hides orbits and switches to the flat map", async () => {
+    await loadExample(fakeClient({ planView: () => Promise.resolve(ISL_VIEW) }));
+    fireEvent.click(screen.getByText("Show plan view"));
+    await screen.findByLabelText("Step control");
+    expect(lastCall(globeInstances[0]!, "globeImageUrl")).toEqual(["/textures/earth-blue-marble.jpg"]);
+    const nodeIds = () => (lastCall(globeInstances[0]!, "htmlElementsData")?.[0] as { id: string }[]).map((node) => node.id);
+    const pathKinds = () => new Set((lastCall(globeInstances[0]!, "pathsData")?.[0] as { kind: string }[]).map((path) => path.kind));
+    expect(nodeIds()).toContain("sat2");
+    expect(pathKinds().has("orbit")).toBe(true);
+
+    fireEvent.click(screen.getByLabelText("Next step"));
+    fireEvent.change(screen.getByLabelText("Satellites"), { target: { value: "in_use" } });
+    expect(nodeIds()).not.toContain("sat2");
+    fireEvent.click(screen.getByLabelText("Show orbits"));
+    expect(pathKinds().has("orbit")).toBe(false);
+
+    fireEvent.click(screen.getByRole("tab", { name: "Links" }));
+    expect(screen.getByText("sat1 → sat2")).toBeTruthy();
+    fireEvent.click(screen.getByRole("tab", { name: "Constellation" }));
+    expect(screen.getByText("24 satellites in 4 planes")).toBeTruthy();
+
+    fireEvent.change(screen.getByLabelText("View"), { target: { value: "flat" } });
+    expect(screen.getByRole("img", { name: "Plan view flat map" })).toBeTruthy();
+    const layouts = vi.mocked(Plotly.react).mock.calls.map((call) => (call[2] as { geo: { projection: { type: string } } }).geo.projection.type);
+    expect(layouts.at(-1)).toBe("equirectangular");
+  });
+
+  it("shows the plan view and plays and selects a carrier", async () => {
     await loadExample();
     fireEvent.click(screen.getByText("Show plan view"));
     expect(await screen.findByText("Step 1/3 · t+0 s · 2026-01-01 00:00:00 UTC")).toBeTruthy();
@@ -54,10 +93,6 @@ describe("PlanViewTab", () => {
     fireEvent.change(screen.getByLabelText("Carrier"), { target: { value: "c1" } });
     expect(screen.getByText("Plan entries of c1")).toBeTruthy();
     expect(screen.getByText("0").closest("tr")?.className).toBe("active");
-
-    fireEvent.change(screen.getByLabelText("Projection"), { target: { value: "equirectangular" } });
-    const layouts = vi.mocked(Plotly.react).mock.calls.map((call) => (call[2] as { geo: { projection: { type: string } } }).geo.projection.type);
-    expect(layouts.at(-1)).toBe("equirectangular");
   });
 
   it("clears the plan view when a file is replaced", async () => {

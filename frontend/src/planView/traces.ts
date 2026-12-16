@@ -1,9 +1,9 @@
 import type { Data, Layout } from "plotly.js-dist-min";
 
-import type { NodeTrack, PlanView } from "../api/types";
-import { activeEntries, type GeoPoint, pathPoints, positionAt, positionsAt } from "./frame";
-
-export type Projection = "orthographic" | "equirectangular";
+import type { LinkTechnology, NodeTrack, PlanView } from "../api/types";
+import { type GeoPoint, positionAt } from "./frame";
+import { breakAtAntimeridian } from "./geo";
+import { hopSegments, nodeKinds, rfBeam, withAlpha } from "./hops";
 
 export const CARRIER_COLORS = ["#e4572e", "#29335c", "#f3a712", "#669bbc", "#a8c686", "#8e44ad", "#17becf", "#d62728"];
 export const FADED_OPACITY = 0.2;
@@ -19,12 +19,12 @@ export function carrierColor(carrierId: string, carriers: string[]): string {
   return CARRIER_COLORS[index % CARRIER_COLORS.length] as string;
 }
 
-/** One marker trace per node kind with the positions at ``step``. */
-export function nodeTraces(view: PlanView, step: number): Data[] {
+/** One marker trace per node kind with the positions at ``step``; only the given ``satellites`` when set. */
+export function nodeTraces(view: PlanView, step: number, { satellites = null }: { satellites?: Set<string> | null } = {}): Data[] {
   return (Object.keys(KIND_STYLE) as NodeTrack["kind"][]).flatMap((kind) => {
     const style = KIND_STYLE[kind];
     const placed = view.nodes
-      .filter((track) => track.kind === kind)
+      .filter((track) => track.kind === kind && (kind !== "satellite" || satellites === null || satellites.has(track.node_id)))
       .map((track) => ({ track, point: positionAt(track, step) }))
       .filter((item): item is { track: NodeTrack; point: GeoPoint } => item.point !== null);
     if (placed.length === 0) {
@@ -49,79 +49,92 @@ export function nodeTraces(view: PlanView, step: number): Data[] {
   });
 }
 
-interface PathGroup {
-  carrierId: string;
-  primary: boolean;
-  lat: (number | null)[];
-  lon: (number | null)[];
-  text: (string | null)[];
+const ORBIT_LINE = { color: "rgba(160, 190, 230, 0.35)", width: 1 };
+
+/** One faint line per orbit ring of the ``satellites``, broken where it crosses the antimeridian; one legend entry. */
+export function orbitTraces(view: PlanView, satellites: Set<string>): Data[] {
+  const rings = view.nodes.filter((track) => track.orbit && satellites.has(track.node_id));
+  return rings.map((track, index) => {
+    const orbit = track.orbit as NonNullable<NodeTrack["orbit"]>;
+    const { lat, lon } = breakAtAntimeridian(orbit.lat_deg.map((value, sample) => ({ lat: value, lon: orbit.lon_deg[sample] as number })));
+    return {
+      type: "scattergeo",
+      mode: "lines",
+      name: "Orbits",
+      legendgroup: "orbits",
+      showlegend: index === 0,
+      lat,
+      lon,
+      hoverinfo: "skip",
+      line: ORBIT_LINE,
+    } as Data;
+  });
+}
+
+function technologyName(technology: LinkTechnology): string {
+  return technology === "rf" ? "RF" : "optical";
 }
 
 /**
- * Line traces of the scheduled paths at ``step``, one per carrier and role: primaries solid, backups dashed.
- * Paths of other carriers than ``selectedCarrier`` are faded; ``null`` highlights every carrier.
+ * Hops of the paths active at ``step``: an optical hop is one thin laser line; an RF hop is a translucent wedge from the
+ * satellite sub-point to its footprint around the ground end. Backups are dashed; unselected carriers are faded. One legend
+ * entry per carrier, role and technology.
  */
-export function pathTraces(
+export function hopTraces(
   view: PlanView,
   { step, selectedCarrier, carriers }: { step: number; selectedCarrier: string | null; carriers: string[] },
 ): Data[] {
-  const positions = positionsAt(view, step);
-  const groups = new Map<string, PathGroup>();
-  for (const entry of activeEntries(view, step)) {
-    for (const terminal of entry.terminals) {
-      for (const path of terminal.paths) {
-        const points = pathPoints(path.nodes, positions);
-        if (!points) {
-          continue;
-        }
-        const primary = path.rank === 0;
-        const key = `${entry.carrier_id}|${primary}`;
-        const group = groups.get(key) ?? { carrierId: entry.carrier_id, primary, lat: [], lon: [], text: [] };
-        const label = `${entry.carrier_id} ${terminal.terminal_id} ${path.beam_id} ${primary ? "primary" : `backup ${path.rank}`}: ${path.nodes.join(" → ")}`;
-        group.lat.push(...points.map((point) => point.lat), null);
-        group.lon.push(...points.map((point) => point.lon), null);
-        group.text.push(...points.map(() => label), null);
-        groups.set(key, group);
-      }
+  const kinds = nodeKinds(view);
+  const legend = new Set<string>();
+  return hopSegments(view, step).map((segment) => {
+    const role = segment.rank === 0 ? "primary" : "backup";
+    const group = `${segment.carrierId} ${role} ${technologyName(segment.technology)}`;
+    const showlegend = !legend.has(group);
+    legend.add(group);
+    const color = carrierColor(segment.carrierId, carriers);
+    const dash = segment.rank === 0 ? "solid" : "dash";
+    const common = {
+      type: "scattergeo",
+      mode: "lines",
+      name: group,
+      legendgroup: group,
+      showlegend,
+      hoverinfo: "text",
+      opacity: selectedCarrier === null || selectedCarrier === segment.carrierId ? 1 : FADED_OPACITY,
+    };
+    const beam = rfBeam(segment, kinds);
+    if (!beam) {
+      return {
+        ...common,
+        lat: [segment.from.lat, segment.to.lat],
+        lon: [segment.from.lon, segment.to.lon],
+        text: [segment.label, segment.label],
+        line: { color, width: 1.5, dash },
+      } as Data;
     }
-  }
-  return [...groups.values()].map(
-    (group) =>
-      ({
-        type: "scattergeo",
-        mode: "lines",
-        name: `${group.carrierId} ${group.primary ? "primary" : "backup"}`,
-        lat: group.lat,
-        lon: group.lon,
-        text: group.text,
-        hoverinfo: "text",
-        opacity: selectedCarrier === null || selectedCarrier === group.carrierId ? 1 : FADED_OPACITY,
-        line: { color: carrierColor(group.carrierId, carriers), width: group.primary ? 3 : 2, dash: group.primary ? "solid" : "dash" },
-      }) as Data,
-  );
+    return {
+      ...common,
+      lat: beam.wedge.map((point) => point.lat),
+      lon: beam.wedge.map((point) => point.lon),
+      text: beam.wedge.map(() => segment.label),
+      fill: "toself",
+      fillcolor: withAlpha(color, 0.25),
+      line: { color, width: 1, dash },
+    } as Data;
+  });
 }
 
-export function globeLayout({
-  projection,
-  center,
-  scale = 1,
-}: {
-  projection: Projection;
-  center: { lat: number; lon: number };
-  scale?: number;
-}): Partial<Layout> {
+/** Equirectangular flat map centred on ``center`` and zoomed by ``scale``. */
+export function flatMapLayout({ center, scale = 1 }: { center: { lat: number; lon: number }; scale?: number }): Partial<Layout> {
   return {
     margin: { l: 0, r: 0, t: 0, b: 0 },
     paper_bgcolor: "#0b1320",
     font: { color: "#e6edf3" },
     showlegend: true,
     legend: { x: 0, y: 1, bgcolor: "rgba(11,19,32,0.7)" },
-    uirevision: projection,
+    uirevision: "flat",
     geo: {
-      projection:
-        projection === "orthographic"
-          ? { type: projection, rotation: { lon: center.lon, lat: center.lat }, scale }
-          : { type: projection, scale },
+      projection: { type: "equirectangular", scale },
       center: { lon: center.lon, lat: center.lat },
       showland: true,
       landcolor: "#24344d",

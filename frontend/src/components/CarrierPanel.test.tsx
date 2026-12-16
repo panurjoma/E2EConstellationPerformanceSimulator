@@ -21,7 +21,16 @@ const ENTRY: EntrySummary = {
 function renderPanel(props: Partial<Parameters<typeof CarrierPanel>[0]> = {}) {
   const onSelect = vi.fn();
   render(
-    <CarrierPanel carriers={["c1", "c2"]} selected="c1" onSelect={onSelect} config={CONFIG} entries={[ENTRY]} activeEntryIndices={new Set([0])} {...props} />,
+    <CarrierPanel
+      carriers={["c1", "c2"]}
+      selected="c1"
+      onSelect={onSelect}
+      config={CONFIG}
+      entries={[ENTRY]} activeEntryIndices={new Set([0])}
+      links={[]}
+      planes={[]}
+      {...props}
+    />,
   );
   return onSelect;
 }
@@ -52,6 +61,17 @@ describe("CarrierPanel", () => {
   it("shows no table when all carriers are selected", () => {
     renderPanel({ selected: null, config: null });
     expect(screen.queryByRole("table")).toBeNull();
+  });
+
+  it("switches between the carrier, links and constellation tabs", () => {
+    renderPanel();
+    expect(screen.getByRole("tab", { name: "Carrier" }).getAttribute("aria-selected")).toBe("true");
+    fireEvent.click(screen.getByRole("tab", { name: "Links" }));
+    expect(screen.getByRole("tab", { name: "Links" }).className).toBe("active");
+    expect(screen.getByText("No paths scheduled. Show the plan view to list the links.")).toBeTruthy();
+    expect(screen.queryByText("delta_only")).toBeNull();
+    fireEvent.click(screen.getByRole("tab", { name: "Constellation" }));
+    expect(screen.getByText("The scenario has no satellites.")).toBeTruthy();
   });
 
   it("notes a carrier missing from the scenario", () => {

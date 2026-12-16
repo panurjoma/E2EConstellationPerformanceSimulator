@@ -70,6 +70,11 @@ describe("viewSpan", () => {
     expect(viewSpan({ ...PLAN_VIEW, nodes: [track(0, 0)] }, { lat: 0, lon: 0 })).toBe(0);
   });
 
+  it("ignores satellites", () => {
+    const sat = { ...ut2, kind: "satellite", lat_deg: [0], lon_deg: [120] } as NodeTrack;
+    expect(viewSpan({ ...PLAN_VIEW, nodes: [{ ...ut2, lat_deg: [0], lon_deg: [10] }, sat] }, { lat: 0, lon: 0 })).toBeCloseTo(10);
+  });
+
   it("is 0 without positioned nodes", () => {
     expect(viewSpan({ ...PLAN_VIEW, nodes: [{ ...ut2, lat_deg: [null], lon_deg: [null] }] }, { lat: 0, lon: 0 })).toBe(0);
   });
