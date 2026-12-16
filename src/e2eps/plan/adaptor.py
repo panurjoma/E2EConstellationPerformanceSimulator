@@ -21,14 +21,19 @@ LOGGER = logging.getLogger(__name__)
 
 @dataclass(frozen=True, eq=False)
 class PathTopology:
-    """One path in serving priority order; arrays have shape (hops,)."""
+    """One path in serving priority order; arrays have shape (hops,).
+
+    ``tx_delta_db[i]`` and ``rx_delta_db[i]`` are the plan deltas at the transmit side of ``nodes[i]`` and the receive
+    side of ``nodes[i + 1]``; NaN where the plan gives none (ADR-E2EPS-028).
+    """
 
     beam_id: str
     rank: int
     nodes: tuple[str, ...]
     regenerates_after: BoolArray
     tx_power_w: FloatArray
-    interference_delta_db: FloatArray
+    tx_delta_db: FloatArray
+    rx_delta_db: FloatArray
 
 
 @dataclass(frozen=True, eq=False)
@@ -75,15 +80,29 @@ def regeneration_mask(nodes: Sequence[str], *, regenerative_nodes: Collection[st
     return np.array([node in regenerative_nodes for node in nodes[1:]], dtype=np.bool_)
 
 
+def plan_deltas_db(path: NodePath) -> tuple[FloatArray, FloatArray]:
+    """Per-hop transmit-side and receive-side plan deltas in dB, shape (hops,); NaN where absent."""
+    if path.interference is None:
+        missing = np.full(path.hop_count, np.nan)
+        return missing, missing.copy()
+
+    def _values(values: Sequence[float | None]) -> FloatArray:
+        return np.array([np.nan if value is None else value for value in values], dtype=np.float64)
+
+    sides = path.interference
+    return _values([side.tx_db for side in sides[:-1]]), _values([side.rx_db for side in sides[1:]])
+
+
 def _path_topology(path: NodePath, *, beam_id: str, rank: int, regenerative_nodes: Collection[str]) -> PathTopology:
-    delta = path.interference_delta_db if path.interference_delta_db is not None else (0.0,) * path.hop_count
+    tx_delta, rx_delta = plan_deltas_db(path)
     return PathTopology(
         beam_id=beam_id,
         rank=rank,
         nodes=path.nodes,
         regenerates_after=regeneration_mask(path.nodes, regenerative_nodes=regenerative_nodes),
         tx_power_w=np.array(path.tx_power_w, dtype=np.float64),
-        interference_delta_db=np.array(delta, dtype=np.float64),
+        tx_delta_db=tx_delta,
+        rx_delta_db=rx_delta,
     )
 
 

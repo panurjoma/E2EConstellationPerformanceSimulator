@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted, amended by ADR-E2EPS-022 (signal-flow paths, per-terminal routes, per-hop transmit power) |
+| Status | Accepted, amended by ADR-E2EPS-022 (signal-flow paths, per-terminal routes, per-hop transmit power) and ADR-E2EPS-028 (interference deltas per node side) |
 | Date | 2026-12-14 |
 | Author | Pablo Hinojosa |
 
@@ -15,7 +15,7 @@ ADR-E2EPS-015, 017 and 018 define what a plan carries: carrier IDs, overlapping 
 - **Schema.** Pydantic v2 models in `src/e2eps/plan/models.py`, frozen and with unknown fields rejected. A `Plan` has `plan_id`, `design_id` and entries. A `PlanEntry` holds `carrier_id`, `start_utc` and `end_utc`, terminals (`terminal_id`, `share`, `demand_bps`), beams (`beam_id`, optional `power_w`, ordered `paths`) and `interference_mode`.
 - **Time.** Entries use timezone-aware UTC datetimes and the interval `[start_utc, end_utc)`, consistent with the fault schema. The run time base (`epoch_utc`, `window_s`, `step_s`) comes from the run job, not from the plan.
 - **Hop convention.** `NodePath.nodes` is the shared chain after the access hop. Hop 0 goes from the carrier's terminals to `nodes[0]`, and hop `i` ends at `nodes[i]`, so a path has `len(nodes)` hops (at least 2 nodes).
-- **Interference delta.** One value in dB per hop for the whole entry interval. Per-step variation is expressed by splitting entries. The delta is required on every path when the mode is `computed_plus_delta` or `delta_only`.
+- **Interference delta.** (Superseded by ADR-E2EPS-028: one rx and tx value per node.) One value in dB per hop for the whole entry interval. Per-step variation is expressed by splitting entries. The delta is required on every path when the mode is `computed_plus_delta` or `delta_only`.
 - **Demand.** `demand_bps` sits in the plan entry next to the terminal's `share`, so demand can change per interval.
 - **Validation scope.** The schema checks only plan structure:
   - non-empty intervals;

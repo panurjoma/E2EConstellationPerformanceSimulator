@@ -56,7 +56,10 @@ def test_node_path_hops_and_links_follow_signal_flow() -> None:
         ({"nodes": ("t1", "sat1", "t1"), "tx_power_w": (1.0, 1.0)}, "visit a node twice"),
         ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0, 1.0)}, "tx_power_w needs one value per hop"),
         ({"nodes": ("t1", "sat1"), "tx_power_w": (0.0,)}, "greater than 0"),
-        ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0,), "interference_delta_db": (1.0, 2.0)}, "interference_delta_db needs"),
+        ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0,), "interference": ({},)}, "one entry per node"),
+        ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0,), "interference": ({"rx_db": 1.0}, {})}, "first node has no rx"),
+        ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0,), "interference": ({}, {"tx_db": 1.0})}, "first node has no rx"),
+        ({"nodes": ("t1", "sat1"), "tx_power_w": (1.0,), "interference": ({"tx_db": -1.0}, {})}, "greater than or equal"),
     ],
 )
 def test_invalid_paths_are_rejected(kwargs: dict[str, Any], message: str) -> None:
@@ -105,7 +108,7 @@ def _two_terminals(share: float = 0.4) -> list[dict[str, Any]]:
             },
             "link gw1->sat1 has different tx_power_w",
         ),
-        ({"interference_mode": "delta_only"}, "needs interference_delta_db"),
+        ({"interference_mode": "delta_only"}, "needs interference on every path"),
         ({"extra": 1}, "Extra inputs"),
     ],
 )
@@ -115,7 +118,7 @@ def test_invalid_entries_are_rejected(overrides: dict[str, Any], message: str) -
 
 
 def test_delta_only_entry_with_deltas_is_valid() -> None:
-    path = {**forward_path("t1"), "interference_delta_db": [1.0, 2.0]}
+    path = {**forward_path("t1"), "interference": [{"tx_db": 1.0}, {"rx_db": 2.0, "tx_db": 0.5}, {}]}
     entry = PlanEntry.model_validate(
         entry_data(
             terminals=[{"terminal_id": "t1", "share": 1.0, "demand_bps": 1}],
@@ -124,7 +127,9 @@ def test_delta_only_entry_with_deltas_is_valid() -> None:
         )
     )
 
-    assert entry.paths()[0].interference_delta_db == (1.0, 2.0)
+    sides = entry.paths()[0].interference
+    assert sides is not None
+    assert [(side.rx_db, side.tx_db) for side in sides] == [(None, 1.0), (2.0, 0.5), (None, None)]
 
 
 def test_plan_rejects_overlapping_entries_of_one_carrier() -> None:

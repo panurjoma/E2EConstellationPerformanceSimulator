@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 027, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12) and plan schema v1 with step scheduling. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
+Design is documented (C4 model, ADR-E2EPS-001 to 028, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12) and plan schema v1 with step scheduling. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
 
 ## Getting started
 

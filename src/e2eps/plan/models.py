@@ -42,16 +42,28 @@ class TerminalAssignment(_Frozen):
     demand_bps: float = Field(ge=0)
 
 
+class NodeInterference(_Frozen):
+    """Plan interference delta at one path node, as SINR degradation in dB (ADR-E2EPS-028).
+
+    ``rx_db`` applies to the hop arriving at the node, ``tx_db`` to the hop leaving it. An absent side has no delta;
+    the first node has no receive side and the last no transmit side. Optical sides take none (checked against the
+    scenario by the Network State Builder).
+    """
+
+    rx_db: float | None = Field(default=None, ge=0)
+    tx_db: float | None = Field(default=None, ge=0)
+
+
 class NodePath(_Frozen):
     """Nodes in signal-flow order, so hop ``i`` goes from ``nodes[i]`` to ``nodes[i + 1]``.
 
-    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference_delta_db``
-    holds one value per hop for the whole entry interval.
+    ``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference``
+    holds one ``NodeInterference`` per node for the whole entry interval (ADR-E2EPS-028).
     """
 
     nodes: tuple[str, ...] = Field(min_length=2)
     tx_power_w: tuple[PositiveFloat, ...]
-    interference_delta_db: tuple[float, ...] | None = None
+    interference: tuple[NodeInterference, ...] | None = None
 
     @property
     def hop_count(self) -> int:
@@ -68,8 +80,11 @@ class NodePath(_Frozen):
             raise ValueError("a path must not visit a node twice")
         if len(self.tx_power_w) != self.hop_count:
             raise ValueError(f"tx_power_w needs one value per hop ({self.hop_count})")
-        if self.interference_delta_db is not None and len(self.interference_delta_db) != self.hop_count:
-            raise ValueError(f"interference_delta_db needs one value per hop ({self.hop_count})")
+        if self.interference is not None:
+            if len(self.interference) != len(self.nodes):
+                raise ValueError(f"interference needs one entry per node ({len(self.nodes)})")
+            if self.interference[0].rx_db is not None or self.interference[-1].tx_db is not None:
+                raise ValueError("interference: the first node has no rx side and the last node no tx side")
         return self
 
 
@@ -137,10 +152,8 @@ class PlanEntry(_Frozen):
         routed = {route.terminal_id for beam in self.beams for route in beam.routes}
         if routed != set(terminal_ids):
             raise ValueError("every terminal needs a route and every route needs a listed terminal")
-        if self.interference_mode is not InterferenceMode.COMPUTED and any(
-            path.interference_delta_db is None for path in self.paths()
-        ):
-            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference_delta_db on every path")
+        if self.interference_mode is not InterferenceMode.COMPUTED and any(path.interference is None for path in self.paths()):
+            raise ValueError(f"interference_mode {self.interference_mode.value} needs interference on every path")
         _check_shared_link_power(self.beams)
         return self
 

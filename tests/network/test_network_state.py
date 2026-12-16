@@ -15,6 +15,7 @@ from e2eps.network.state import (
     _scan,
     build_entry_inputs,
     build_path_inputs,
+    check_optical_deltas,
     interface_key,
     path_power_scale,
     rf_power_w,
@@ -23,21 +24,29 @@ from e2eps.plan.adaptor import EntrySchedule, PathTopology, TerminalSchedule, st
 from e2eps.plan.models import InterferenceMode
 from e2eps.position.hops import HopGeometry
 from e2eps.position.provider import keplerian_provider
-from e2eps.scenario.adaptor import HopLink, link_settings
+from e2eps.scenario.adaptor import HopLink, link_settings, path_links
 from e2eps.scenario.models import LinkClass, LinkImpairment, LinkTechnology, OpticalTerminal, RfAntenna, Scenario
 from e2eps_perf.units import linear_to_db
 
 DEG = np.pi / 180
 
 
-def _path(*nodes: str, power: tuple[float, ...], rank: int = 0) -> PathTopology:
+def _path(
+    *nodes: str,
+    power: tuple[float, ...],
+    rank: int = 0,
+    tx_delta: tuple[float, ...] | None = None,
+    rx_delta: tuple[float, ...] | None = None,
+) -> PathTopology:
+    missing = (np.nan,) * (len(nodes) - 1)
     return PathTopology(
         beam_id="b1",
         rank=rank,
         nodes=nodes,
         regenerates_after=np.zeros(len(nodes) - 1, dtype=bool),
         tx_power_w=np.array(power),
-        interference_delta_db=np.zeros(len(nodes) - 1),
+        tx_delta_db=np.array(tx_delta or missing),
+        rx_delta_db=np.array(rx_delta or missing),
     )
 
 
@@ -259,3 +268,56 @@ def test_build_entry_inputs_with_the_keplerian_provider(scenario: Scenario) -> N
     assert inputs[0][0].carrier_w.shape == (offsets.size, 2)
     assert 0 < result.available.mean() < 0.2
     assert (result.sinr_db[result.available] > 0).all()
+
+
+def test_check_optical_deltas_rejects_deltas_on_optical_sides(scenario: Scenario) -> None:
+    nodes = ("ogs1", "sat1", "ut1")
+    links = path_links(nodes, scenario=scenario)
+
+    check_optical_deltas(_path(*nodes, power=(1.0, 1.0), tx_delta=(np.nan, 1.0), rx_delta=(np.nan, 2.0)), links=links)
+    with pytest.raises(ValueError, match="ogs1->sat1 is optical"):
+        check_optical_deltas(_path(*nodes, power=(1.0, 1.0), tx_delta=(0.0, np.nan)), links=links)
+    with pytest.raises(ValueError, match="ogs1->sat1 is optical"):
+        check_optical_deltas(_path(*nodes, power=(1.0, 1.0), rx_delta=(1.0, np.nan)), links=links)
+
+
+@pytest.mark.parametrize(
+    ("mode", "expected_inr"),
+    [
+        (InterferenceMode.COMPUTED, [0.5, 0.5]),
+        (InterferenceMode.COMPUTED_PLUS_DELTA, [0.5 + 1.0, 0.5 + 2.0 + 1.0]),
+        (InterferenceMode.DELTA_ONLY, [1.0, 2.0 + 1.0]),
+    ],
+)
+def test_build_path_inputs_combines_plan_deltas_per_mode(
+    raw_scenario: dict[str, Any], mode: InterferenceMode, expected_inr: list[float]
+) -> None:
+    raw_scenario["impairments"] = {}
+    scenario = Scenario.model_validate(raw_scenario)
+    path = _path("gw1", "sat1", "ut1", power=(50.0, 10.0), tx_delta=(np.nan, 10 * np.log10(3.0)), rx_delta=(3.0103, 3.0103))
+    geometry = _geometry(elevation=[40.0, 40.0])
+
+    inputs = build_path_inputs(
+        path,
+        scenario=scenario,
+        carrier_id="c1",
+        geometry=geometry,
+        power_scale=np.ones((2, 2)),
+        offered_bps=1e6,
+        interference_mode=mode,
+        interference_w=0.5 * BOLTZMANN_J_PER_K * 250e6 / 1.1,
+    )
+
+    assert inputs.interference_w[0] / inputs.noise_w[0] == pytest.approx(expected_inr, rel=1e-4)
+
+
+def test_build_path_inputs_rejects_a_delta_on_an_optical_hop(scenario: Scenario) -> None:
+    with pytest.raises(ValueError, match="optical and takes no interference delta"):
+        build_path_inputs(
+            _path("ogs1", "sat1", "ut1", power=(1.0, 10.0), rx_delta=(1.0, np.nan)),
+            scenario=scenario,
+            carrier_id="c1",
+            geometry=_geometry(elevation=[60.0, 60.0]),
+            power_scale=np.ones((2, 2)),
+            offered_bps=1e6,
+        )

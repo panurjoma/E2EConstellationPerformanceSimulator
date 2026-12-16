@@ -14,6 +14,7 @@ import numpy as np
 from numpy.typing import ArrayLike
 
 from e2eps.evaluator.models import PathInputs
+from e2eps.interference.delta import combine_interference, plan_delta_interference_w
 from e2eps.link.budget import (
     carrier_over_temperature_w_per_k,
     eirp_dbw,
@@ -26,6 +27,7 @@ from e2eps.link.budget import (
     wavelength_m,
 )
 from e2eps.plan.adaptor import EntrySchedule, PathTopology, primary_link_power
+from e2eps.plan.models import InterferenceMode
 from e2eps.position.hops import HopGeometry, path_geometry
 from e2eps.position.provider import PositionProvider
 from e2eps.scenario.adaptor import AnyNode, HopLink, hop_link, node_loss, path_links, regeneration_mask_for
@@ -48,6 +50,12 @@ from e2eps_perf.units import FloatArray
 InterfaceKey = tuple[str, str]
 
 _USER_CLASSES = frozenset({LinkClass.USER_UPLINK, LinkClass.USER_DOWNLINK})
+
+_MODE_SOURCES = {
+    InterferenceMode.COMPUTED: (True, False),
+    InterferenceMode.COMPUTED_PLUS_DELTA: (True, True),
+    InterferenceMode.DELTA_ONLY: (False, True),
+}
 
 
 @dataclass(frozen=True, eq=False)
@@ -176,6 +184,15 @@ def _hop_state(
     raise ValueError(f"hop {hop} mixes RF and optical interfaces")
 
 
+def check_optical_deltas(path: PathTopology, *, links: Sequence[HopLink]) -> None:
+    """Optical hops take no plan interference delta on either side (ADR-E2EPS-028)."""
+    for hop, link in enumerate(links):
+        if link.technology is LinkTechnology.OPTICAL and not (
+            np.isnan(path.tx_delta_db[hop]) and np.isnan(path.rx_delta_db[hop])
+        ):
+            raise ValueError(f"hop {path.nodes[hop]}->{path.nodes[hop + 1]} is optical and takes no interference delta")
+
+
 def path_power_scale(
     path: PathTopology, *, scenario: Scenario, rf_power: dict[InterfaceKey, FloatArray], steps: ArrayLike
 ) -> FloatArray:
@@ -204,13 +221,18 @@ def build_path_inputs(
     geometry: HopGeometry,
     power_scale: FloatArray,
     offered_bps: ArrayLike,
+    interference_mode: InterferenceMode = InterferenceMode.COMPUTED,
     interference_w: ArrayLike = 0.0,
 ) -> PathInputs:
-    """``PathInputs`` of one plan path over its steps. ``interference_w`` (steps, hops) adds computed interference in
-    the budget's ``C/T`` units (Interference Evaluator, item 5)."""
+    """``PathInputs`` of one plan path over its steps.
+
+    Interference is the fixed C/I of the scenario plus, per ``interference_mode``, the computed ``interference_w``
+    (steps, hops, in the budget's ``C/T`` units) and the plan deltas of the path (ADR-E2EPS-028).
+    """
     carrier = scenario.carrier(carrier_id)
     nodes = [scenario.node(node) for node in path.nodes]
     links = path_links(path.nodes, scenario=scenario)
+    check_optical_deltas(path, links=links)
     states = []
     for hop, link in enumerate(links):
         state = _hop_state(
@@ -231,10 +253,18 @@ def build_path_inputs(
     def _stack(values: list[FloatArray]) -> FloatArray:
         return np.stack(values, axis=-1)
 
+    noise = _stack([state.noise_w for state, _ in states])
+    use_computed, use_delta = _MODE_SOURCES[interference_mode]
+    added = combine_interference(
+        computed_w=interference_w,
+        delta_w=plan_delta_interference_w(noise_w=noise, tx_delta_db=path.tx_delta_db, rx_delta_db=path.rx_delta_db),
+        use_computed=use_computed,
+        use_delta=use_delta,
+    )
     return PathInputs(
         carrier_w=_stack([state.carrier_w for state, _ in states]),
-        noise_w=_stack([state.noise_w for state, _ in states]),
-        interference_w=_stack([state.interference_w for state, _ in states]) + np.asarray(interference_w, dtype=np.float64),
+        noise_w=noise,
+        interference_w=_stack([state.interference_w for state, _ in states]) + added,
         distance_m=geometry.distance_m,
         hop_up=np.stack([state.up & up for state, up in states], axis=-1),
         regenerates_after=regeneration_mask_for(path.nodes, scenario=scenario),
@@ -266,6 +296,7 @@ def build_entry_inputs(
                 ),
                 power_scale=path_power_scale(path, scenario=scenario, rf_power=rf_power, steps=schedule.steps),
                 offered_bps=terminal.demand_bps,
+                interference_mode=schedule.interference_mode,
             )
             for path in terminal.paths
         )

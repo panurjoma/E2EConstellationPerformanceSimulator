@@ -59,6 +59,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Scenario catalogue and adaptor (#14 item 2). See the details below the table. | `src/e2eps/scenario/` | `tests/scenario/` | ADR-E2EPS-024, 025 |
 | Position provider and hop geometry (#14 item 3). See the details below the table. | `src/e2eps/geometry/`, `src/e2eps/position/` | `tests/geometry/`, `tests/position/` | ADR-E2EPS-026 |
 | Network State Builder and link budget (#14 item 4). See the details below the table. | `src/e2eps/link/`, `src/e2eps/network/`, `PathInputs.capacity_cap_bps` | `tests/link/`, `tests/network/` | ADR-E2EPS-027 |
+| Plan interference deltas (#14 item 5). See the details below the table. | `src/e2eps/interference/`, `plan/models.py`, `network/state.py` | `tests/interference/`, `tests/plan/`, `tests/network/` | ADR-E2EPS-028 |
 
 **Evaluator details**
 - `evaluate_path`: the worst segment sets SINR, MODCOD and margin; capacity is the bottleneck; outputs include `base_delay_s`, delay and the reason code.
@@ -90,9 +91,16 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 **Network State Builder details**
 - `link/budget.py`: FSL, scan loss, power scale, EIRP, `C/T`, `N/T = k Rs`, fixed C/I, optical received power.
 - `network/state.py`: `rf_power_w(schedules, *, scenario, step_count)` per (node, user|feeder) antenna; `path_power_scale`; `build_path_inputs(path, *, scenario, carrier_id, geometry, power_scale, offered_bps, interference_w=0)`; `build_entry_inputs(schedule, *, scenario, provider, offsets_s, rf_power)` returns `PathInputs` per terminal per path.
-- RF powers are in W/K (referred to receiver temperature): item 5 must compute interference in the same units and pass it as `interference_w`.
+- RF powers are in W/K (referred to receiver temperature): any interference must be in the same units (`interference_w`).
 - Optical hops: carrier `inf`, noise 0, `capacity_cap_bps` = lower data rate; always their own regenerative segment.
 - Scenario field `isl_grazing_altitude_m` (default 0 m).
+
+**Interference details**
+- Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Required on every path in `computed_plus_delta` and `delta_only`.
+- `plan_deltas_db(path)`: hop i takes node i's tx and node i+1's rx; NaN when absent (`PathTopology.tx_delta_db`, `rx_delta_db`).
+- `interference/delta.py`: `delta_degradation`, `plan_delta_interference_w` (`I = N (10^(Δ/10) - 1)` per side, summed) and `combine_interference` (flags per mode).
+- `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=COMPUTED, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
+- Computed co-frequency interference is deferred (user choice): `computed` adds nothing from the plan, and `computed_plus_delta` equals `delta_only` for now.
 
 ## Issue #14 scope (binding checklist, in order)
 
@@ -120,20 +128,21 @@ The source of truth is issue #14; this list mirrors it.
     - optical hops are up or down, and their data rate caps carrier capacity through an optional per-hop cap in `PathInputs` (no MODCOD or SINR);
     - ISL grazing altitude is a scenario field, default 0 m;
     - no pointing loss or Doppler on RF hops for now.
-- [ ] 5. **Interference Evaluator, simple version.** Co-frequency carriers at the same receiver add to I. Combined with the plan delta per `interference_mode`.
+- [x] 5. **Interference Evaluator, simple version.** Scope narrowed with the user to the plan deltas (ADR-E2EPS-028): a predefined delta per node of the path, on its rx and tx sides, applied only to RF receivers (rejected on optical hops) and combined per `interference_mode`. Computed co-frequency interference is deferred to the roadmap.
 - [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
 
 ## Roadmap after #14
 
-1. **Constraint Validator:**
+1. **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028.
+2. **Constraint Validator:**
    - tier 0: catalogue references, bands, one carrier per user terminal;
    - tier 1: geometry;
    - tier 2: power budget from `node_power_w`.
-2. **Run Manager**, with the step cache and parallel steps.
-3. **Results & Metrics Publisher** (#8).
-4. **Scenario Generator** (#9).
-5. **React demo frontend** (#10).
+3. **Run Manager**, with the step cache and parallel steps.
+4. **Results & Metrics Publisher** (#8).
+5. **Scenario Generator** (#9).
+6. **React demo frontend** (#10).
 
 ## Open questions
 
