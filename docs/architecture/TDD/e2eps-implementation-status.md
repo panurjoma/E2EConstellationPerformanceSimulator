@@ -127,18 +127,18 @@ All seven items (evaluator, scenario catalogue, position provider, Network State
 
 Simplest Constraint Validator following ADR-E2EPS-014: references, geometry and power budgets only. No spectrum, capability, PFD, EIRP-density or thermal rules. The source of truth is issue #16; this list mirrors it.
 
-Defaults proposed to the user (to confirm before item 1):
-- tier 0 and tier 1 reject the plan and tier 2 only flags (ADR-E2EPS-014);
+Decisions confirmed by the user (record in ADR-E2EPS-033):
+- tier 0 and tier 1 reject the plan; tier 2 only flags (ADR-E2EPS-014);
 - tier 1 checks primary paths only, because backups exist to cover a failed primary;
 - one violation per element and rule, with the first step, step count, worst measured value and limit, rather than one per step;
-- the phased-array scan limit stays a link-budget outcome (`HOP_DOWN`), not a tier 1 rule.
+- the phased-array scan limit **is** a tier 1 rule: off-axis angle at or below `max_scan_deg` at each phased-array end of an RF hop (user choice).
 
 - [ ] 1. **Violation model.** Module `src/e2eps/validation/` with:
   - `violations.py`: `Tier` (0, 1, 2), a frozen `Violation` dataclass (tier, rule, element, entry index, first step, step count, measured, limit, message);
   - a pydantic `ValidationReport`: `valid` (no tier 0 or 1 violation), violations, counts per rule.
 - [ ] 2. **Tier 0, references** (`validation/references.py`). Move `reference_errors` from `pipeline/run.py`: unknown carriers and path nodes, terminals that are not user terminals. Add a user terminal on more than one carrier at the same step (ADR-E2EPS-022), from the schedules.
 - [ ] 3. **Tier 1, geometry** (`validation/geometry.py`):
-  - a pure helper reusing the Network State Builder's elevation check: line of sight, and elevation of the ground end at or above `min_elevation_deg`;
+  - pure helpers reusing the Network State Builder's checks: line of sight, elevation of the ground end at or above `min_elevation_deg`, and phased-array off-axis angle at or below `max_scan_deg` at either RF end;
   - an adapter over primary paths at their scheduled steps, using the run's `PositionProvider`.
 - [ ] 4. **Tier 2, power budgets** (`validation/power.py`):
   - a pure helper over a (steps,) power series and a budget, giving steps over budget and the peak;
@@ -151,8 +151,11 @@ Defaults proposed to the user (to confirm before item 1):
   - `run` prints the rejection reasons.
 - [ ] 6. **Tests and docs:**
   - unit tests per module, including private functions;
-  - golden scenario: start the return carrier c2 after ut2 sees sat2 above minimum elevation so the plan is valid (sat1's power overload stays as a tier 2 flag), and regenerate the snapshot;
-  - a rejected-plan test with the old c2 timing;
+  - golden scenario: make the plan valid and regenerate the snapshot:
+    - start the return carrier c2 after ut2 sees sat2 above minimum elevation;
+    - keep ut1's primary within sat1's scan limit, so a backup is used only when a primary fails on the link budget, or drop the backup assertion;
+    - sat1's power overload stays as a tier 2 flag;
+  - rejected-plan tests with the old c2 timing and the old scan geometry;
   - ADR-E2EPS-033, TDD (API paragraph, assumption), README CLI, handoff file and issue;
   - commit, then open the PR when none is open.
 
