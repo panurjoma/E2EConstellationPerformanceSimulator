@@ -4,7 +4,17 @@ from typing import Any
 import pytest
 from pydantic import ValidationError
 
-from e2eps.plan.models import InterferenceMode, NodePath, Plan, PlanEntry, TerminalRoute, TimeBase, seconds_since
+from e2eps.plan.models import (
+    BeamAssignment,
+    InterferenceMode,
+    NodePath,
+    Plan,
+    PlanEntry,
+    TerminalRoute,
+    TimeBase,
+    _check_shared_links,
+    seconds_since,
+)
 
 EPOCH = datetime(2026, 1, 1, tzinfo=UTC)
 
@@ -130,6 +140,60 @@ def test_delta_only_entry_with_deltas_is_valid() -> None:
     sides = entry.paths()[0].interference
     assert sides is not None
     assert [(side.rx_db, side.tx_db) for side in sides] == [(None, 1.0), (2.0, 0.5), (None, None)]
+
+
+def test_link_deltas_pair_the_sender_tx_with_the_receiver_rx() -> None:
+    path = NodePath.model_validate({**forward_path("t1"), "interference": [{"tx_db": 1.0}, {"rx_db": 2.0}, {"rx_db": 3.0}]})
+
+    assert path.link_deltas_db == ((1.0, 2.0), (None, 3.0))
+    assert NodePath.model_validate(forward_path("t1")).link_deltas_db == ((None, None), (None, None))
+
+
+def _beam_with_deltas(t1_sides: list[dict[str, float]], t2_sides: list[dict[str, float]]) -> BeamAssignment:
+    return BeamAssignment.model_validate(
+        {
+            "beam_id": "b1",
+            "routes": [
+                {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": t1_sides}]},
+                {"terminal_id": "t2", "paths": [{**forward_path("t2"), "interference": t2_sides}]},
+            ],
+        }
+    )
+
+
+def test_shared_link_takes_one_delta_but_other_links_of_a_node_may_differ() -> None:
+    _check_shared_links((_beam_with_deltas([{}, {"rx_db": 1.0, "tx_db": 2.0}, {}], [{}, {"rx_db": 1.0, "tx_db": 5.0}, {}]),))
+
+    with pytest.raises(ValueError, match="link gw1->sat1 has different interference deltas"):
+        _check_shared_links((_beam_with_deltas([{}, {"rx_db": 1.0}, {}], [{}, {"rx_db": 4.0}, {}]),))
+
+
+def test_entry_rejects_a_shared_link_with_different_deltas() -> None:
+    beam = {
+        "beam_id": "b1",
+        "routes": [
+            {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}]},
+            {"terminal_id": "t2", "paths": [{**forward_path("t2"), "interference": [{}, {}, {}]}]},
+        ],
+    }
+
+    with pytest.raises(ValidationError, match="different interference deltas"):
+        PlanEntry.model_validate(entry_data(beams=[beam], interference_mode="delta_only"))
+
+
+def test_carriers_take_their_own_deltas_at_the_same_node() -> None:
+    def entry(carrier_id: str, rx_db: float) -> dict[str, Any]:
+        path = {**forward_path("t1"), "interference": [{}, {"rx_db": rx_db}, {}]}
+        return entry_data(
+            carrier_id=carrier_id,
+            terminals=[{"terminal_id": "t1", "share": 1.0, "demand_bps": 1}],
+            beams=[{"beam_id": "b1", "routes": [{"terminal_id": "t1", "paths": [path]}]}],
+            interference_mode="delta_only",
+        )
+
+    plan = Plan.model_validate({"plan_id": "p", "design_id": "d", "entries": [entry("c1", 1.0), entry("c2", 4.0)]})
+
+    assert [entry.paths()[0].link_deltas_db[0] for entry in plan.entries] == [(None, 1.0), (None, 4.0)]
 
 
 def test_plan_rejects_overlapping_entries_of_one_carrier() -> None:

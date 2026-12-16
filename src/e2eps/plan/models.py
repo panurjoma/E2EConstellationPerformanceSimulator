@@ -43,9 +43,11 @@ class TerminalAssignment(_Frozen):
 
 
 class NodeInterference(_Frozen):
-    """Plan interference delta at one path node, as SINR degradation in dB (ADR-E2EPS-028).
+    """Plan interference delta of this entry's carrier at one path node, as SINR degradation in dB (ADR-E2EPS-028).
 
-    ``rx_db`` applies to the hop arriving at the node, ``tx_db`` to the hop leaving it. An absent side has no delta;
+    It is per carrier (the plan entry) and per link, so carriers, or the same carrier arriving from different
+    directions, can see different values at one node. ``rx_db`` applies to the hop arriving at the node, ``tx_db`` to
+    the hop leaving it. An absent side has no delta;
     the first node has no receive side and the last no transmit side. Optical sides take none (checked against the
     scenario by the Network State Builder).
     """
@@ -73,6 +75,13 @@ class NodePath(_Frozen):
     def links(self) -> tuple[tuple[str, str], ...]:
         """(transmitter, receiver) of every hop."""
         return tuple(pairwise(self.nodes))
+
+    @property
+    def link_deltas_db(self) -> tuple[tuple[float | None, float | None], ...]:
+        """(tx, rx) plan delta of every hop: hop ``i`` takes node ``i``'s tx side and node ``i + 1``'s rx side."""
+        if self.interference is None:
+            return ((None, None),) * self.hop_count
+        return tuple((sender.tx_db, receiver.rx_db) for sender, receiver in pairwise(self.interference))
 
     @model_validator(mode="after")
     def _check_path(self) -> Self:
@@ -116,15 +125,19 @@ class BeamAssignment(_Frozen):
         return self
 
 
-def _check_shared_link_power(beams: tuple[BeamAssignment, ...]) -> None:
-    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power."""
+def _check_shared_links(beams: tuple[BeamAssignment, ...]) -> None:
+    """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power and
+    one (tx, rx) interference delta. Different links into or out of the same node may differ (ADR-E2EPS-028)."""
     power: dict[tuple[str, str], float] = {}
+    deltas: dict[tuple[str, str], tuple[float | None, float | None]] = {}
     for beam in beams:
         for route in beam.routes:
             for path in route.paths:
-                for link, watts in zip(path.links, path.tx_power_w, strict=True):
+                for link, watts, delta in zip(path.links, path.tx_power_w, path.link_deltas_db, strict=True):
                     if power.setdefault(link, watts) != watts:
                         raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
+                    if path.interference is not None and deltas.setdefault(link, delta) != delta:
+                        raise ValueError(f"link {link[0]}->{link[1]} has different interference deltas in one entry")
 
 
 class PlanEntry(_Frozen):
@@ -154,7 +167,7 @@ class PlanEntry(_Frozen):
             raise ValueError("every terminal needs a route and every route needs a listed terminal")
         if self.interference_mode is not InterferenceMode.COMPUTED and any(path.interference is None for path in self.paths()):
             raise ValueError(f"interference_mode {self.interference_mode.value} needs interference on every path")
-        _check_shared_link_power(self.beams)
+        _check_shared_links(self.beams)
         return self
 
     def paths(self) -> tuple[NodePath, ...]:

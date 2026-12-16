@@ -81,16 +81,9 @@ def regeneration_mask(nodes: Sequence[str], *, regenerative_nodes: Collection[st
 
 
 def plan_deltas_db(path: NodePath) -> tuple[FloatArray, FloatArray]:
-    """Per-hop transmit-side and receive-side plan deltas in dB, shape (hops,); NaN where absent."""
-    if path.interference is None:
-        missing = np.full(path.hop_count, np.nan)
-        return missing, missing.copy()
-
-    def _values(values: Sequence[float | None]) -> FloatArray:
-        return np.array([np.nan if value is None else value for value in values], dtype=np.float64)
-
-    sides = path.interference
-    return _values([side.tx_db for side in sides[:-1]]), _values([side.rx_db for side in sides[1:]])
+    """Per-hop transmit-side and receive-side plan deltas in dB of the path's carrier, shape (hops,); NaN where absent."""
+    values = np.array(path.link_deltas_db, dtype=np.float64).reshape(path.hop_count, 2)
+    return values[:, 0].copy(), values[:, 1].copy()
 
 
 def _path_topology(path: NodePath, *, beam_id: str, rank: int, regenerative_nodes: Collection[str]) -> PathTopology:

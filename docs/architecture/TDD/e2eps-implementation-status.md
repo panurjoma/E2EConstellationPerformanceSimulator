@@ -4,7 +4,7 @@ Single source for picking up implementation work from a new session. It is updat
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-15 |
+| Last updated | 2026-12-16 |
 | Active issue | #14 Implement the E2EPS core pipeline (plan to KPIs) |
 | Active branch | `14-implement-e2eps-core-pipeline` (from `main` at `0a7015f`) |
 | Open PR | None yet. Open one only when no other PR is open. |
@@ -96,8 +96,9 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 - Scenario field `isl_grazing_altitude_m` (default 0 m).
 
 **Interference details**
+- Per carrier and node (user correction): the deltas live in the paths of a plan entry, which is one carrier, so carriers never share values, and the rx delta also depends on the incoming link. A link shared by paths of one carrier must have the same deltas (`_check_shared_links`, like `tx_power_w`).
 - Plan schema: `NodePath.interference` holds one `NodeInterference(rx_db, tx_db)` per node (both optional, >= 0). The first node has no rx side and the last no tx side. Required on every path in `computed_plus_delta` and `delta_only`.
-- `plan_deltas_db(path)`: hop i takes node i's tx and node i+1's rx; NaN when absent (`PathTopology.tx_delta_db`, `rx_delta_db`).
+- `NodePath.link_deltas_db` and `plan_deltas_db(path)`: hop i takes node i's tx and node i+1's rx; NaN when absent (`PathTopology.tx_delta_db`, `rx_delta_db`).
 - `interference/delta.py`: `delta_degradation`, `plan_delta_interference_w` (`I = N (10^(Δ/10) - 1)` per side, summed) and `combine_interference` (flags per mode).
 - `network/state.py`: `check_optical_deltas` rejects deltas on optical hops; `build_path_inputs(..., interference_mode=COMPUTED, interference_w=0)` adds fixed C/I always, plus the computed term and/or plan deltas per mode; `build_entry_inputs` passes the entry's mode.
 - Computed co-frequency interference is deferred (user choice): `computed` adds nothing from the plan, and `computed_plus_delta` equals `delta_only` for now.
@@ -128,7 +129,7 @@ The source of truth is issue #14; this list mirrors it.
     - optical hops are up or down, and their data rate caps carrier capacity through an optional per-hop cap in `PathInputs` (no MODCOD or SINR);
     - ISL grazing altitude is a scenario field, default 0 m;
     - no pointing loss or Doppler on RF hops for now.
-- [x] 5. **Interference Evaluator, simple version.** Scope narrowed with the user to the plan deltas (ADR-E2EPS-028): a predefined delta per node of the path, on its rx and tx sides, applied only to RF receivers (rejected on optical hops) and combined per `interference_mode`. Computed co-frequency interference is deferred to the roadmap.
+- [x] 5. **Interference Evaluator, simple version.** Scope narrowed with the user to the plan deltas (ADR-E2EPS-028): a predefined delta per carrier and node of the path, on its rx and tx sides, applied only to RF receivers (rejected on optical hops) and combined per `interference_mode`. Computed co-frequency interference is deferred to the roadmap.
 - [ ] 6. **KPI aggregation.** Per carrier and per terminal: availability %, mean and percentile throughput, delay percentiles, capacity, loss and goodput; plus run totals.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
 
