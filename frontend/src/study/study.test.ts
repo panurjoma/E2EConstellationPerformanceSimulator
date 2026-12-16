@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { exampleFetch } from "../test/fixtures";
-import { fileText, loadExampleStudy, parseStudyJson, readStudyFile, studyRequest } from "./study";
+import { EXAMPLE_STUDIES, fileText, loadExampleStudy, parseStudyJson, readStudyFile, studyRequest } from "./study";
 
 describe("parseStudyJson", () => {
   it("returns the JSON object", () => {
@@ -59,10 +59,15 @@ describe("loadExampleStudy", () => {
     expect(parts.time_base.value.step_s).toBe(10);
   });
 
+  it.each(EXAMPLE_STUDIES)("loads the $id example from its folder", async ({ id }) => {
+    const parts = await loadExampleStudy({ baseUrl: "/", example: id, fetchFn: exampleFetch });
+    expect(parts.scenario.value.scenario_id).toBe(id === "basic" ? "golden-pass" : "rivada-demo-24");
+  });
+
   it("requests the files under the base URL", async () => {
     const fetchFn = vi.fn(exampleFetch);
     await loadExampleStudy({ baseUrl: "/app/", fetchFn });
-    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["/app/examples/scenario.json", "/app/examples/plan.json", "/app/examples/time_base.json"]);
+    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["/app/examples/basic/scenario.json", "/app/examples/basic/plan.json", "/app/examples/basic/time_base.json"]);
   });
 
   it("fails when an example is missing", async () => {

@@ -46,18 +46,31 @@ export function studyRequest(parts: StudyParts): StudyRequest | null {
   return scenario && plan && timeBase ? { scenario: scenario.value, plan: plan.value, time_base: timeBase.value } : null;
 }
 
-/** The bundled example study (the golden scenario of the E2EPS tests) under ``baseUrl``/examples/. */
+export interface ExampleStudy {
+  id: string;
+  label: string;
+}
+
+/** Bundled example studies, each a folder under ``public/examples/`` (ADR-E2EPS-037). */
+export const EXAMPLE_STUDIES: readonly ExampleStudy[] = [
+  { id: "constellation", label: "Constellation: 24 satellites, 4 carriers" },
+  { id: "basic", label: "Basic: golden test study" },
+];
+
+/** A bundled example study, read from ``baseUrl``/examples/``example``/. */
 export async function loadExampleStudy({
   baseUrl,
+  example = "basic",
   fetchFn = fetch,
 }: {
   baseUrl: string;
+  example?: string;
   fetchFn?: (input: string) => Promise<Response>;
 }): Promise<Required<StudyParts>> {
   const entries = await Promise.all(
     STUDY_PARTS.map(async (part) => {
       const name = `${part}.json`;
-      const response = await fetchFn(`${baseUrl}examples/${name}`);
+      const response = await fetchFn(`${baseUrl}examples/${example}/${name}`);
       if (!response.ok) {
         throw new Error(`example ${name} not found (HTTP ${response.status})`);
       }

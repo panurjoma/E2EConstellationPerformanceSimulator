@@ -63,11 +63,11 @@ export const VALID_REPORT: ValidationReport = {
 // Vitest runs from the frontend folder.
 export const EXAMPLES_DIR = resolve(process.cwd(), "public/examples");
 
-/** ``fetch`` stand-in that serves the bundled example files from disk. */
+/** ``fetch`` stand-in that serves the bundled example files (``.../examples/<example>/<file>``) from disk. */
 export function exampleFetch(input: string): Promise<Response> {
-  const name = input.split("/").pop() as string;
+  const [example, name] = input.split("/").slice(-2) as [string, string];
   try {
-    return Promise.resolve(new Response(readFileSync(resolve(EXAMPLES_DIR, name), "utf8"), { status: 200 }));
+    return Promise.resolve(new Response(readFileSync(resolve(EXAMPLES_DIR, example, name), "utf8"), { status: 200 }));
   } catch {
     return Promise.resolve(new Response("", { status: 404 }));
   }

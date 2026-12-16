@@ -6,8 +6,8 @@ import { describe, expect, it } from "vitest";
 import { EXAMPLES_DIR } from "../test/fixtures";
 import { carrierIds, planEntries, scenarioCarriers } from "./carriers";
 
-const scenario = JSON.parse(readFileSync(resolve(EXAMPLES_DIR, "scenario.json"), "utf8")) as Record<string, unknown>;
-const plan = JSON.parse(readFileSync(resolve(EXAMPLES_DIR, "plan.json"), "utf8")) as Record<string, unknown>;
+const scenario = JSON.parse(readFileSync(resolve(EXAMPLES_DIR, "basic", "scenario.json"), "utf8")) as Record<string, unknown>;
+const plan = JSON.parse(readFileSync(resolve(EXAMPLES_DIR, "basic", "plan.json"), "utf8")) as Record<string, unknown>;
 
 describe("scenarioCarriers", () => {
   it("reads the carrier configuration of the golden scenario", () => {
