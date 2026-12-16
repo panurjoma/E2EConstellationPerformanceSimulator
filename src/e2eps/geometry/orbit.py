@@ -28,6 +28,10 @@ def mean_motion_rad_s(radius_m: ArrayLike) -> FloatArray:
     return np.sqrt(EARTH_GM_M3_S2 / np.asarray(radius_m, dtype=np.float64) ** 3)
 
 
+def orbital_period_s(radius_m: ArrayLike) -> FloatArray:
+    return 2.0 * np.pi / mean_motion_rad_s(radius_m)
+
+
 def circular_orbit_eci(
     *, radius_m: float, inclination_rad: float, raan_rad: float, arg_latitude_rad: float, offsets_s: ArrayLike
 ) -> FloatArray:
