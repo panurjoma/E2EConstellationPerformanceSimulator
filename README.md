@@ -181,7 +181,7 @@ Run the local API for the demo frontend (ADR-E2EPS-035) as its own process, at h
 - `GET /health` reports the status.
 
 ```bash
-make e2eps-install   # Poetry environment with the API dependencies
+make e2eps-install   # locked dependencies in the untracked repo-local .venv
 make e2eps-api       # uvicorn with auto-reload on port 8000
 ```
 

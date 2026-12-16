@@ -9,30 +9,29 @@ Single source for picking up implementation work from a new session. It is updat
 | Active branch | `18-frontend-backend-api` (from `main` at `b1561bb`) |
 | Open PR | #19 (#18 PR 1: interference default and API). Wait for the user to merge it before opening PR 2; PR 2 and 3 continue on a branch from the updated `main`. |
 | Previous | #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
-| Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
+| Validation | `make e2eps-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) |
 
 ## Resume here
 
 1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference) and 035 (demo API).
 2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-backend-api`.
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
-4. Validate locally with the shared venv:
+4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
    ```sh
-   export PYTHONPATH=src:libs/e2eps-perf/src
-   /home/sesadm/arc/.venv/bin/ruff format src tests
-   /home/sesadm/arc/.venv/bin/ruff check src tests
-   /home/sesadm/arc/.venv/bin/mypy --config-file=mypy.ini src tests
-   /home/sesadm/arc/.venv/bin/pytest -q tests --cov=e2eps
+   .venv/bin/ruff format src tests libs
+   .venv/bin/ruff check src tests libs
+   .venv/bin/mypy --config-file=mypy.ini src tests libs/e2eps-perf/src libs/e2eps-perf/tests
+   .venv/bin/pytest -q -n 4 tests libs/e2eps-perf/tests --cov=e2eps --cov=e2eps_perf
    ```
 
-   The library has its own checks: run the same tools on `libs/e2eps-perf/src libs/e2eps-perf/tests`. CI runs `make e2eps-check`.
+   CI runs `make e2eps-check`.
 
 **Tooling notes**
 - `gh` must be logged in as `panurjoma`.
 - Push with `git -c "credential.helper=!gh auth git-credential" push`.
 - `gh pr view` and `gh pr edit` fail with a Projects-classic GraphQL error, so use `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/pulls/N` instead.
-- The shared venv has an `httpx` too new for its Starlette test client, so run the API tests in Docker (`make e2eps-single-test TEST=tests/api`) and do not install into the shared venv.
+- Environments stay inside the repo and untracked: Python in `.venv/` (`make e2eps-install`, which overrides any active `VIRTUAL_ENV`), npm packages in `frontend/node_modules/`. Never install into the shared `/home/sesadm/arc/.venv`; its `httpx` is too new for the Starlette test client.
 - Check CI with `gh api repos/panurjoma/E2EConstellationPerformanceSimulator/commits/<sha>/check-runs`, giving the real SHA rather than `HEAD`, because `HEAD` resolves to `main`.
 
 ## Target

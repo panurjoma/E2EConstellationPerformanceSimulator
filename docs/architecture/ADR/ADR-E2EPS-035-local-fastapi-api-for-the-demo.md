@@ -25,7 +25,7 @@ Issue #18 connects the demo frontend (ADR-E2EPS-020) to the E2EPS so it can vali
   - a rejected plan (tier 0 or 1) answers 422 with `{detail, validation}`;
   - other `ValueError`s answer 400 with `{detail}`.
 - **Strict JSON:** bodies are dumped by pydantic, then NaN and infinite floats are replaced by `null` (`strict_jsonable`), because browsers cannot parse `NaN` or `Infinity`.
-- **Local processes:** `make e2eps-install` installs the Poetry environment and `make e2eps-api` runs uvicorn with auto-reload on `127.0.0.1:8000`. The frontend runs in another process (its ADR is planned in #18 PR 2).
+- **Local processes:** `make e2eps-install` installs the locked dependencies in the untracked repo-local `.venv` and `make e2eps-api` runs uvicorn with auto-reload on `127.0.0.1:8000`. The frontend runs in another process (its ADR is planned in #18 PR 2).
 
 ## Consequences
 

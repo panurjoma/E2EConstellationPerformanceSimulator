@@ -6,6 +6,9 @@ NUM_PROCS      := $(shell expr `nproc` - 1)
 LIKEC4_IMAGE   ?= likec4/likec4:1.61.1
 DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
 POETRY         ?= poetry
+PYTHON         ?= python3.11
+VENV           := $(CURDIR)/.venv
+VENV_POETRY    := VIRTUAL_ENV=$(VENV) PATH=$(VENV)/bin:$$PATH $(POETRY)
 API_HOST       ?= 127.0.0.1
 API_PORT       ?= 8000
 
@@ -23,13 +26,14 @@ e2eps-run: e2eps-build
 ##############################################################################
 # Local processes (demo, ADR-E2EPS-035)
 ##############################################################################
-.PHONY: e2eps-install ## Install the E2EPS and its dependencies in the local Poetry environment.
+.PHONY: e2eps-install ## Install the E2EPS and its locked dependencies in the untracked repo-local .venv.
 e2eps-install:
-	$(POETRY) install --no-interaction
+	test -x $(VENV)/bin/python || $(PYTHON) -m venv $(VENV)
+	$(VENV_POETRY) install --no-interaction
 
 .PHONY: e2eps-api ## Run the E2EPS API locally with auto-reload: http://127.0.0.1:8000/docs
 e2eps-api:
-	$(POETRY) run uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)
+	$(VENV)/bin/uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)
 
 ##############################################################################
 # Tests

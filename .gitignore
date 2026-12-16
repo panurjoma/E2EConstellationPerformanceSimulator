@@ -226,3 +226,9 @@ docs/diagrams/dist/
 reports/
 .mypy_cache/
 .ruff_cache/
+
+# Frontend (npm packages and build outputs stay in the repo, untracked)
+node_modules/
+frontend/dist/
+frontend/coverage/
+*.tsbuildinfo
