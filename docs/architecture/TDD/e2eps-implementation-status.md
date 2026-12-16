@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #16 Implement a simple E2EPS Constraint Validator (references, geometry, power budgets) |
 | Active branch | `16-simple-constraint-validator` (from `main` at `042aa55`) |
-| Open PR | To open for #16 once pushed (only when no other PR is open). |
+| Open PR | #17 (closes #16). Do not open another PR until it is merged. |
 | Previous | #15 merged (closes #14): core pipeline from plan to KPIs and CLI; #11 merged (closes #7 and #12) |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
