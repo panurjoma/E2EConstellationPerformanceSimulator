@@ -195,6 +195,8 @@ make frontend-check     # lint, type check, tests with coverage and build
 
 When port 8000 is taken, run the API elsewhere and point the frontend at it: `make e2eps-api API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010 make frontend-dev`. The map coastlines load from the Plotly CDN, so they need internet access.
 
+To debug the backend, start the VS Code launch config **Debug: E2EPS API (FastAPI, port 8020)**. It runs uvicorn under debugpy with the repo-local `.venv`. Then run `./scripts/frontend-dev.sh`: it serves the frontend on port 5180 against the API on port 8020, and `E2EPS_API_PORT` overrides that port.
+
 ## License
 
 See [LICENSE](LICENSE).
