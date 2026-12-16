@@ -8,10 +8,11 @@ import numpy as np
 import pytest
 from numpy.typing import ArrayLike
 
-from e2eps.pipeline.run import check_references, reference_errors, run_simulation
+from e2eps.pipeline.run import run_simulation
 from e2eps.plan.models import Plan, TimeBase
 from e2eps.position.provider import NodeStates, keplerian_provider
 from e2eps.scenario.models import Scenario
+from e2eps.validation.violations import PlanRejectedError
 from e2eps_perf.diagnostics import ReasonCode
 
 GOLDEN = Path(__file__).parent / "golden"
@@ -36,33 +37,29 @@ def golden_time_base() -> TimeBase:
     return TimeBase.model_validate(_load("time_base.json"))
 
 
-def test_reference_errors_lists_every_missing_reference(golden_scenario: Scenario) -> None:
-    data = _load("plan.json")
-    data["entries"][0]["carrier_id"] = "c9"
-    routes = data["entries"][0]["beams"][0]["routes"]
-    routes[0]["paths"][0]["nodes"] = ["gw9", "sat1", "ut1"]
-    routes[1]["terminal_id"] = "ogs1"
-    routes[1]["paths"][0]["nodes"] = ["gw1", "sat1", "ogs1"]
-    data["entries"][0]["terminals"][1]["terminal_id"] = "ogs1"
-    errors = reference_errors(Plan.model_validate(data), scenario=golden_scenario)
-    assert errors == [
-        "entry 0: unknown carrier c9",
-        "entry 0: terminal ogs1 is not a user terminal of the scenario",
-        "entry 0: unknown nodes gw9",
-    ]
-    with pytest.raises(ValueError, match="does not match scenario golden-pass: entry 0: unknown carrier c9"):
-        check_references(Plan.model_validate(data), scenario=golden_scenario)
-
-
-def test_check_references_accepts_the_golden_plan(golden_plan: Plan, golden_scenario: Scenario) -> None:
-    assert reference_errors(golden_plan, scenario=golden_scenario) == []
-    check_references(golden_plan, scenario=golden_scenario)
-
-
 def test_run_simulation_rejects_a_plan_outside_the_window(golden_plan: Plan, golden_scenario: Scenario) -> None:
     late = TimeBase(epoch_utc=datetime(2026, 1, 2, tzinfo=UTC), window_s=60.0, step_s=10.0)
-    with pytest.raises(ValueError, match="no entry inside the run window"):
+    with pytest.raises(PlanRejectedError, match="no entry inside the run window") as error:
         run_simulation(golden_plan, golden_scenario, late)
+    assert error.value.report.counts == {"no_entry_in_window": 1}
+
+
+def test_run_simulation_rejects_geometry_violations_of_primary_paths(
+    golden_scenario: Scenario, golden_time_base: TimeBase
+) -> None:
+    data = _load("plan.json")
+    data["entries"][1]["end_utc"] = "2026-01-01T00:05:00Z"
+    data["entries"][2]["start_utc"] = "2026-01-01T00:00:00Z"
+    data["entries"][0]["terminals"] = data["entries"][0]["terminals"][:1]
+    data["entries"][0]["terminals"][0]["share"] = 1.0
+    data["entries"][0]["beams"][0]["routes"] = data["entries"][0]["beams"][0]["routes"][:1]
+    with pytest.raises(PlanRejectedError) as error:
+        run_simulation(Plan.model_validate(data), golden_scenario, golden_time_base)
+    report = error.value.report
+    assert [(violation.rule.value, violation.element, violation.first_step) for violation in report.violations] == [
+        ("scan_limit", "sat1->ut1 at sat1", 26),
+        ("scan_limit", "ut2->sat2 at ut2", 0),
+    ]
 
 
 def test_run_simulation_assembles_carrier_runs(golden_plan: Plan, golden_scenario: Scenario, golden_time_base: TimeBase) -> None:
@@ -71,13 +68,16 @@ def test_run_simulation_assembles_carrier_runs(golden_plan: Plan, golden_scenari
     assert [run.carrier_id for run in result.carriers] == ["c1", "c2"]
     c1, c2 = result.carriers
     assert c1.terminal_ids == ("ut1", "ut2")
-    assert c1.entry_index.tolist() == [0] * 15 + [1] * 15
-    assert c1.scheduled[:, 0].all()
+    assert c1.entry_index.tolist() == [0] * 15 + [1] * 11 + [-1] * 4
+    assert c1.scheduled[:, 0].tolist() == [True] * 26 + [False] * 4
     assert c1.scheduled[:, 1].tolist() == [True] * 15 + [False] * 15
     assert (c1.performance.reason[15:, 1] == int(ReasonCode.NOT_SCHEDULED)).all()
     assert c1.demand_bps[[0, 20], 0].tolist() == [300e6, 400e6]
-    assert c1.reason_counts() == {"OK": 45}
-    assert c2.reason_counts() == {"OK": 19, "HOP_DOWN": 11}
+    assert c1.performance.serving_path[:5, 0].tolist() == [1, 1, 1, 1, 0]
+    assert c1.reason_counts() == {"OK": 41}
+    assert c2.entry_index.tolist() == [-1] * 15 + [2] * 15
+    assert c2.reason_counts() == {"OK": 15}
+    assert result.kpis.validation is not None and result.kpis.validation.valid
     assert [record.carrier_id for record in result.kpis.carriers] == ["c1", "c2"]
     assert result.assets
 

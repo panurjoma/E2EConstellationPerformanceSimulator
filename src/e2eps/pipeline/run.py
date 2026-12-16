@@ -1,9 +1,10 @@
 """End-to-end entry point: plan, scenario and time base in; per-step carrier results, asset usage and KPIs out
 (ADR-E2EPS-031).
 
-Pipeline: schedule the plan onto steps, sum the RF power of every transmitting antenna, build each path's radio state
-from node positions, evaluate paths, carriers and terminals per entry, assemble run-length series per carrier and
-aggregate KPIs. Positions come from a ``PositionProvider``; the in-process Keplerian provider is the default.
+Pipeline: validate the plan (ADR-E2EPS-033), schedule it onto steps, sum the RF power of every transmitting antenna,
+build each path's radio state from node positions, evaluate paths, carriers and terminals per entry, assemble
+run-length series per carrier and aggregate KPIs. Positions come from a ``PositionProvider``; the in-process Keplerian
+provider is the default.
 """
 
 import logging
@@ -23,7 +24,9 @@ from e2eps.plan.adaptor import EntrySchedule, schedule_plan, step_offsets_s
 from e2eps.plan.models import Plan, TimeBase
 from e2eps.position.provider import PositionProvider, keplerian_provider
 from e2eps.scenario.adaptor import link_settings
-from e2eps.scenario.models import Scenario, UserTerminal
+from e2eps.scenario.models import Scenario
+from e2eps.validation.validate import validate_plan
+from e2eps.validation.violations import require_valid
 from e2eps_perf.diagnostics import reason_counts
 from e2eps_perf.sinr import BoolArray
 from e2eps_perf.units import FloatArray
@@ -60,29 +63,6 @@ class SimulationResult:
     carriers: tuple[CarrierRun, ...]
     assets: tuple[UsageSeries, ...]
     kpis: KpiReport
-
-
-def reference_errors(plan: Plan, *, scenario: Scenario) -> list[str]:
-    """Plan references missing from the scenario: carriers, path nodes and terminals that are not user terminals."""
-    nodes = {node.id: node for node in scenario.nodes}
-    carriers = {carrier.id for carrier in scenario.carriers}
-    errors: list[str] = []
-    for index, entry in enumerate(plan.entries):
-        if entry.carrier_id not in carriers:
-            errors.append(f"entry {index}: unknown carrier {entry.carrier_id}")
-        for terminal in entry.terminals:
-            if not isinstance(nodes.get(terminal.terminal_id), UserTerminal):
-                errors.append(f"entry {index}: terminal {terminal.terminal_id} is not a user terminal of the scenario")
-        unknown = sorted({node for path in entry.paths() for node in path.nodes if node not in nodes})
-        if unknown:
-            errors.append(f"entry {index}: unknown nodes {', '.join(unknown)}")
-    return errors
-
-
-def check_references(plan: Plan, *, scenario: Scenario) -> None:
-    errors = reference_errors(plan, scenario=scenario)
-    if errors:
-        raise ValueError(f"plan {plan.plan_id} does not match scenario {scenario.scenario_id}: " + "; ".join(errors))
 
 
 def evaluate_entry(
@@ -147,14 +127,13 @@ def run_simulation(
     position_provider: PositionProvider | None = None,
     percentiles: Sequence[float] = DEFAULT_PERCENTILES,
 ) -> SimulationResult:
-    """Evaluate ``plan`` on ``scenario`` over ``time_base``. Raises ``ValueError`` when the plan references what the
-    scenario lacks, or when no plan entry has a step inside the run window."""
-    check_references(plan, scenario=scenario)
+    """Validate ``plan`` (ADR-E2EPS-033), then evaluate it on ``scenario`` over ``time_base``. Raises
+    ``PlanRejectedError`` when a tier 0 or tier 1 rule is broken; tier 2 flags are kept in ``kpis.validation``."""
+    provider = position_provider or keplerian_provider(scenario, epoch_utc=time_base.epoch_utc)
+    validation = validate_plan(plan, scenario, time_base, position_provider=provider)
+    require_valid(validation, plan_id=plan.plan_id)
     offsets = step_offsets_s(window_s=time_base.window_s, step_s=time_base.step_s)
     schedules = schedule_plan(plan, time_base=time_base)
-    if not schedules:
-        raise ValueError(f"plan {plan.plan_id} has no entry inside the run window")
-    provider = position_provider or keplerian_provider(scenario, epoch_utc=time_base.epoch_utc)
     rf_power = rf_power_w(schedules, scenario=scenario, step_count=offsets.size)
     performances = [
         evaluate_entry(schedule, scenario=scenario, provider=provider, offsets_s=offsets, rf_power=rf_power)
@@ -163,7 +142,11 @@ def run_simulation(
     carriers = carrier_runs(schedules, performances=performances, step_count=offsets.size)
     assets = tuple(asset_usage(schedules, performances=performances, scenario=scenario, step_count=offsets.size))
     kpis = kpi_report(
-        [carrier_series(run, scenario=scenario) for run in carriers], step_s=time_base.step_s, q=percentiles, assets=assets
+        [carrier_series(run, scenario=scenario) for run in carriers],
+        step_s=time_base.step_s,
+        q=percentiles,
+        assets=assets,
+        validation=validation,
     )
     LOGGER.info(
         "plan %s on scenario %s: %d steps, %d carriers, availability %.4f",

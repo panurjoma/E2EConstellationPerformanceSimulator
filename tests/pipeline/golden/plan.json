@@ -27,25 +27,23 @@
               "paths": [
                 {
                   "nodes": [
+                    "ogs1",
+                    "sat1",
+                    "ut1"
+                  ],
+                  "tx_power_w": [
+                    1.0,
+                    120.0
+                  ]
+                },
+                {
+                  "nodes": [
                     "gw1",
                     "sat1",
                     "ut1"
                   ],
                   "tx_power_w": [
                     100.0,
-                    120.0
-                  ]
-                },
-                {
-                  "nodes": [
-                    "ogs1",
-                    "sat2",
-                    "sat1",
-                    "ut1"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    1.0,
                     120.0
                   ]
                 }
@@ -74,7 +72,7 @@
     {
       "carrier_id": "c1",
       "start_utc": "2026-01-01T00:02:30Z",
-      "end_utc": "2026-01-01T00:05:00Z",
+      "end_utc": "2026-01-01T00:04:20Z",
       "interference_mode": "delta_only",
       "terminals": [
         {
@@ -141,7 +139,7 @@
     },
     {
       "carrier_id": "c2",
-      "start_utc": "2026-01-01T00:00:00Z",
+      "start_utc": "2026-01-01T00:02:30Z",
       "end_utc": "2026-01-01T00:05:00Z",
       "terminals": [
         {

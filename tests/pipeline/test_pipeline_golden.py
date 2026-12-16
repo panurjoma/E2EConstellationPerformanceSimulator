@@ -1,6 +1,6 @@
-"""Golden end-to-end run: a two-satellite pass over four ground nodes (backup path, scan-limit switch, return-link
-outage at low elevation, power-limited user antenna, terminal leaving the carrier). Regenerate the snapshot with
-``E2EPS_UPDATE_GOLDEN=1``."""
+"""Golden end-to-end run: a two-satellite pass over four ground nodes that passes the Constraint Validator (backup path
+while the optical feeder is out of range, power-limited user antenna flagged by tier 2, terminal moving from one carrier
+to another). Regenerate the snapshot with ``E2EPS_UPDATE_GOLDEN=1``."""
 
 import json
 import math
@@ -80,7 +80,9 @@ def test_golden_run_invariants(result: SimulationResult) -> None:
     assert kpis.run.delivered_bits + kpis.run.unmet_bits > 0
     terminals = {(record.carrier_id, record.terminal_id): record for record in kpis.terminals}
     assert terminals[("c1", "ut1")].backup_fraction > 0
-    assert terminals[("c2", "ut2")].available_fraction < 1
+    assert terminals[("c2", "ut2")].available_fraction == 1
+    assert kpis.validation is not None and kpis.validation.valid
+    assert kpis.validation.counts == {"power_budget": 1}
     assert kpis.assets is not None
     power = [r for r in kpis.assets.interfaces if r.node_id == "sat1" and r.port == "user" and r.resource.value == "power"]
     assert power[0].over_capacity_fraction == pytest.approx(0.5)

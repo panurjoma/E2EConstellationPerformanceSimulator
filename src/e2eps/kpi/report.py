@@ -11,6 +11,7 @@ from e2eps.kpi.asset import usage_stats
 from e2eps.kpi.service import ServiceGroup, ServiceKpis, concat_groups, service_kpis
 from e2eps.kpi.stats import DEFAULT_PERCENTILES
 from e2eps.kpi.usage import AssetKey, Direction, Resource, UsageSeries
+from e2eps.validation.violations import ValidationReport
 
 _PERCENTILE_FIELDS = (
     "throughput_percentiles_bps",
@@ -108,6 +109,7 @@ class KpiReport(BaseModel):
     carriers: tuple[CarrierKpiRecord, ...]
     terminals: tuple[TerminalKpiRecord, ...]
     assets: AssetReport | None = None
+    validation: ValidationReport | None = None
 
 
 @dataclass(frozen=True, eq=False)
@@ -168,10 +170,11 @@ def kpi_report(
     step_s: float,
     q: Sequence[float] = DEFAULT_PERCENTILES,
     assets: Sequence[UsageSeries] | None = None,
+    validation: ValidationReport | None = None,
 ) -> KpiReport:
-    """KPIs per terminal, per carrier and for the run, plus asset utilisation when ``assets`` is given. Run-level
-    MODCOD fractions and airtime utilisation are not defined (tables and carriers differ), and terminal-level fairness
-    is trivial, so they are ``None``."""
+    """KPIs per terminal, per carrier and for the run, plus asset utilisation when ``assets`` is given and the
+    Constraint Validator report when ``validation`` is. Run-level MODCOD fractions and airtime utilisation are not
+    defined (tables and carriers differ), and terminal-level fairness is trivial, so they are ``None``."""
     if not carriers:
         raise ValueError("kpi_report needs at least one carrier")
     terminals: list[TerminalKpiRecord] = []
@@ -192,4 +195,5 @@ def kpi_report(
         carriers=tuple(carrier_records),
         terminals=tuple(terminals),
         assets=asset_report(assets) if assets else None,
+        validation=validation,
     )

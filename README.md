@@ -141,7 +141,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 031, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), and the core pipeline from plan to KPIs (#14): scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
+Design is documented (C4 model, ADR-E2EPS-001 to 033, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. Planned next: Results & Metrics Publisher (#8), Scenario Generator (#9), demo frontend (#10).
 
 ## Getting started
 
@@ -162,6 +162,15 @@ PYTHONPATH=src:libs/e2eps-perf/src python -m e2eps run \
   --scenario tests/pipeline/golden/scenario.json \
   --time-base tests/pipeline/golden/time_base.json \
   --out report.json
+```
+
+Check a plan against the scenario constraints without evaluating it (ADR-E2EPS-033). It prints one line per violation (`reject` for tiers 0 and 1, `flag` for tier 2) and exits 1 when the plan is rejected. `run` validates first as well:
+
+```bash
+PYTHONPATH=src:libs/e2eps-perf/src python -m e2eps validate \
+  --plan tests/pipeline/golden/plan.json \
+  --scenario tests/pipeline/golden/scenario.json \
+  --time-base tests/pipeline/golden/time_base.json
 ```
 
 ## License
