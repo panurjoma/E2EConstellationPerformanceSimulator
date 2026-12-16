@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #14 Implement the E2EPS core pipeline (plan to KPIs) |
 | Active branch | `14-implement-e2eps-core-pipeline` (from `main` at `0a7015f`) |
-| Open PR | None yet. Open one only when no other PR is open. |
+| Open PR | #15 (closes #14). Do not open another PR until it is merged. |
 | Previous | #11 merged (closes #7 and #12): library, evaluator core, plan schema |
 | Validation | `make e2eps-check` in CI; locally `PYTHONPATH=src:libs/e2eps-perf/src` with the shared venv (`ruff`, `mypy`, `pytest`) |
 
