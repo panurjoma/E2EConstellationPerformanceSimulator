@@ -136,6 +136,24 @@ The source of truth is issue #14; this list mirrors it.
     - unavailable steps count as 0 in throughput statistics and are excluded from delay statistics;
     - availability is reported twice: link available (a path is up) and demand met;
     - output from a pure numpy/dict module, with a thin pydantic result model at the edge.
+  - Extra KPIs agreed with the user (industry set), implemented as 6a then 6b:
+    - 6a, service KPIs per carrier and terminal, plus run totals:
+      - SINR and link-margin distribution;
+      - MODCOD distribution and spectral efficiency (capacity / occupied bandwidth);
+      - outage events: a run of consecutive unavailable steps (resolution = step), giving count, mean and maximum duration, and MTBO = available time / outages;
+      - path switches and share of time on a backup path;
+      - jitter: p99 - p50 delay and the mean absolute step-to-step delay change;
+      - demand satisfaction (served / demand) and unmet demand volume;
+      - delivered data volume;
+      - capacity utilisation (offered / capacity), mean and peak;
+      - fairness: Jain index of served / demand per carrier and over the run;
+      - power-limited time (share of steps an antenna exceeds its budget).
+    - 6b, asset utilisation for satellites and gateways:
+      - RF power: allocated / `power_budget_w`;
+      - RF bandwidth: summed distinct carrier bandwidth / new optional `RfAntenna.available_bandwidth_hz` (used bandwidth only when absent);
+      - tx and rx reported separately;
+      - optical terminals: carried throughput / data rate;
+      - mean, peak and p95, per antenna, per node and constellation-wide.
 - [ ] 7. **End-to-end entry point.** Plan, scenario and time base in; per-step arrays, KPIs and reason codes out. Covered by a golden scenario test.
 
 ## Roadmap after #14
