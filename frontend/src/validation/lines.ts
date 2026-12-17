@@ -1,6 +1,6 @@
 import type { ValidationReport, Violation } from "../api/types";
 
-export const TIER_NAMES: Record<number, string> = { 0: "references", 1: "geometry", 2: "power" };
+export const TIER_NAMES: Record<number, string> = { 0: "references", 1: "geometry", 2: "budget" };
 
 /** One readable line of a violation; the validator message already gives its entry, steps and values. */
 export function violationLine(violation: Violation): string {

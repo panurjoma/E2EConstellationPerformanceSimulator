@@ -43,7 +43,7 @@ def power_violations(rf_power: dict[InterfaceKey, FloatArray], *, scenario: Scen
         peak = float(power.max())
         violations.append(
             Violation(
-                tier=Tier.POWER,
+                tier=Tier.BUDGET,
                 rule=Rule.POWER_BUDGET,
                 element=f"{node_id} {port}",
                 first_step=summary[0],

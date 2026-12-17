@@ -24,6 +24,6 @@ describe("validationLines", () => {
       "[references] unknown_node · entry 0: node x is not in the scenario",
       "[geometry] unknown_node · entry 0: node x is not in the scenario",
     ]);
-    expect(flags).toEqual(["[power] power_budget · sat1 user: over budget"]);
+    expect(flags).toEqual(["[budget] power_budget · sat1 user: over budget"]);
   });
 });

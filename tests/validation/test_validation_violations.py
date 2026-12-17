@@ -23,19 +23,19 @@ def test_rejecting_tiers_are_references_and_geometry() -> None:
 def test_validation_report_sorts_by_tier_and_counts_rules() -> None:
     report = validation_report(
         [
-            _violation(Tier.POWER, Rule.POWER_BUDGET),
+            _violation(Tier.BUDGET, Rule.POWER_BUDGET),
             _violation(Tier.GEOMETRY, Rule.SCAN_LIMIT),
             _violation(Tier.GEOMETRY, Rule.SCAN_LIMIT),
         ]
     )
     assert not report.valid
-    assert [violation.tier for violation in report.violations] == [Tier.GEOMETRY, Tier.GEOMETRY, Tier.POWER]
+    assert [violation.tier for violation in report.violations] == [Tier.GEOMETRY, Tier.GEOMETRY, Tier.BUDGET]
     assert report.counts == {"scan_limit": 2, "power_budget": 1}
     assert report.rejections() == report.violations[:2]
 
 
 def test_validation_report_with_only_flags_is_valid() -> None:
-    report = validation_report([_violation(Tier.POWER, Rule.POWER_BUDGET)])
+    report = validation_report([_violation(Tier.BUDGET, Rule.POWER_BUDGET)])
     assert report.valid
     assert report.rejections() == ()
     assert validation_report([]).valid
@@ -47,9 +47,9 @@ def test_failing_steps_gives_the_first_run_step_and_count() -> None:
 
 
 def test_require_valid_raises_with_the_rejection_messages() -> None:
-    require_valid(validation_report([_violation(Tier.POWER, Rule.POWER_BUDGET, "flag")]), plan_id="p")
+    require_valid(validation_report([_violation(Tier.BUDGET, Rule.POWER_BUDGET, "flag")]), plan_id="p")
     report = validation_report(
-        [_violation(Tier.REFERENCES, Rule.UNKNOWN_NODE, "a"), _violation(Tier.POWER, Rule.POWER_BUDGET, "b")]
+        [_violation(Tier.REFERENCES, Rule.UNKNOWN_NODE, "a"), _violation(Tier.BUDGET, Rule.POWER_BUDGET, "b")]
     )
     with pytest.raises(PlanRejectedError, match=r"^plan p rejected: a$") as error:
         require_valid(report, plan_id="p")
