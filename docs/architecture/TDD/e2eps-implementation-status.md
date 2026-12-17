@@ -6,16 +6,16 @@ Single source for picking up implementation work from a new session. It is updat
 |---|---|
 | Last updated | 2026-12-17 |
 | Active issue | #24 Architecture refresh, development setup and challenge presentation |
-| Active branch | `24-architecture-refresh` (rebased on `main` after #26) |
-| Open PR | PR 1 of #24 (C4 refresh, SysML, target interfaces and ICD in one PR, because only one PR may be open), branch `24-architecture-refresh`; awaiting review |
-| Previous | #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active branch | `24-dev-setup-ai-workflow` |
+| Open PR | #28, PR 3 of #24 (development setup, AI workflow, prompt log and `make submission-zip`), branch `24-dev-setup-ai-workflow`; awaiting review |
+| Previous | #27 merged (#24 PR 1): C4 refresh, SysML, target interfaces and ICD; #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal), 041 (Study builder tab), 042 (scenario generator assistant), 043 (Digital Twin architecture refresh), 044 (SysML views) and 045 (target interfaces and technologies).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal), 041 (Study builder tab), 042 (scenario generator assistant), 043 (Digital Twin architecture refresh), 044 (SysML views), 045 (target interfaces and technologies) and 046 (development workflow record and submission package).
 2. Run `git fetch` and `gh pr list --state open`, then check out the active branch (or, once its PR is merged, a new branch from `main` for the next PR).
-3. Continue on `24-architecture-refresh` with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+3. Continue on `24-dev-setup-ai-workflow` (after its PR is merged, a new branch for PR 4) with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
    ```sh
@@ -184,8 +184,27 @@ Decisions confirmed by the user (2026-12-17):
 Done in PR 1 (2026-12-17): C4 model with 6 subsystems, the Study Contract, 7 externals and status tags (ADR-043); SysML BDD, IBD, run activity and requirements with `make sysml-build` and the docs CI job (ADR-044); target interfaces and technologies (Redis Streams and job queue, step blocks, Parquet ephemeris cache and emulation profiles, PostgreSQL, TimescaleDB, async runs with NDJSON/SSE, JSON Schema contract, external formats, OpenTelemetry, OIDC roles and team quotas, assistant sessions, run provenance) (ADR-045); Study API ICD with the generated OpenAPI (`make e2eps-openapi`) and the interface register; TDD 0.4, arc42, READMEs. The P1 to P3 priority list in ADR-043 was reconstructed and needs the user's confirmation.
 
 **PR 3: Development setup, AI workflow and submission package**
-- [ ] 8. A development setup and AI workflow document: tooling, Copilot CLI instructions and agents, the handoff loop, the ADR discipline and token minimisation; a curated prompt log.
-- [ ] 9. A `make submission-zip` target: a clean clone with git history, without untracked environments or build outputs; README and handoff. Open PR 3.
+- [x] 8. A development setup and AI workflow document: tooling, Copilot CLI instructions and agents, the handoff loop, the ADR discipline and token minimisation; a curated prompt log.
+- [x] 9. A `make submission-zip` target: a clean clone with git history, without untracked environments or build outputs; README and handoff. Open PR 3.
+
+Done in PR 3 (2026-12-17): [`docs/development/README.md`](../../development/README.md) (setup, context sources, agents, MCP servers, working loop, token saving, lessons) and the [prompt log](../../development/prompt-log.md) (63 curated prompts in 9 phases); `make submission-zip` writes `dist/submission/E2EConstellationPerformanceSimulator-<sha>.zip` from a clean clone with `.git` (ADR-046).
+
+**Open Codex review findings (triage).** These threads on merged PRs were never answered. Each needs a check against `main`: fix it in its own issue, or reply and resolve it. Spot checks confirmed the two marked *open*. The backup-path ones may be obsolete since ADR-040 (single path per terminal).
+
+| PR | File | Finding |
+|---|---|---|
+| #11 | `libs/e2eps-perf/src/e2eps_perf/sinr.py` | Preserve NaN noise and interference in hop SINR |
+| #13 | `src/e2eps/evaluator/path.py` | Sum queueing delays across regenerative segments |
+| #15 | `src/e2eps/kpi/stats.py` | Preserve infinite delays when computing percentiles (*open*) |
+| #15 | `src/e2eps/kpi/service.py` | Distinguish backup ranks from flattened serving-path indices (ADR-040?) |
+| #15 | `src/e2eps/kpi/service.py` | Count path switches using identities stable across plan entries (ADR-040?) |
+| #20 | `frontend/src/components/PlanViewTab.tsx` | Discard API results after the loaded study changes |
+| #20 | `frontend/src/components/PlanViewTab.tsx` | Merge file reads into the latest study parts |
+| #21 | `frontend/src/components/KpiTab.tsx` | Discard run responses after the study has been replaced |
+| #21 | `frontend/src/kpi/traces.ts` | Resolve serving-path indices before labeling backup routes (ADR-040?) |
+| #23 | `frontend/src/components/builder/ConstellationSection.tsx` | Give generated satellites a usable default interface |
+| #26 | `src/e2eps/assistant/study_check.py` | Validate the complete proposal against the API request schema |
+| #26 | `src/e2eps/assistant/copilot_agent.py` | Stop the newly started client when authentication lookup fails (*open*) |
 
 **PR 4: Presentation**
 - [ ] 10. A manual pack in ses-design-presentation:
