@@ -3,7 +3,7 @@ import type { NodeTrack, PlanView } from "../api/types";
 import { positionAt } from "./frame";
 import { EARTH_RADIUS_KM, type LatLon } from "./geo";
 import { hopSegments, nodeKinds, rfBeam, withAlpha } from "./hops";
-import { carrierColor, FADED_OPACITY } from "./traces";
+import { hopColor } from "./traces";
 
 export const RF_RAYS = 12;
 const ORBIT_COLOR = "rgba(160, 190, 230, 0.35)";
@@ -69,7 +69,8 @@ const surface = (point: LatLon): [number, number, number] => [point.lat, point.l
 
 /**
  * Hops of the paths active at ``step``: optical hops as one laser line, RF hops as a spread beam (rays from the satellite
- * to the footprint around the ground end, plus the footprint). Backups are dashed; unselected carriers are faded.
+ * to the footprint around the ground end, plus the footprint). Backups are dashed; with a selected carrier only its hops
+ * are drawn, in red.
  */
 export function hopPaths(
   view: PlanView,
@@ -77,18 +78,20 @@ export function hopPaths(
 ): GlobePath[] {
   const kinds = nodeKinds(view);
   return hopSegments(view, step).flatMap((segment, index) => {
-    const highlighted = selectedCarrier === null || selectedCarrier === segment.carrierId;
-    const base = carrierColor(segment.carrierId, carriers);
+    const base = hopColor(segment.carrierId, { selectedCarrier, carriers });
+    if (base === null) {
+      return [];
+    }
     const dashed = segment.rank > 0;
     const id = `hop ${index}`;
     const beam = rfBeam(segment, kinds, { samples: RF_RAYS });
     if (!beam) {
-      const color = withAlpha(base, highlighted ? 1 : FADED_OPACITY);
+      const color = withAlpha(base, 1);
       const ends = [segment.from, segment.to].map((point): [number, number, number] => [point.lat, point.lon, altitudeFraction(point.altM)]);
       return [{ id, kind: "optical", points: ends, color, dashed, label: segment.label }];
     }
     const apex: [number, number, number] = [beam.apex.lat, beam.apex.lon, altitudeFraction(beam.apex.altM)];
-    const rayColor = withAlpha(base, highlighted ? 0.45 : FADED_OPACITY / 2);
+    const rayColor = withAlpha(base, 0.45);
     const rays = beam.footprint.slice(0, -1).map(
       (point, ray): GlobePath => ({ id: `${id} ray ${ray}`, kind: "rf_ray", points: [apex, surface(point)], color: rayColor, dashed, label: segment.label }),
     );
@@ -96,7 +99,7 @@ export function hopPaths(
       id: `${id} footprint`,
       kind: "footprint",
       points: beam.footprint.map(surface),
-      color: withAlpha(base, highlighted ? 0.9 : FADED_OPACITY),
+      color: withAlpha(base, 0.9),
       dashed,
       label: segment.label,
     };

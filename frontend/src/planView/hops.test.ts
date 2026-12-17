@@ -61,6 +61,11 @@ describe("satellitesInUse and visibleSatellites", () => {
     expect(visibleSatellites(ISL_VIEW, { step: 2, filter: "in_use" })).toEqual(new Set(["sat1"]));
   });
 
+  it("keeps only the selected carrier's satellites", () => {
+    expect(satellitesInUse(ISL_VIEW, 0, { carrierId: "c3" })).toEqual(new Set(["sat1", "sat2"]));
+    expect(visibleSatellites(ISL_VIEW, { step: 0, filter: "in_use", carrierId: "c9" })).toEqual(new Set());
+  });
+
   it("shows every satellite with the all filter", () => {
     expect(visibleSatellites(ISL_VIEW, { step: 2, filter: "all" })).toEqual(new Set(["sat1", "sat2"]));
   });

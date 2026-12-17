@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 
 import { ISL_VIEW, PLAN_VIEW } from "../test/fixtures";
-import { CARRIER_COLORS, carrierColor, FADED_OPACITY, flatMapLayout, hopTraces, nodeTraces, orbitTraces } from "./traces";
+import { CARRIER_COLORS, carrierColor, flatMapLayout, hopColor, hopTraces, nodeTraces, orbitTraces, SELECTED_CARRIER_COLOR } from "./traces";
 
 type Trace = Record<string, unknown> & { line: Record<string, unknown> };
 
@@ -60,7 +60,7 @@ describe("hopTraces", () => {
     expect(optical[0]).toMatchObject({ lat: [0, 0], lon: [10, 20], line: { color: CARRIER_COLORS[2], width: 1.5, dash: "solid" } });
     expect(optical[0]?.fill).toBeUndefined();
     const rf = traces[0]!;
-    expect(rf).toMatchObject({ name: "c1 primary RF", fill: "toself", fillcolor: "rgba(228, 87, 46, 0.25)", line: { width: 1, dash: "solid" } });
+    expect(rf).toMatchObject({ name: "c1 primary RF", fill: "toself", fillcolor: "rgba(44, 165, 141, 0.25)", line: { width: 1, dash: "solid" } });
     expect((rf.lat as number[])[0]).toBe(0);
     expect((rf.lon as number[]).at(-1)).toBe(10);
   });
@@ -76,15 +76,23 @@ describe("hopTraces", () => {
       ["c1 primary RF", false],
     ]);
     expect(traces[2]?.line).toMatchObject({ dash: "dash" });
-    expect(traces.every((trace) => trace.opacity === 1)).toBe(true);
   });
 
-  it("fades the carriers that are not selected", () => {
-    const traces = hopTraces(PLAN_VIEW, { step: 2, selectedCarrier: "c1", carriers }) as Trace[];
-    expect(traces.map((trace) => [trace.name, trace.opacity])).toEqual([
-      ["c2 primary RF", FADED_OPACITY],
-      ["c2 primary RF", FADED_OPACITY],
+  it("draws only the selected carrier, in red", () => {
+    const traces = hopTraces(PLAN_VIEW, { step: 2, selectedCarrier: "c2", carriers }) as Trace[];
+    expect(traces.map((trace) => [trace.name, trace.line.color])).toEqual([
+      ["c2 primary RF", SELECTED_CARRIER_COLOR],
+      ["c2 primary RF", SELECTED_CARRIER_COLOR],
     ]);
+    expect(hopTraces(PLAN_VIEW, { step: 2, selectedCarrier: "c1", carriers })).toEqual([]);
+  });
+});
+
+describe("hopColor", () => {
+  it("uses the carrier colour with no selection, red for the selected carrier and hides the others", () => {
+    expect(hopColor("c2", { selectedCarrier: null, carriers })).toBe(CARRIER_COLORS[1]);
+    expect(hopColor("c2", { selectedCarrier: "c2", carriers })).toBe(SELECTED_CARRIER_COLOR);
+    expect(hopColor("c1", { selectedCarrier: "c2", carriers })).toBeNull();
   });
 });
 

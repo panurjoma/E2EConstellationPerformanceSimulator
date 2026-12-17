@@ -80,17 +80,21 @@ export function hopSegments(view: PlanView, step: number): HopSegment[] {
   );
 }
 
-/** Satellites on a primary or backup path of an entry active at ``step``. */
-export function satellitesInUse(view: PlanView, step: number): Set<string> {
+/** Satellites on a primary or backup path of an entry active at ``step``; only the ``carrierId``'s when given. */
+export function satellitesInUse(view: PlanView, step: number, { carrierId = null }: { carrierId?: string | null } = {}): Set<string> {
   const kinds = nodeKinds(view);
-  const nodes = activeEntries(view, step).flatMap((entry) => entry.terminals.flatMap((terminal) => terminal.paths.flatMap((path) => path.nodes)));
+  const entries = activeEntries(view, step).filter((entry) => carrierId === null || entry.carrier_id === carrierId);
+  const nodes = entries.flatMap((entry) => entry.terminals.flatMap((terminal) => terminal.paths.flatMap((path) => path.nodes)));
   return new Set(nodes.filter((node) => kinds.get(node) === "satellite"));
 }
 
-/** Satellites to draw at ``step``. */
-export function visibleSatellites(view: PlanView, { step, filter }: { step: number; filter: SatelliteFilter }): Set<string> {
+/** Satellites to draw at ``step``; "in use" follows the selected carrier when there is one. */
+export function visibleSatellites(
+  view: PlanView,
+  { step, filter, carrierId = null }: { step: number; filter: SatelliteFilter; carrierId?: string | null },
+): Set<string> {
   if (filter === "in_use") {
-    return satellitesInUse(view, step);
+    return satellitesInUse(view, step, { carrierId });
   }
   return new Set(view.nodes.filter((track) => track.kind === "satellite").map((track) => track.node_id));
 }
