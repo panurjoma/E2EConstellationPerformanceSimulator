@@ -1,7 +1,7 @@
 """Share each optical link's data rate among the carriers crossing it (ADR-E2EPS-039).
 
 Carriers are evaluated one entry at a time, so a path's optical cap only bounds that path. This adapter gathers, over
-the whole run, the throughput every terminal's serving path carries over each optical link (one direction of a laser
+the whole run, the throughput every terminal's path carries over each optical link (one direction of a laser
 link between two nodes) and cuts the terminals on an overloaded link by ``e2eps_perf.transport``. Throughput, goodput
 and airtime fraction are scaled; capacity, delay and the reason code are kept.
 """
@@ -28,13 +28,12 @@ def plan_optical_links(schedules: Sequence[EntrySchedule], *, scenario: Scenario
     links: dict[OpticalLink, float] = {}
     for schedule in schedules:
         for terminal in schedule.terminals:
-            for path in terminal.paths:
-                for tx, rx in pairwise(path.nodes):
-                    if (tx, rx) in links:
-                        continue
-                    link = hop_link(scenario.node(tx), scenario.node(rx))
-                    if link.technology is LinkTechnology.OPTICAL:
-                        links[(tx, rx)] = optical_capacity_bps(link)
+            for tx, rx in pairwise(terminal.path.nodes):
+                if (tx, rx) in links:
+                    continue
+                link = hop_link(scenario.node(tx), scenario.node(rx))
+                if link.technology is LinkTechnology.OPTICAL:
+                    links[(tx, rx)] = optical_capacity_bps(link)
     return links
 
 
@@ -43,24 +42,23 @@ def _flows(schedules: Sequence[EntrySchedule]) -> list[tuple[int, int]]:
     return [(position, member) for position, schedule in enumerate(schedules) for member in range(len(schedule.terminals))]
 
 
-def serving_link_uses(
+def path_link_uses(
     schedules: Sequence[EntrySchedule],
     *,
     performances: Sequence[TerminalPerformance],
     links: Sequence[OpticalLink],
     step_count: int,
 ) -> BoolArray:
-    """Whether each flow's serving path crosses each optical link at each run step, shape (steps, flows, links)."""
+    """Whether each flow's path is up and crosses each optical link at each run step, shape (steps, flows, links)."""
     column = {link: index for index, link in enumerate(links)}
     flows = _flows(schedules)
     uses = np.zeros((step_count, len(flows), len(links)), dtype=np.bool_)
     for flow, (position, member) in enumerate(flows):
         schedule = schedules[position]
-        serving = performances[position].serving_path[:, member]
-        for index, path in enumerate(schedule.terminals[member].paths):
-            for hop in pairwise(path.nodes):
-                if hop in column:
-                    uses[schedule.steps, flow, column[hop]] |= serving == index
+        available = performances[position].available[:, member]
+        for hop in pairwise(schedule.terminals[member].path.nodes):
+            if hop in column:
+                uses[schedule.steps, flow, column[hop]] = available
     return uses
 
 
@@ -96,7 +94,7 @@ def share_optical_capacity(
     links = plan_optical_links(schedules, scenario=scenario)
     if not links:
         return list(performances)
-    uses = serving_link_uses(schedules, performances=performances, links=list(links), step_count=step_count)
+    uses = path_link_uses(schedules, performances=performances, links=list(links), step_count=step_count)
     rate = flow_throughput_bps(schedules, performances=performances, step_count=step_count)
     scale = share_link_capacity(rate, uses=uses, capacity_bps=np.array(list(links.values())))
     flows = _flows(schedules)

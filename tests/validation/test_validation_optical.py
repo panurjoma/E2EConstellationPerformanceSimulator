@@ -20,11 +20,10 @@ from e2eps.validation.violations import Rule, Tier
 STEPS = 3
 
 
-def _path(*nodes: str, rank: int = 0) -> PathTopology:
+def _path(*nodes: str) -> PathTopology:
     hops = len(nodes) - 1
     return PathTopology(
         beam_id="b1",
-        rank=rank,
         nodes=nodes,
         tx_power_w=np.ones(hops),
         tx_delta_db=np.full(hops, np.nan),
@@ -32,28 +31,21 @@ def _path(*nodes: str, rank: int = 0) -> PathTopology:
     )
 
 
-def _schedule(*terminals: tuple[str, float, tuple[PathTopology, ...]], steps: list[int]) -> EntrySchedule:
+def _schedule(*terminals: tuple[str, float, PathTopology], steps: list[int]) -> EntrySchedule:
     return EntrySchedule(
         carrier_id="c1",
         entry_index=0,
         steps=np.array(steps),
-        terminals=tuple(TerminalSchedule(terminal_id=t, share=0.5, demand_bps=d, paths=p) for t, d, p in terminals),
+        terminals=tuple(TerminalSchedule(terminal_id=t, share=0.5, demand_bps=d, path=p) for t, d, p in terminals),
         interference_mode=InterferenceMode.DELTA_ONLY,
     )
 
 
 @pytest.fixture
 def schedules() -> list[EntrySchedule]:
-    """ut1 (6 Gbit/s) over ogs1 -> sat1 -> sat2 at steps 0-1, with an RF backup; ut2 (6 Gbit/s) over ogs1 -> sat1 at 1-2,
-    with a backup through sat2 -> sat1 that is not a primary link."""
-    first = _schedule(
-        ("ut1", 6e9, (_path("ogs1", "sat1", "sat2", "ut1"), _path("gw1", "sat2", "ut1", rank=1))),
-        steps=[0, 1],
-    )
-    second = _schedule(
-        ("ut2", 6e9, (_path("ogs1", "sat1", "ut2"), _path("ogs1", "sat2", "sat1", "ut2", rank=1))),
-        steps=[1, 2],
-    )
+    """ut1 (6 Gbit/s) over ogs1 -> sat1 -> sat2 at steps 0-1; ut2 (6 Gbit/s) over ogs1 -> sat1 at 1-2."""
+    first = _schedule(("ut1", 6e9, _path("ogs1", "sat1", "sat2", "ut1")), steps=[0, 1])
+    second = _schedule(("ut2", 6e9, _path("ogs1", "sat1", "ut2")), steps=[1, 2])
     return [first, second]
 
 
@@ -68,7 +60,7 @@ def test_is_optical_by_link_technology(scenario: Scenario) -> None:
     assert not _is_optical("gw1", "sat1", scenario=scenario)
 
 
-def test_optical_peer_masks_count_both_directions_of_primary_links(scenario: Scenario, schedules: list[EntrySchedule]) -> None:
+def test_optical_peer_masks_count_both_directions_of_plan_links(scenario: Scenario, schedules: list[EntrySchedule]) -> None:
     masks = optical_peer_masks(schedules, scenario=scenario, step_count=STEPS)
 
     assert set(masks) == {"ogs1", "sat1", "sat2"}

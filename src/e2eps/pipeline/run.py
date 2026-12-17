@@ -2,7 +2,7 @@
 (ADR-E2EPS-031).
 
 Pipeline: validate the plan (ADR-E2EPS-033), schedule it onto steps, sum the RF power of every transmitting antenna,
-build each path's radio state from node positions, evaluate paths, carriers and terminals per entry, share each
+build each terminal path's radio state from node positions, evaluate paths and terminals per entry, share each
 optical link's data rate among the carriers crossing it (ADR-E2EPS-039), assemble run-length series per carrier and
 aggregate KPIs. Positions come from a ``PositionProvider``; the in-process Keplerian
 provider is the default.
@@ -12,7 +12,7 @@ import logging
 from collections.abc import Sequence
 from dataclasses import dataclass
 
-from e2eps.evaluator.carrier import evaluate_carrier, evaluate_terminals
+from e2eps.evaluator.carrier import evaluate_terminals
 from e2eps.evaluator.models import IntArray, TerminalPerformance
 from e2eps.evaluator.path import evaluate_path
 from e2eps.kpi.report import CarrierSeries, KpiReport, kpi_report
@@ -75,11 +75,11 @@ def evaluate_entry(
     offsets_s: FloatArray,
     rf_power: dict[InterfaceKey, FloatArray],
 ) -> TerminalPerformance:
-    """Evaluate every path, then each terminal's carrier and the airtime sharing, over the entry's steps."""
+    """Evaluate every terminal's path, then the airtime sharing, over the entry's steps."""
     settings = link_settings(schedule.carrier_id, scenario=scenario)
     inputs = build_entry_inputs(schedule, scenario=scenario, provider=provider, offsets_s=offsets_s, rf_power=rf_power)
-    links = [evaluate_carrier([evaluate_path(path, settings=settings) for path in terminal]) for terminal in inputs]
-    return evaluate_terminals(links, share=schedule.share, demand_bps=schedule.demand_bps, packet_bits=settings.packet_bits)
+    paths = [evaluate_path(path, settings=settings) for path in inputs]
+    return evaluate_terminals(paths, share=schedule.share, demand_bps=schedule.demand_bps, packet_bits=settings.packet_bits)
 
 
 def carrier_runs(

@@ -1,7 +1,7 @@
 import numpy as np
 import pytest
 
-from e2eps.evaluator.carrier import evaluate_carrier, evaluate_terminals
+from e2eps.evaluator.carrier import evaluate_terminals
 from e2eps.evaluator.models import PathPerformance
 from e2eps.kpi.service import (
     ServiceGroup,
@@ -60,8 +60,6 @@ def test_terminal_kpis(group: ServiceGroup) -> None:
     assert kpis.margin_percentiles_db.tolist() == [2.0]
     assert kpis.modcod_fraction is not None and kpis.modcod_fraction.tolist() == pytest.approx([1 / 3] * 3)
     assert (kpis.outage_count, kpis.outage_mean_s, kpis.outage_max_s, kpis.mtbo_s) == (1, 10.0, 10.0, 30.0)
-    assert kpis.path_switches == 1
-    assert kpis.backup_fraction == pytest.approx(1 / 3)
     assert kpis.delivered_bits == 220.0
     assert kpis.unmet_bits == 160.0
     assert kpis.demand_satisfaction == pytest.approx(0.6)
@@ -78,7 +76,6 @@ def test_carrier_kpis_pool_scheduled_terminal_steps(group: ServiceGroup) -> None
     assert kpis.demand_met_fraction == pytest.approx(4 / 6)
     assert kpis.throughput_mean_bps == 8.5
     assert kpis.outage_count == 1
-    assert kpis.path_switches == 1
     assert kpis.fairness_jain == pytest.approx(1.6**2 / (2 * (0.36 + 1.0)))
     assert kpis.utilisation_mean == pytest.approx(3.25 / 3)
     assert kpis.utilisation_peak == 1.25
@@ -127,7 +124,7 @@ def test_service_group_from_terminal_performance() -> None:
         available=np.array([True, False]),
         reason=np.array([ReasonCode.OK, ReasonCode.HOP_DOWN]),
     )
-    performance = evaluate_terminals([evaluate_carrier([path])], share=[1.0], demand_bps=[50.0], packet_bits=1.0)
+    performance = evaluate_terminals([path], share=[1.0], demand_bps=[50.0], packet_bits=1.0)
 
     group = service_group(performance, demand_bps=[50.0], bandwidth_hz=25.0)
     partial = service_group(performance, demand_bps=[50.0], bandwidth_hz=25.0, scheduled=[[True], [False]])

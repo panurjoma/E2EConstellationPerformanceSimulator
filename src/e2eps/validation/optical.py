@@ -1,4 +1,4 @@
-"""Optical links of the plan's primary paths (ADR-E2EPS-039).
+"""Optical links of the plan's paths (ADR-E2EPS-039).
 
 - Tier 1 (rejects): a node cannot point lasers at more peers at once than its optical terminal ``count``. A link
   carried in both directions between two nodes uses one terminal at each end.
@@ -13,7 +13,7 @@ import numpy as np
 from e2eps.plan.adaptor import EntrySchedule
 from e2eps.scenario.adaptor import hop_link, optical_capacity_bps
 from e2eps.scenario.models import Gateway, LinkTechnology, Satellite, Scenario
-from e2eps.validation.geometry import primary_links
+from e2eps.validation.geometry import entry_links
 from e2eps.validation.violations import Rule, Tier, Violation, failing_steps
 from e2eps_perf.sinr import BoolArray
 from e2eps_perf.units import FloatArray
@@ -26,10 +26,10 @@ def _is_optical(tx: str, rx: str, *, scenario: Scenario) -> bool:
 def optical_peer_masks(
     schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int
 ) -> dict[str, dict[str, BoolArray]]:
-    """Steps at which each node holds an optical link with each peer on a primary path, either direction."""
+    """Steps at which each node holds an optical link with each peer on a plan path, either direction."""
     masks: dict[str, dict[str, BoolArray]] = {}
     for schedule in schedules:
-        for tx, rx in primary_links(schedule):
+        for tx, rx in entry_links(schedule):
             if not _is_optical(tx, rx, scenario=scenario):
                 continue
             for node, peer in ((tx, rx), (rx, tx)):
@@ -40,15 +40,13 @@ def optical_peer_masks(
 def optical_link_demand_bps(
     schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int
 ) -> dict[tuple[str, str], FloatArray]:
-    """Demand routed over each (transmitter, receiver) optical link by the primary paths, each terminal counted once."""
+    """Demand routed over each (transmitter, receiver) optical link by the terminal paths, each terminal counted once."""
     demand: dict[tuple[str, str], FloatArray] = {}
     for schedule in schedules:
         for terminal in schedule.terminals:
             links = {
                 hop
-                for path in terminal.paths
-                if path.rank == 0
-                for hop in zip(path.nodes[:-1], path.nodes[1:], strict=True)
+                for hop in zip(terminal.path.nodes[:-1], terminal.path.nodes[1:], strict=True)
                 if _is_optical(*hop, scenario=scenario)
             }
             for link in links:
@@ -121,7 +119,7 @@ def capacity_violations(demand: dict[tuple[str, str], FloatArray], *, scenario: 
 
 
 def optical_violations(schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int) -> list[Violation]:
-    """Terminal count (tier 1) and link capacity (tier 2) violations of the plan's primary paths."""
+    """Terminal count (tier 1) and link capacity (tier 2) violations of the plan's paths."""
     peers = optical_peer_masks(schedules, scenario=scenario, step_count=step_count)
     demand = optical_link_demand_bps(schedules, scenario=scenario, step_count=step_count)
     return terminal_count_violations(peers, scenario=scenario) + capacity_violations(demand, scenario=scenario)

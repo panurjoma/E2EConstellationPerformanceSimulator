@@ -44,9 +44,7 @@ def test_run_simulation_rejects_a_plan_outside_the_window(golden_plan: Plan, gol
     assert error.value.report.counts == {"no_entry_in_window": 1}
 
 
-def test_run_simulation_rejects_geometry_violations_of_primary_paths(
-    golden_scenario: Scenario, golden_time_base: TimeBase
-) -> None:
+def test_run_simulation_rejects_geometry_violations_of_plan_paths(golden_scenario: Scenario, golden_time_base: TimeBase) -> None:
     data = _load("plan.json")
     data["entries"][1]["end_utc"] = "2026-01-01T00:05:00Z"
     data["entries"][2]["start_utc"] = "2026-01-01T00:00:00Z"
@@ -73,8 +71,8 @@ def test_run_simulation_assembles_carrier_runs(golden_plan: Plan, golden_scenari
     assert c1.scheduled[:, 1].tolist() == [True] * 15 + [False] * 15
     assert (c1.performance.reason[15:, 1] == int(ReasonCode.NOT_SCHEDULED)).all()
     assert c1.demand_bps[[0, 20], 0].tolist() == [300e6, 400e6]
-    assert c1.performance.serving_path[:5, 0].tolist() == [1, 1, 1, 1, 0]
-    assert c1.reason_counts() == {"OK": 41}
+    assert c1.performance.available[:5, 0].tolist() == [False, False, False, False, True]
+    assert c1.reason_counts() == {"OK": 37, "HOP_DOWN": 4}
     assert c2.entry_index.tolist() == [-1] * 15 + [2] * 15
     assert c2.reason_counts() == {"OK": 15}
     assert result.kpis.validation is not None and result.kpis.validation.valid

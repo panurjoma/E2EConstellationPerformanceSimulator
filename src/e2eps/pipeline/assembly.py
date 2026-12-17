@@ -12,14 +12,13 @@ from typing import Any
 import numpy as np
 from numpy.typing import ArrayLike
 
-from e2eps.evaluator.carrier import NO_MODCOD, NO_PATH_SERVING
+from e2eps.evaluator.carrier import NO_MODCOD
 from e2eps.evaluator.models import IntArray, TerminalPerformance
 from e2eps_perf.diagnostics import ReasonCode
 from e2eps_perf.sinr import BoolArray
 from e2eps_perf.units import FloatArray
 
 UNSCHEDULED_FILL: dict[str, Any] = {
-    "serving_path": NO_PATH_SERVING,
     "capacity_bps": 0.0,
     "airtime_fraction": 0.0,
     "throughput_bps": 0.0,

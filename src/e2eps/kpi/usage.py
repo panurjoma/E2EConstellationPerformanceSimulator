@@ -1,10 +1,10 @@
 """Asset usage series of satellite and gateway interfaces from the scheduled plan and the evaluator outputs
 (ADR-E2EPS-030).
 
-RF power (transmit) and RF bandwidth (transmit and receive) follow what the plan allocates on primary paths at every
+RF power (transmit) and RF bandwidth (transmit and receive) follow what the plan allocates on its paths at every
 scheduled step, whether the link is up or not. Bandwidth counts each carrier once per interface, so frequency reuse
 across beams is not double counted. Optical capacity belongs to a link, not to a pool of terminals: each optical link
-of the plan is an asset at both ends (port ``optical:<peer>``), used by the throughput the terminals' serving paths
+of the plan is an asset at both ends (port ``optical:<peer>``), used by the throughput the terminals' paths
 carry over it against the link's data rate (ADR-E2EPS-039). User terminals are not assets here.
 """
 
@@ -17,7 +17,7 @@ import numpy as np
 from e2eps.evaluator.models import IntArray, TerminalPerformance
 from e2eps.network.state import interface_key
 from e2eps.pipeline.optical import plan_optical_links
-from e2eps.plan.adaptor import EntrySchedule, primary_link_power
+from e2eps.plan.adaptor import EntrySchedule, link_power
 from e2eps.scenario.adaptor import AnyNode, HopLink, Interface, hop_link
 from e2eps.scenario.models import Gateway, LinkTechnology, RfAntenna, Satellite, Scenario
 from e2eps_perf.sinr import BoolArray
@@ -141,10 +141,10 @@ def _key(scenario: Scenario, node_id: str, *, port: str, direction: Direction, r
 def carrier_masks(
     schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int
 ) -> dict[SideKey, dict[str, BoolArray]]:
-    """Steps at which each RF interface side ``(node, port, direction)`` carries each carrier on a primary path."""
+    """Steps at which each RF interface side ``(node, port, direction)`` carries each carrier on a plan path."""
     masks: dict[SideKey, dict[str, BoolArray]] = {}
     for schedule in schedules:
-        for tx, rx in primary_link_power(schedule):
+        for tx, rx in link_power(schedule):
             link = hop_link(scenario.node(tx), scenario.node(rx))
             if link.technology is not LinkTechnology.RF:
                 continue
@@ -159,7 +159,7 @@ def _rf_usage(
     usage: dict[AssetKey, UsageSeries], schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int
 ) -> None:
     for schedule in schedules:
-        for (tx, rx), watts in primary_link_power(schedule).items():
+        for (tx, rx), watts in link_power(schedule).items():
             link = hop_link(scenario.node(tx), scenario.node(rx))
             if link.technology is LinkTechnology.RF:
                 key = _key(scenario, tx, port=port_of(tx, link=link, peer=rx), direction=Direction.TX, resource=Resource.POWER)
@@ -179,14 +179,14 @@ def _optical_usage(
 ) -> None:
     for schedule, performance in zip(schedules, performances, strict=True):
         for member, terminal in enumerate(schedule.terminals):
-            for index, path in enumerate(terminal.paths):
-                carried = np.where(performance.serving_path[:, member] == index, performance.throughput_bps[:, member], 0.0)
-                for tx, rx in zip(path.nodes[:-1], path.nodes[1:], strict=True):
-                    link = hop_link(scenario.node(tx), scenario.node(rx))
-                    if link.technology is not LinkTechnology.OPTICAL:
-                        continue
-                    for key in _optical_link_keys(tx, rx, scenario=scenario):
-                        _add(usage, key, steps=schedule.steps, amount=carried)
+            path = terminal.path
+            carried = performance.throughput_bps[:, member]
+            for tx, rx in zip(path.nodes[:-1], path.nodes[1:], strict=True):
+                link = hop_link(scenario.node(tx), scenario.node(rx))
+                if link.technology is not LinkTechnology.OPTICAL:
+                    continue
+                for key in _optical_link_keys(tx, rx, scenario=scenario):
+                    _add(usage, key, steps=schedule.steps, amount=carried)
 
 
 def asset_usage(

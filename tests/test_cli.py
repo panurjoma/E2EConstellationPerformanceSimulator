@@ -37,7 +37,7 @@ def test_run_writes_report_and_prints_summary(tmp_path: Path, capsys: pytest.Cap
     assert report["percentiles"] == [50.0, 95.0]
     lines = capsys.readouterr().out.splitlines()
     assert lines[0].startswith("run: 30 steps, availability ")
-    assert lines[1].startswith("carrier c1: ") and lines[1].endswith("reasons [OK 41]")
+    assert lines[1].startswith("carrier c1: ") and lines[1].endswith("reasons [OK 37, HOP_DOWN 4]")
     assert lines[2].endswith("reasons [OK 15]")
     assert report["validation"]["valid"] is True
 

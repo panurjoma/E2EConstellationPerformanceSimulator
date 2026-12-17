@@ -24,46 +24,31 @@
           "routes": [
             {
               "terminal_id": "ut1",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs1",
-                    "sat1",
-                    "ut1"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    120.0
-                  ]
-                },
-                {
-                  "nodes": [
-                    "gw1",
-                    "sat1",
-                    "ut1"
-                  ],
-                  "tx_power_w": [
-                    100.0,
-                    120.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs1",
+                  "sat1",
+                  "ut1"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  120.0
+                ]
+              }
             },
             {
               "terminal_id": "ut2",
-              "paths": [
-                {
-                  "nodes": [
-                    "gw1",
-                    "sat1",
-                    "ut2"
-                  ],
-                  "tx_power_w": [
-                    100.0,
-                    120.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "gw1",
+                  "sat1",
+                  "ut2"
+                ],
+                "tx_power_w": [
+                  100.0,
+                  120.0
+                ]
+              }
             }
           ]
         }
@@ -87,51 +72,29 @@
           "routes": [
             {
               "terminal_id": "ut1",
-              "paths": [
-                {
-                  "nodes": [
-                    "gw1",
-                    "sat1",
-                    "ut1"
-                  ],
-                  "tx_power_w": [
-                    100.0,
-                    120.0
-                  ],
-                  "interference": [
-                    {
-                      "tx_db": 0.5
-                    },
-                    {
-                      "rx_db": 0.5,
-                      "tx_db": 1.0
-                    },
-                    {
-                      "rx_db": 2.0
-                    }
-                  ]
-                },
-                {
-                  "nodes": [
-                    "ogs1",
-                    "sat2",
-                    "ut1"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    120.0
-                  ],
-                  "interference": [
-                    {},
-                    {
-                      "tx_db": 1.0
-                    },
-                    {
-                      "rx_db": 2.0
-                    }
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "gw1",
+                  "sat1",
+                  "ut1"
+                ],
+                "tx_power_w": [
+                  100.0,
+                  120.0
+                ],
+                "interference": [
+                  {
+                    "tx_db": 0.5
+                  },
+                  {
+                    "rx_db": 0.5,
+                    "tx_db": 1.0
+                  },
+                  {
+                    "rx_db": 2.0
+                  }
+                ]
+              }
             }
           ]
         }
@@ -154,19 +117,17 @@
           "routes": [
             {
               "terminal_id": "ut2",
-              "paths": [
-                {
-                  "nodes": [
-                    "ut2",
-                    "sat2",
-                    "gw1"
-                  ],
-                  "tx_power_w": [
-                    20.0,
-                    50.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ut2",
+                  "sat2",
+                  "gw1"
+                ],
+                "tx_power_w": [
+                  20.0,
+                  50.0
+                ]
+              }
             }
           ]
         }

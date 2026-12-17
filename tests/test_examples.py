@@ -37,12 +37,11 @@ def test_constellation_example_has_the_demo_shape() -> None:
     plan, scenario, time_base = _study("constellation")
     satellites = [node for node in scenario.nodes if node.kind == "satellite"]
     isl_paths = [
-        path.nodes
+        route.path.nodes
         for entry in plan.entries
         for beam in entry.beams
         for route in beam.routes
-        for path in route.paths
-        if sum(node.startswith("sat") for node in path.nodes) > 1
+        if sum(node.startswith("sat") for node in route.path.nodes) > 1
     ]
 
     assert len(satellites) == 24

@@ -1,8 +1,7 @@
 """Plan view of a study: node tracks in geodetic coordinates per step and the scheduled paths of each plan entry.
 
-``paths`` of a terminal follow the scheduled order (beams in plan order, then primary and backups), the same order the
-``serving_path`` index of the run series refers to. Each satellite also carries one closed orbit ring over a period, in
-the Earth-fixed frame of the run epoch, and each path its hops with link class, technology and interfaces.
+Each terminal of an entry has one ``path`` in one beam. Each satellite also carries one closed orbit ring over a
+period, in the Earth-fixed frame of the run epoch, and each path its hops with link class, technology and interfaces.
 """
 
 from collections.abc import Sequence
@@ -71,21 +70,20 @@ class HopView(_Frozen):
 
 class PathView(_Frozen):
     beam_id: str
-    rank: int
     nodes: list[str]
     hops: list[HopView] = []
 
 
-class TerminalPaths(_Frozen):
+class TerminalPath(_Frozen):
     terminal_id: str
-    paths: list[PathView]
+    path: PathView
 
 
 class EntryView(_Frozen):
     entry_index: int
     carrier_id: str
     steps: list[int]
-    terminals: list[TerminalPaths]
+    terminals: list[TerminalPath]
 
 
 class PlanView(_Frozen):
@@ -188,10 +186,10 @@ def hop_view(tx_id: str, rx_id: str, *, scenario: Scenario) -> HopView:
     )
 
 
-def path_view(*, beam_id: str, rank: int, nodes: Sequence[str], scenario: Scenario | None = None) -> PathView:
+def path_view(*, beam_id: str, nodes: Sequence[str], scenario: Scenario | None = None) -> PathView:
     """A scheduled path, with its hops when ``scenario`` is given."""
     hops = [] if scenario is None else [hop_view(tx, rx, scenario=scenario) for tx, rx in pairwise(nodes)]
-    return PathView(beam_id=beam_id, rank=rank, nodes=list(nodes), hops=hops)
+    return PathView(beam_id=beam_id, nodes=list(nodes), hops=hops)
 
 
 def entry_view(schedule: EntrySchedule, *, scenario: Scenario | None = None) -> EntryView:
@@ -201,12 +199,9 @@ def entry_view(schedule: EntrySchedule, *, scenario: Scenario | None = None) -> 
         carrier_id=schedule.carrier_id,
         steps=[int(step) for step in schedule.steps],
         terminals=[
-            TerminalPaths(
+            TerminalPath(
                 terminal_id=terminal.terminal_id,
-                paths=[
-                    path_view(beam_id=path.beam_id, rank=path.rank, nodes=path.nodes, scenario=scenario)
-                    for path in terminal.paths
-                ],
+                path=path_view(beam_id=terminal.path.beam_id, nodes=terminal.path.nodes, scenario=scenario),
             )
             for terminal in schedule.terminals
         ],

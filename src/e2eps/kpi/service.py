@@ -19,7 +19,6 @@ from e2eps.kpi.stats import (
     mean_abs_change,
     outage_stats,
     ratio,
-    switch_count,
 )
 from e2eps_perf.sinr import BoolArray
 from e2eps_perf.units import FloatArray
@@ -40,7 +39,6 @@ class ServiceGroup:
     sinr_db: FloatArray
     margin_db: FloatArray
     modcod_index: IntArray
-    serving_path: IntArray
     available: BoolArray
     scheduled: BoolArray
     bandwidth_hz: FloatArray
@@ -72,7 +70,6 @@ def service_group(
         sinr_db=performance.sinr_db,
         margin_db=performance.margin_db,
         modcod_index=performance.modcod_index,
-        serving_path=performance.serving_path,
         available=performance.available,
         scheduled=np.ones(shape, dtype=np.bool_)
         if scheduled is None
@@ -113,8 +110,6 @@ class ServiceKpis:
     outage_mean_s: float
     outage_max_s: float
     mtbo_s: float
-    path_switches: int
-    backup_fraction: float
     delivered_bits: float
     unmet_bits: float
     demand_satisfaction: float
@@ -193,10 +188,6 @@ def service_kpis(
         outage_mean_s=outages.mean_s,
         outage_max_s=outages.max_s,
         mtbo_s=outages.mtbo_s,
-        path_switches=sum(
-            switch_count(group.serving_path[:, member], served=served[:, member]) for member in range(group.member_count)
-        ),
-        backup_fraction=masked_mean(group.serving_path > 0, valid=served),
         delivered_bits=delivered,
         unmet_bits=float(np.where(scheduled, np.maximum(group.demand_bps - throughput, 0.0), 0.0).sum()) * step_s,
         demand_satisfaction=ratio(throughput_volume, demand_volume),

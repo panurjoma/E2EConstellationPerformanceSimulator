@@ -2,7 +2,7 @@ from typing import Any
 
 import numpy as np
 
-from e2eps.plan.adaptor import EntrySchedule, TerminalSchedule
+from e2eps.plan.adaptor import EntrySchedule, PathTopology, TerminalSchedule
 from e2eps.plan.models import InterferenceMode, Plan
 from e2eps.scenario.models import Scenario
 from e2eps.validation.references import (
@@ -25,7 +25,7 @@ def _entry(carrier: str = "c1", *, terminal: str = "ut1", nodes: tuple[str, ...]
         "beams": [
             {
                 "beam_id": "b1",
-                "routes": [{"terminal_id": terminal, "paths": [{"nodes": list(nodes), "tx_power_w": [1.0] * (len(nodes) - 1)}]}],
+                "routes": [{"terminal_id": terminal, "path": {"nodes": list(nodes), "tx_power_w": [1.0] * (len(nodes) - 1)}}],
             }
         ],
     }
@@ -36,11 +36,13 @@ def _plan(*entries: dict[str, Any]) -> Plan:
 
 
 def _schedule(carrier: str, terminal: str, steps: list[int]) -> EntrySchedule:
+    empty = np.empty(0)
+    path = PathTopology(beam_id="b1", nodes=(), tx_power_w=empty, tx_delta_db=empty, rx_delta_db=empty)
     return EntrySchedule(
         carrier_id=carrier,
         entry_index=0,
         steps=np.array(steps),
-        terminals=(TerminalSchedule(terminal_id=terminal, share=1.0, demand_bps=1e6, paths=()),),
+        terminals=(TerminalSchedule(terminal_id=terminal, share=1.0, demand_bps=1e6, path=path),),
         interference_mode=InterferenceMode.DELTA_ONLY,
     )
 

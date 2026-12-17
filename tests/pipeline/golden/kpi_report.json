@@ -6,88 +6,86 @@
     99.0
   ],
   "run": {
-    "available_fraction": 1.0,
-    "demand_met_fraction": 1.0,
-    "throughput_mean_bps": 421666666.6666667,
+    "available_fraction": 0.9285714285714286,
+    "demand_met_fraction": 0.9285714285714286,
+    "throughput_mean_bps": 381666666.6666667,
     "throughput_percentiles_bps": {
       "p5": 50000000.00000001,
-      "p50": 475000000.0,
+      "p50": 450000000.0,
       "p95": 500000000.0,
       "p99": 500000000.0
     },
-    "goodput_mean_bps": 421355000.0,
-    "delay_mean_s": 0.009046909489623282,
+    "goodput_mean_bps": 381395000.0,
+    "delay_mean_s": 0.009110344208985923,
     "delay_percentiles_s": {
-      "p5": 0.007848845781882649,
-      "p50": 0.008756138583422477,
-      "p95": 0.010901168060195233,
-      "p99": 0.011223840792836512
+      "p5": 0.007835363093950169,
+      "p50": 0.008863650736514808,
+      "p95": 0.010944183053337346,
+      "p99": 0.01123627361835839
     },
-    "jitter_s": 0.002467702209414035,
-    "delay_change_mean_s": 0.00017264915946705564,
-    "capacity_mean_bps": 660511363.6363636,
-    "spectral_efficiency_bps_per_hz": 3.1107954545454546,
+    "jitter_s": 0.002372622881843582,
+    "delay_change_mean_s": 0.00015723573492014336,
+    "capacity_mean_bps": 650131118.8811189,
+    "spectral_efficiency_bps_per_hz": 3.1053321678321675,
     "sinr_percentiles_db": {
-      "p5": 16.965357858597535,
-      "p50": 19.36843704491827,
-      "p95": 21.940929838514748,
-      "p99": 22.644896184981086
+      "p5": 16.93861717195585,
+      "p50": 19.30004960012056,
+      "p95": 22.015749748295868,
+      "p99": 22.65471095164211
     },
     "margin_percentiles_db": {
-      "p5": 4.265357858597536,
-      "p50": 6.668437044918271,
-      "p95": 9.24092983851475,
-      "p99": 9.944896184981086
+      "p5": 4.238617171955851,
+      "p50": 6.600049600120558,
+      "p95": 9.315749748295868,
+      "p99": 9.95471095164211
     },
     "modcod_fraction": null,
     "outage_count": 0,
     "outage_mean_s": 0.0,
     "outage_max_s": 0.0,
     "mtbo_s": Infinity,
-    "path_switches": 1,
-    "backup_fraction": 0.07142857142857142,
-    "delivered_bits": 126406500000.0,
-    "unmet_bits": 0.0,
-    "demand_satisfaction": 1.0,
-    "loss_rate": 0.0007391304347825756,
+    "delivered_bits": 114418500000.0,
+    "unmet_bits": 12000000000.0,
+    "demand_satisfaction": 0.9051383399209486,
+    "loss_rate": 0.0007117903930130565,
     "utilisation_mean": null,
     "utilisation_peak": null,
-    "fairness_jain": 0.9999999999999998
+    "fairness_jain": 0.9955904643792205
   },
   "carriers": [
     {
-      "available_fraction": 1.0,
-      "demand_met_fraction": 1.0,
-      "throughput_mean_bps": 457692307.6923077,
+      "available_fraction": 0.9024390243902439,
+      "demand_met_fraction": 0.9024390243902439,
+      "throughput_mean_bps": 411538461.53846157,
       "throughput_percentiles_bps": {
-        "p5": 400000000.0,
-        "p50": 500000000.0,
+        "p5": 200000000.0,
+        "p50": 400000000.0,
         "p95": 500000000.0,
         "p99": 500000000.0
       },
-      "goodput_mean_bps": 457361538.46153843,
-      "delay_mean_s": 0.008683634861336161,
+      "goodput_mean_bps": 411253846.15384614,
+      "delay_mean_s": 0.008733513426030997,
       "delay_percentiles_s": {
-        "p5": 0.007798285702135847,
-        "p50": 0.008345300152652311,
-        "p95": 0.01073943740097815,
-        "p99": 0.011261865000048669
+        "p5": 0.00779012524478382,
+        "p50": 0.008386560904384544,
+        "p95": 0.01080404477767815,
+        "p99": 0.011275157714420036
       },
-      "jitter_s": 0.002916564847396358,
-      "delay_change_mean_s": 0.00019443334721018973,
+      "jitter_s": 0.002888596810035492,
+      "delay_change_mean_s": 0.00017534417430087071,
       "capacity_mean_bps": 795454545.4545454,
       "spectral_efficiency_bps_per_hz": 3.1818181818181817,
       "sinr_percentiles_db": {
-        "p5": 17.57313735389978,
-        "p50": 19.343947065569555,
-        "p95": 19.719957372440085,
-        "p99": 19.72328569323694
+        "p5": 17.518327047003478,
+        "p50": 19.227712786898124,
+        "p95": 19.720618177437437,
+        "p99": 19.72328731295761
       },
       "margin_percentiles_db": {
-        "p5": 4.873137353899782,
-        "p50": 6.643947065569556,
-        "p95": 7.019957372440086,
-        "p99": 7.023285693236938
+        "p5": 4.818327047003477,
+        "p50": 6.527712786898125,
+        "p95": 7.020618177437438,
+        "p99": 7.023287312957611
       },
       "modcod_fraction": [
         0.0,
@@ -101,15 +99,13 @@
       "outage_mean_s": 0.0,
       "outage_max_s": 0.0,
       "mtbo_s": Infinity,
-      "path_switches": 1,
-      "backup_fraction": 0.0975609756097561,
-      "delivered_bits": 118914000000.0,
-      "unmet_bits": 0.0,
-      "demand_satisfaction": 1.0,
-      "loss_rate": 0.0007226890756302229,
-      "utilisation_mean": 0.5753846153846154,
+      "delivered_bits": 106926000000.0,
+      "unmet_bits": 12000000000.0,
+      "demand_satisfaction": 0.8991596638655462,
+      "loss_rate": 0.0006915887850467151,
+      "utilisation_mean": 0.5173626373626374,
       "utilisation_peak": 0.6285714285714286,
-      "fairness_jain": 1.0,
+      "fairness_jain": 0.9948014440433215,
       "carrier_id": "c1"
     },
     {
@@ -158,8 +154,6 @@
       "outage_mean_s": 0.0,
       "outage_max_s": 0.0,
       "mtbo_s": Infinity,
-      "path_switches": 0,
-      "backup_fraction": 0.0,
       "delivered_bits": 7492500000.000001,
       "unmet_bits": 0.0,
       "demand_satisfaction": 1.0000000000000002,
@@ -172,38 +166,38 @@
   ],
   "terminals": [
     {
-      "available_fraction": 1.0,
-      "demand_met_fraction": 1.0,
-      "throughput_mean_bps": 342307692.3076923,
+      "available_fraction": 0.8461538461538461,
+      "demand_met_fraction": 0.8461538461538461,
+      "throughput_mean_bps": 296153846.15384614,
       "throughput_percentiles_bps": {
-        "p5": 300000000.0,
+        "p5": 0.0,
         "p50": 300000000.0,
         "p95": 400000000.0,
         "p99": 400000000.0
       },
-      "goodput_mean_bps": 342092307.6923077,
-      "delay_mean_s": 0.008920416336455815,
+      "goodput_mean_bps": 295984615.38461536,
+      "delay_mean_s": 0.009051074683984275,
       "delay_percentiles_s": {
-        "p5": 0.007767683987065745,
-        "p50": 0.008597259289279843,
-        "p95": 0.010981715063603157,
-        "p99": 0.011311712678941297
+        "p5": 0.007759523529713718,
+        "p50": 0.00880533599127675,
+        "p95": 0.01104632244030316,
+        "p99": 0.011325005393312663
       },
-      "jitter_s": 0.0027144533896614545,
-      "delay_change_mean_s": 0.00025370287669397194,
-      "capacity_mean_bps": 795454545.4545453,
-      "spectral_efficiency_bps_per_hz": 3.181818181818182,
+      "jitter_s": 0.002519669402035912,
+      "delay_change_mean_s": 0.00023415143759723976,
+      "capacity_mean_bps": 795454545.4545455,
+      "spectral_efficiency_bps_per_hz": 3.1818181818181817,
       "sinr_percentiles_db": {
-        "p5": 19.105221728051866,
-        "p50": 19.579445544328713,
-        "p95": 19.722435391180156,
-        "p99": 19.72329176718946
+        "p5": 19.090519252067764,
+        "p50": 19.590535024749588,
+        "p95": 19.723096196177508,
+        "p99": 19.723293386910132
       },
       "margin_percentiles_db": {
-        "p5": 6.405221728051867,
-        "p50": 6.879445544328714,
-        "p95": 7.0224353911801565,
-        "p99": 7.023291767189461
+        "p5": 6.390519252067767,
+        "p50": 6.890535024749589,
+        "p95": 7.023096196177509,
+        "p99": 7.023293386910134
       },
       "modcod_fraction": [
         0.0,
@@ -213,17 +207,15 @@
         0.0,
         1.0
       ],
-      "outage_count": 0,
-      "outage_mean_s": 0.0,
-      "outage_max_s": 0.0,
-      "mtbo_s": Infinity,
-      "path_switches": 1,
-      "backup_fraction": 0.15384615384615385,
-      "delivered_bits": 88944000000.0,
-      "unmet_bits": 0.0,
-      "demand_satisfaction": 1.0,
-      "loss_rate": 0.0006292134831460405,
-      "utilisation_mean": 0.4303296703296704,
+      "outage_count": 1,
+      "outage_mean_s": 40.0,
+      "outage_max_s": 40.0,
+      "mtbo_s": 220.0,
+      "delivered_bits": 76956000000.0,
+      "unmet_bits": 12000000000.0,
+      "demand_satisfaction": 0.8651685393258427,
+      "loss_rate": 0.0005714285714285561,
+      "utilisation_mean": 0.44000000000000017,
       "utilisation_peak": 0.5028571428571429,
       "fairness_jain": null,
       "carrier_id": "c1",
@@ -240,15 +232,15 @@
         "p99": 200000000.0
       },
       "goodput_mean_bps": 199800000.0,
-      "delay_mean_s": 0.008273213637795429,
+      "delay_mean_s": 0.008267756914366186,
       "delay_percentiles_s": {
         "p5": 0.008016736579440272,
         "p50": 0.008183983812056287,
-        "p95": 0.008786733623568065,
-        "p99": 0.008892996595830505
+        "p95": 0.008766270910708404,
+        "p99": 0.008872533882970844
       },
-      "jitter_s": 0.0007090127837742176,
-      "delay_change_mean_s": 0.00008859490170343575,
+      "jitter_s": 0.0006885500709145568,
+      "delay_change_mean_s": 0.00008713327935631713,
       "capacity_mean_bps": 795454545.4545454,
       "spectral_efficiency_bps_per_hz": 3.1818181818181817,
       "sinr_percentiles_db": {
@@ -275,8 +267,6 @@
       "outage_mean_s": 0.0,
       "outage_max_s": 0.0,
       "mtbo_s": Infinity,
-      "path_switches": 0,
-      "backup_fraction": 0.0,
       "delivered_bits": 29970000000.0,
       "unmet_bits": 0.0,
       "demand_satisfaction": 1.0,
@@ -333,8 +323,6 @@
       "outage_mean_s": 0.0,
       "outage_max_s": 0.0,
       "mtbo_s": Infinity,
-      "path_switches": 0,
-      "backup_fraction": 0.0,
       "delivered_bits": 7492500000.000001,
       "unmet_bits": 0.0,
       "demand_satisfaction": 1.0000000000000002,
@@ -406,21 +394,6 @@
         "utilisation_mean": 0.011,
         "utilisation_peak": 0.03,
         "utilisation_p95": 0.03,
-        "over_capacity_fraction": 0.0
-      },
-      {
-        "node_kind": "gateway",
-        "node_id": "ogs1",
-        "port": "optical:sat2",
-        "direction": "tx",
-        "resource": "throughput",
-        "capacity": 10000000000.0,
-        "used_mean": 0.0,
-        "used_peak": 0.0,
-        "used_p95": 0.0,
-        "utilisation_mean": 0.0,
-        "utilisation_peak": 0.0,
-        "utilisation_p95": 0.0,
         "over_capacity_fraction": 0.0
       },
       {
@@ -576,21 +549,6 @@
       {
         "node_kind": "satellite",
         "node_id": "sat2",
-        "port": "optical:ogs1",
-        "direction": "rx",
-        "resource": "throughput",
-        "capacity": 10000000000.0,
-        "used_mean": 0.0,
-        "used_peak": 0.0,
-        "used_p95": 0.0,
-        "utilisation_mean": 0.0,
-        "utilisation_peak": 0.0,
-        "utilisation_p95": 0.0,
-        "over_capacity_fraction": 0.0
-      },
-      {
-        "node_kind": "satellite",
-        "node_id": "sat2",
         "port": "user",
         "direction": "rx",
         "resource": "bandwidth",
@@ -686,13 +644,13 @@
         "port": null,
         "direction": "tx",
         "resource": "throughput",
-        "capacity": 20000000000.0,
+        "capacity": 10000000000.0,
         "used_mean": 110000000.0,
         "used_peak": 300000000.0,
         "used_p95": 300000000.0,
-        "utilisation_mean": 0.0055,
-        "utilisation_peak": 0.015,
-        "utilisation_p95": 0.015,
+        "utilisation_mean": 0.011,
+        "utilisation_peak": 0.03,
+        "utilisation_p95": 0.03,
         "over_capacity_fraction": 0.0
       },
       {
@@ -799,21 +757,6 @@
         "utilisation_peak": 0.07142857142857142,
         "utilisation_p95": 0.07142857142857142,
         "over_capacity_fraction": 0.0
-      },
-      {
-        "node_kind": "satellite",
-        "node_id": "sat2",
-        "port": null,
-        "direction": "rx",
-        "resource": "throughput",
-        "capacity": 10000000000.0,
-        "used_mean": 0.0,
-        "used_peak": 0.0,
-        "used_p95": 0.0,
-        "utilisation_mean": 0.0,
-        "utilisation_peak": 0.0,
-        "utilisation_p95": 0.0,
-        "over_capacity_fraction": 0.0
       }
     ],
     "fleet": [
@@ -868,13 +811,13 @@
         "port": null,
         "direction": "tx",
         "resource": "throughput",
-        "capacity": 20000000000.0,
+        "capacity": 10000000000.0,
         "used_mean": 110000000.0,
         "used_peak": 300000000.0,
         "used_p95": 300000000.0,
-        "utilisation_mean": 0.0055,
-        "utilisation_peak": 0.015,
-        "utilisation_p95": 0.015,
+        "utilisation_mean": 0.011,
+        "utilisation_peak": 0.03,
+        "utilisation_p95": 0.03,
         "over_capacity_fraction": 0.0
       },
       {
@@ -928,13 +871,13 @@
         "port": null,
         "direction": "rx",
         "resource": "throughput",
-        "capacity": 20000000000.0,
+        "capacity": 10000000000.0,
         "used_mean": 110000000.0,
         "used_peak": 300000000.0,
         "used_p95": 300000000.0,
-        "utilisation_mean": 0.0055,
-        "utilisation_peak": 0.015,
-        "utilisation_p95": 0.015,
+        "utilisation_mean": 0.011,
+        "utilisation_peak": 0.03,
+        "utilisation_p95": 0.03,
         "over_capacity_fraction": 0.0
       }
     ]

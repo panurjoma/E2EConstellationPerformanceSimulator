@@ -10,9 +10,9 @@ from e2eps.plan.adaptor import (
     _path_topology,
     _terminal_schedule,
     carrier_step_index,
+    link_power,
     node_power_w,
     plan_deltas_db,
-    primary_link_power,
     schedule_plan,
     step_offsets_s,
     steps_in_interval,
@@ -28,38 +28,34 @@ def _forward(terminal: str, *, sat: str = "sat1", gw: str = "gw1", gw_power: flo
 
 
 def _entry(*, carrier_id: str = "c1", start_s: float = 0.0, end_s: float = 30.0, gw_power: float = 50.0) -> PlanEntry:
-    """Forward carrier: two terminals share gw1->sat1 on beam b1; t1 also has a backup and an overlapping beam b2."""
+    """Forward carrier: t1 and t2 share gw1->sat1 on beam b1; t3 is served on beam b2 through sat2."""
     return PlanEntry.model_validate(
         {
             "carrier_id": carrier_id,
             "start_utc": EPOCH + timedelta(seconds=start_s),
             "end_utc": EPOCH + timedelta(seconds=end_s),
             "terminals": [
-                {"terminal_id": "t1", "share": 0.6, "demand_bps": 5e6},
-                {"terminal_id": "t2", "share": 0.4, "demand_bps": 2e6},
+                {"terminal_id": "t1", "share": 0.5, "demand_bps": 5e6},
+                {"terminal_id": "t2", "share": 0.3, "demand_bps": 2e6},
+                {"terminal_id": "t3", "share": 0.2, "demand_bps": 1e6},
             ],
             "beams": [
                 {
                     "beam_id": "b1",
                     "routes": [
-                        {
-                            "terminal_id": "t1",
-                            "paths": [_forward("t1", gw_power=gw_power), _forward("t1", gw="gw2", gw_power=30.0)],
-                        },
-                        {"terminal_id": "t2", "paths": [_forward("t2", gw_power=gw_power)]},
+                        {"terminal_id": "t1", "path": _forward("t1", gw_power=gw_power)},
+                        {"terminal_id": "t2", "path": _forward("t2", gw_power=gw_power)},
                     ],
                 },
                 {
                     "beam_id": "b2",
                     "routes": [
                         {
-                            "terminal_id": "t1",
-                            "paths": [
-                                {
-                                    **_forward("t1", sat="sat2", gw_power=20.0),
-                                    "interference": [{"tx_db": 0.5}, {"rx_db": 1.0}, {}],
-                                }
-                            ],
+                            "terminal_id": "t3",
+                            "path": {
+                                **_forward("t3", sat="sat2", gw_power=20.0),
+                                "interference": [{"tx_db": 0.5}, {"rx_db": 1.0}, {}],
+                            },
                         }
                     ],
                 },
@@ -99,34 +95,30 @@ def test_plan_deltas_map_node_sides_onto_hops() -> None:
 def test_path_topology_marks_missing_deltas_as_nan() -> None:
     path = NodePath(nodes=("t1", "sat1", "gw1"), tx_power_w=(2.0, 20.0))
 
-    topology = _path_topology(path, beam_id="b1", rank=1)
+    topology = _path_topology(path, beam_id="b1")
 
     assert np.isnan(topology.tx_delta_db).all() and np.isnan(topology.rx_delta_db).all()
     assert topology.tx_delta_db.shape == (2,)
     assert topology.tx_power_w.tolist() == [2.0, 20.0]
-    assert (topology.beam_id, topology.rank) == ("b1", 1)
+    assert topology.beam_id == "b1"
 
 
-def test_terminal_schedule_orders_beams_then_backups() -> None:
-    schedule = _terminal_schedule(_entry(), terminal_id="t1")
+def test_terminal_schedule_takes_the_path_of_the_terminal_beam() -> None:
+    schedule = _terminal_schedule(_entry(), terminal_id="t3")
 
-    assert [(path.beam_id, path.rank, path.nodes[0]) for path in schedule.paths] == [
-        ("b1", 0, "gw1"),
-        ("b1", 1, "gw2"),
-        ("b2", 0, "gw1"),
-    ]
-    assert schedule.paths[2].tx_delta_db.tolist() == pytest.approx([0.5, np.nan], nan_ok=True)
-    assert schedule.paths[2].rx_delta_db.tolist() == pytest.approx([1.0, np.nan], nan_ok=True)
-    assert (schedule.share, schedule.demand_bps) == (0.6, 5e6)
+    assert (schedule.path.beam_id, schedule.path.nodes) == ("b2", ("gw1", "sat2", "t3"))
+    assert schedule.path.tx_delta_db.tolist() == pytest.approx([0.5, np.nan], nan_ok=True)
+    assert schedule.path.rx_delta_db.tolist() == pytest.approx([1.0, np.nan], nan_ok=True)
+    assert (schedule.share, schedule.demand_bps) == (0.2, 1e6)
 
 
 def test_entry_schedule_keeps_terminal_order_and_shares() -> None:
     schedule = _entry_schedule(_entry(), entry_index=3, steps=np.array([0, 1]))
 
-    assert [terminal.terminal_id for terminal in schedule.terminals] == ["t1", "t2"]
-    assert [len(terminal.paths) for terminal in schedule.terminals] == [3, 1]
-    assert schedule.share.tolist() == pytest.approx([0.6, 0.4])
-    assert schedule.demand_bps.tolist() == [5e6, 2e6]
+    assert [terminal.terminal_id for terminal in schedule.terminals] == ["t1", "t2", "t3"]
+    assert [terminal.path.beam_id for terminal in schedule.terminals] == ["b1", "b1", "b2"]
+    assert schedule.share.tolist() == pytest.approx([0.5, 0.3, 0.2])
+    assert schedule.demand_bps.tolist() == [5e6, 2e6, 1e6]
     assert schedule.interference_mode is InterferenceMode.DELTA_ONLY
 
 
@@ -154,15 +146,15 @@ def test_carrier_step_index_maps_steps_to_active_schedule() -> None:
     assert carrier_step_index(schedules, carrier_id="c2", step_count=6).tolist() == [1, 1, 1, -1, -1, -1]
 
 
-def test_primary_link_power_counts_a_shared_feeder_link_once_and_ignores_backups() -> None:
+def test_link_power_counts_a_shared_feeder_link_once() -> None:
     schedule = _entry_schedule(_entry(), entry_index=0, steps=np.array([0]))
 
-    assert primary_link_power(schedule) == {
+    assert link_power(schedule) == {
         ("gw1", "sat1"): 50.0,
         ("sat1", "t1"): 10.0,
         ("sat1", "t2"): 10.0,
         ("gw1", "sat2"): 20.0,
-        ("sat2", "t1"): 10.0,
+        ("sat2", "t3"): 10.0,
     }
 
 
@@ -174,4 +166,4 @@ def test_node_power_couples_carriers_through_a_shared_gateway() -> None:
 
     assert power["gw1"].tolist() == [70.0, 130.0, 130.0, 60.0, 60.0, 60.0]
     assert power["sat1"].tolist() == [20.0, 40.0, 40.0, 20.0, 20.0, 20.0]
-    assert "gw2" not in power
+    assert set(power) == {"gw1", "sat1", "sat2"}

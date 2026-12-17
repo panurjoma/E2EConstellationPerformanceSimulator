@@ -104,16 +104,15 @@ class NodePath(_Frozen):
 
 
 class TerminalRoute(_Frozen):
-    """Primary path followed by ordered backups for one terminal; each starts (return) or ends (forward) at it."""
+    """The single path of one terminal; it starts (return) or ends (forward) at the terminal."""
 
     terminal_id: str = Field(min_length=1)
-    paths: tuple[NodePath, ...] = Field(min_length=1)
+    path: NodePath
 
     @model_validator(mode="after")
     def _check_endpoint(self) -> Self:
-        for path in self.paths:
-            if self.terminal_id not in (path.nodes[0], path.nodes[-1]):
-                raise ValueError(f"every path of terminal {self.terminal_id} must start or end at it")
+        if self.terminal_id not in (self.path.nodes[0], self.path.nodes[-1]):
+            raise ValueError(f"the path of terminal {self.terminal_id} must start or end at it")
         return self
 
 
@@ -131,6 +130,19 @@ class BeamAssignment(_Frozen):
         return self
 
 
+def _check_single_beam(beams: tuple[BeamAssignment, ...]) -> None:
+    """A terminal has exactly one path per entry, so it is routed in one beam only (no overlapping beams)."""
+    seen: dict[str, str] = {}
+    for beam in beams:
+        for route in beam.routes:
+            first = seen.setdefault(route.terminal_id, beam.beam_id)
+            if first != beam.beam_id:
+                raise ValueError(
+                    f"terminal {route.terminal_id} is routed in beams {first} and {beam.beam_id}; "
+                    "a terminal has one path in one beam per entry"
+                )
+
+
 def _check_shared_links(beams: tuple[BeamAssignment, ...]) -> None:
     """A link shared by several terminal paths of one carrier is one signal, so it must have one transmit power and
     one (tx, rx) interference delta. Different links into or out of the same node may differ (ADR-E2EPS-028)."""
@@ -138,16 +150,16 @@ def _check_shared_links(beams: tuple[BeamAssignment, ...]) -> None:
     deltas: dict[tuple[str, str], tuple[float | None, float | None]] = {}
     for beam in beams:
         for route in beam.routes:
-            for path in route.paths:
-                for link, watts, delta in zip(path.links, path.tx_power_w, path.link_deltas_db, strict=True):
-                    if power.setdefault(link, watts) != watts:
-                        raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
-                    if deltas.setdefault(link, delta) != delta:
-                        raise ValueError(f"link {link[0]}->{link[1]} has different interference deltas in one entry")
+            path = route.path
+            for link, watts, delta in zip(path.links, path.tx_power_w, path.link_deltas_db, strict=True):
+                if power.setdefault(link, watts) != watts:
+                    raise ValueError(f"link {link[0]}->{link[1]} has different tx_power_w in one entry")
+                if deltas.setdefault(link, delta) != delta:
+                    raise ValueError(f"link {link[0]}->{link[1]} has different interference deltas in one entry")
 
 
 class PlanEntry(_Frozen):
-    """Assignment of one carrier ID over ``[start_utc, end_utc)``; its beams overlap (availability is the OR)."""
+    """Assignment of one carrier ID over ``[start_utc, end_utc)``; each terminal has one path in one of its beams."""
 
     carrier_id: str = Field(min_length=1)
     start_utc: AwareDatetime
@@ -168,6 +180,7 @@ class PlanEntry(_Frozen):
         beam_ids = [beam.beam_id for beam in self.beams]
         if len(set(beam_ids)) != len(beam_ids):
             raise ValueError("beam_id must be unique within an entry")
+        _check_single_beam(self.beams)
         routed = {route.terminal_id for beam in self.beams for route in beam.routes}
         if routed != set(terminal_ids):
             raise ValueError("every terminal needs a route and every route needs a listed terminal")
@@ -177,7 +190,7 @@ class PlanEntry(_Frozen):
         return self
 
     def paths(self) -> tuple[NodePath, ...]:
-        return tuple(path for beam in self.beams for route in beam.routes for path in route.paths)
+        return tuple(route.path for beam in self.beams for route in beam.routes)
 
 
 class Plan(_Frozen):
