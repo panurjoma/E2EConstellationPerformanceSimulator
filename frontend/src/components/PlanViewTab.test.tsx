@@ -65,6 +65,7 @@ describe("PlanViewTab", () => {
     await loadExample(fakeClient({ planView: () => Promise.resolve(ISL_VIEW) }));
     fireEvent.click(screen.getByText("Show plan view"));
     await screen.findByLabelText("Step control");
+    await waitFor(() => expect(globeInstances[0]).toBeDefined());
     expect(lastCall(globeInstances[0]!, "globeImageUrl")).toEqual(["/textures/earth-blue-marble.jpg"]);
     const nodeIds = () => (lastCall(globeInstances[0]!, "htmlElementsData")?.[0] as { id: string }[]).map((node) => node.id);
     const pathKinds = () => new Set((lastCall(globeInstances[0]!, "pathsData")?.[0] as { kind: string }[]).map((path) => path.kind));

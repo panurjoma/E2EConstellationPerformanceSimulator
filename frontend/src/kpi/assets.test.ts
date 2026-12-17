@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import { assetRecord, RUN_RESULT } from "../test/fixtures";
 import {
   capacityText,
+  defaultMeasure,
   heatmapLayout,
   interfaceKey,
   interfaceLabel,
@@ -81,14 +82,41 @@ describe("heatmapLayout", () => {
 });
 
 describe("interfaceTraces", () => {
-  it("draws the use and the capacity line", () => {
-    const traces = interfaceTraces(series[0]!, offsets);
-    expect(traces.map((trace) => trace.name)).toEqual(["Used (W)", "Capacity"]);
-    expect(traces[1]).toMatchObject({ y: [200, 200, 200] });
+  it("draws each interface's use and its capacity line in the same colour", () => {
+    const traces = interfaceTraces([series[0]!, series[1]!], offsets) as { name: string; y: unknown; line: { color: string; dash?: string } }[];
+    expect(traces.map((trace) => trace.name)).toEqual(["sat1 user tx used", "sat1 user tx capacity", "gw1 feeder tx used"]);
+    expect(traces[1]).toMatchObject({ y: [200, 200, 200], line: { dash: "dash" } });
+    expect(traces[1]!.line.color).toBe(traces[0]!.line.color);
+    expect(traces[2]!.line.color).not.toBe(traces[0]!.line.color);
   });
 
-  it("has no capacity line without a capacity", () => {
-    expect(interfaceTraces(series[1]!, offsets).map((trace) => trace.name)).toEqual(["Used (Hz)"]);
+  it("shows bandwidth in MHz", () => {
+    const [used] = interfaceTraces([series[1]!], offsets) as { y: (number | null)[] }[];
+    expect(used!.y).toEqual(series[1]!.used.map((value) => (value === null ? null : value * 1e-6)));
+  });
+});
+
+describe("defaultMeasure", () => {
+  it("is utilisation only when every interface has a capacity", () => {
+    expect(defaultMeasure([records[0]!])).toBe("utilisation");
+    expect(defaultMeasure([records[0]!, records[1]!])).toBe("used");
+  });
+});
+
+describe("used measure", () => {
+  it("draws mean and peak use in the display unit without a capacity line", () => {
+    const bandwidth = usedInterfaces(records, "bandwidth");
+    const [mean] = utilisationBars(bandwidth, { measure: "used" });
+    expect(mean).toMatchObject({ y: [bandwidth[0]!.used_mean! * 1e-6] });
+    const layout = utilisationLayout("bandwidth", { measure: "used" });
+    expect(layout.title).toEqual({ text: "Interface bandwidth use" });
+    expect(layout.shapes).toEqual([]);
+  });
+
+  it("keeps interfaces without a capacity in the heatmap", () => {
+    const [heatmap] = utilisationHeatmap(series, [interfaceKey(series[1]!)], offsets, { measure: "used" }) as { y: string[]; colorbar: unknown }[];
+    expect(heatmap!.y).toEqual(["gw1 feeder tx"]);
+    expect(heatmap!.colorbar).toEqual({ title: { text: "MHz" } });
   });
 });
 

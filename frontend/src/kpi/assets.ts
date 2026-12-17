@@ -7,6 +7,31 @@ export const RESOURCES: readonly AssetResource[] = ["power", "bandwidth", "throu
 
 export const RESOURCE_UNITS: Record<AssetResource, string> = { power: "W", bandwidth: "Hz", throughput: "bps" };
 
+/** Unit the charts show each resource's used amount in, and the factor from the report's unit. */
+export const DISPLAY_UNITS: Record<AssetResource, { unit: string; scale: number }> = {
+  power: { unit: "W", scale: 1 },
+  bandwidth: { unit: "MHz", scale: 1e-6 },
+  throughput: { unit: "Mbps", scale: 1e-6 },
+};
+
+/** Charts show utilisation against capacity, or the used amount when an interface has no capacity. */
+export type Measure = "utilisation" | "used";
+
+const SERIES_COLORS = ["#669bbc", "#f3a712", "#2ca58d", "#b8b8ff", "#a8c686", "#8e44ad", "#17becf", "#e4572e"];
+
+function hasCapacity(item: { capacity: Metric }): boolean {
+  return item.capacity !== null && item.capacity > 0;
+}
+
+/** Utilisation when every interface has a capacity, otherwise the used amount, so no interface drops out. */
+export function defaultMeasure(records: AssetUsageRecord[]): Measure {
+  return records.every(hasCapacity) ? "utilisation" : "used";
+}
+
+function display(value: Metric, resource: AssetResource): number | null {
+  return value === null ? null : value * DISPLAY_UNITS[resource].scale;
+}
+
 interface InterfaceId {
   node_kind: string;
   node_id: string | null;
@@ -35,23 +60,32 @@ function percent(value: Metric): number | null {
   return value === null ? null : value * 100;
 }
 
-/** Mean and peak utilisation bars per interface; interfaces without a capacity have no bar. */
-export function utilisationBars(records: AssetUsageRecord[]): Data[] {
+/** Mean and peak bars per interface: utilisation in % (interfaces without a capacity have no bar) or the used amount. */
+export function utilisationBars(records: AssetUsageRecord[], { measure = "utilisation" }: { measure?: Measure } = {}): Data[] {
   const labels = records.map(interfaceLabel);
+  const [mean, peak] =
+    measure === "utilisation"
+      ? [records.map((record) => percent(record.utilisation_mean)), records.map((record) => percent(record.utilisation_peak))]
+      : [records.map((record) => display(record.used_mean, record.resource)), records.map((record) => display(record.used_peak, record.resource))];
   return [
-    { type: "bar", name: "Mean", x: labels, y: records.map((record) => percent(record.utilisation_mean)), marker: { color: "#669bbc" } },
-    { type: "bar", name: "Peak", x: labels, y: records.map((record) => percent(record.utilisation_peak)), marker: { color: "#e4572e" } },
+    { type: "bar", name: "Mean", x: labels, y: mean, marker: { color: "#669bbc" } },
+    { type: "bar", name: "Peak", x: labels, y: peak, marker: { color: "#e4572e" } },
   ];
 }
 
-/** Bar layout with a dashed line at the 100 % capacity limit. */
-export function utilisationLayout(resource: AssetResource): Partial<Layout> {
+/** Bar layout; utilisation has a dashed line at the 100 % capacity limit. */
+export function utilisationLayout(resource: AssetResource, { measure = "utilisation" }: { measure?: Measure } = {}): Partial<Layout> {
+  const utilisation = measure === "utilisation";
   return {
-    title: { text: `Interface ${resource} utilisation` },
+    title: { text: utilisation ? `Interface ${resource} utilisation` : `Interface ${resource} use` },
     barmode: "group",
     xaxis: { type: "category", automargin: true },
-    yaxis: { title: { text: "Utilisation (%)" }, gridcolor: "#243247", rangemode: "tozero" },
-    shapes: [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 100, y1: 100, line: { color: "#d62728", dash: "dash", width: 1 } }],
+    yaxis: {
+      title: { text: utilisation ? "Utilisation (%)" : `Used (${DISPLAY_UNITS[resource].unit})` },
+      gridcolor: "#243247",
+      rangemode: "tozero",
+    },
+    shapes: utilisation ? [{ type: "line", xref: "paper", x0: 0, x1: 1, y0: 100, y1: 100, line: { color: "#d62728", dash: "dash", width: 1 } }] : [],
     paper_bgcolor: "#0b1320",
     plot_bgcolor: "#0b1320",
     font: { color: "#e6edf3" },
@@ -61,23 +95,35 @@ export function utilisationLayout(resource: AssetResource): Partial<Layout> {
   };
 }
 
-/** Utilisation in % per interface (rows) and step (columns) of the series with a capacity. */
-export function utilisationHeatmap(series: AssetStepSeries[], keys: string[], offsetsS: number[]): Data[] {
+/**
+ * Per interface (rows) and step (columns): utilisation in % of the series with a capacity, or the used amount of every
+ * series.
+ */
+export function utilisationHeatmap(
+  series: AssetStepSeries[],
+  keys: string[],
+  offsetsS: number[],
+  { measure = "utilisation" }: { measure?: Measure } = {},
+): Data[] {
+  const utilisation = measure === "utilisation";
   const rows = keys
     .map((key) => series.find((item) => interfaceKey(item) === key))
-    .filter((item): item is AssetStepSeries => item !== undefined && item.capacity !== null && item.capacity > 0);
+    .filter((item): item is AssetStepSeries => item !== undefined && (!utilisation || hasCapacity(item)));
+  const unit = rows[0] ? DISPLAY_UNITS[rows[0].resource].unit : "";
+  const scale = utilisation ? { zmin: 0, zmax: 100 } : { zmin: 0 };
   return [
     {
       type: "heatmap",
       x: offsetsS,
       y: rows.map(interfaceLabel),
-      z: rows.map((row) => row.used.map((value) => (value === null ? null : (value / (row.capacity as number)) * 100))),
-      zmin: 0,
-      zmax: 100,
+      z: rows.map((row) =>
+        row.used.map((value) => (value === null ? null : utilisation ? (value / (row.capacity as number)) * 100 : display(value, row.resource))),
+      ),
+      ...scale,
       colorscale: "YlOrRd",
       reversescale: true,
-      colorbar: { title: { text: "%" } },
-      hovertemplate: "%{y} · %{x} s · %{z:.1f} %<extra></extra>",
+      colorbar: { title: { text: utilisation ? "%" : unit } },
+      hovertemplate: `%{y} · %{x} s · %{z:.1f} ${utilisation ? "%" : unit}<extra></extra>`,
     },
   ];
 }
@@ -87,25 +133,30 @@ export function heatmapLayout(layout: Partial<Layout>): Partial<Layout> {
   return { ...layout, yaxis: { ...layout.yaxis, autorange: "reversed" } };
 }
 
-/** Used amount over the steps with the capacity as a dashed line. */
-export function interfaceTraces(series: AssetStepSeries, offsetsS: number[]): Data[] {
-  const unit = RESOURCE_UNITS[series.resource];
-  const traces: Data[] = [{ type: "scatter", mode: "lines+markers", name: `Used (${unit})`, x: offsetsS, y: series.used, line: { color: "#669bbc" } }];
-  if (series.capacity !== null) {
-    traces.push({
+/** Used amount of each interface over the steps, in its display unit, with its capacity as a dashed line of the same colour. */
+export function interfaceTraces(series: AssetStepSeries[], offsetsS: number[]): Data[] {
+  return series.flatMap((item, index) => {
+    const color = SERIES_COLORS[index % SERIES_COLORS.length] as string;
+    const label = interfaceLabel(item);
+    const used: Data = {
       type: "scatter",
-      mode: "lines",
-      name: "Capacity",
+      mode: "lines+markers",
+      name: `${label} used`,
       x: offsetsS,
-      y: offsetsS.map(() => series.capacity),
-      line: { color: "#d62728", dash: "dash" },
-    });
-  }
-  return traces;
+      y: item.used.map((value) => display(value, item.resource)),
+      line: { color },
+    };
+    if (item.capacity === null) {
+      return [used];
+    }
+    const capacity = display(item.capacity, item.resource);
+    return [used, { type: "scatter", mode: "lines", name: `${label} capacity`, x: offsetsS, y: offsetsS.map(() => capacity), line: { color, dash: "dash" } } as Data];
+  });
 }
 
-/** Short description of a record's capacity, in the resource's unit. */
+/** Short description of a record's capacity, in the resource's display unit. */
 export function capacityText(record: AssetUsageRecord): string {
   if (record.capacity === null) return "no capacity limit";
-  return record.resource === "throughput" ? formatBps(record.capacity) : `${record.capacity} ${RESOURCE_UNITS[record.resource]}`;
+  if (record.resource === "throughput") return formatBps(record.capacity);
+  return `${display(record.capacity, record.resource) as number} ${DISPLAY_UNITS[record.resource].unit}`;
 }

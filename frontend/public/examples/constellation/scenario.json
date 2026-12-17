@@ -17,14 +17,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -54,14 +56,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -91,14 +95,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -128,14 +134,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -165,14 +173,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -202,14 +212,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -239,14 +251,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -276,14 +290,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -313,14 +329,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -350,14 +368,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -387,14 +407,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -424,14 +446,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -461,14 +485,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -498,14 +524,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -535,14 +563,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -572,14 +602,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -609,14 +641,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -646,14 +680,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -683,14 +719,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -720,14 +758,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -757,14 +797,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -794,14 +836,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -831,14 +875,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -868,14 +914,16 @@
         "tx_gain_dbi": 35.0,
         "gt_db_per_k": 8.0,
         "power_budget_w": 200.0,
-        "max_scan_deg": 62.0
+        "max_scan_deg": 62.0,
+        "available_bandwidth_hz": 1000000000.0
       },
       "feeder_antenna": {
         "antenna_type": "dish",
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "optical_terminal": {
         "wavelength_nm": 1550.0,
@@ -902,7 +950,8 @@
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "loss_rate": 0.001
     },
@@ -919,7 +968,8 @@
         "band": "Ka",
         "tx_gain_dbi": 60.0,
         "gt_db_per_k": 35.0,
-        "power_budget_w": 500.0
+        "power_budget_w": 500.0,
+        "available_bandwidth_hz": 2000000000.0
       },
       "loss_rate": 0.001
     },
