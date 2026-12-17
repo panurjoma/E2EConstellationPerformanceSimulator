@@ -155,9 +155,9 @@ c4-export-mermaid:
 ##############################################################################
 .PHONY: sysml-build ## Render the SysML diagrams to PNG and SVG in docs/diagrams/sysml/out (fails on syntax errors).
 sysml-build:
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
+	docker run --rm -u "$$(id -u):$$(id -g)" -e JAVA_TOOL_OPTIONS=-Duser.home=/tmp -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
 		-failfast2 -tpng -o out e2eps-*.puml
-	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
+	docker run --rm -u "$$(id -u):$$(id -g)" -e JAVA_TOOL_OPTIONS=-Duser.home=/tmp -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
 		-tsvg -o out e2eps-*.puml
 
 ##############################################################################
