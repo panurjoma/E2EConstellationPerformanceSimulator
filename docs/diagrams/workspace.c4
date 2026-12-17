@@ -24,7 +24,7 @@ model {
     weather_data = externalSystem 'Weather & Propagation Data' 'Rain, cloud and water-vapour fields (forecast and historical) and ITU-R maps.' {
         #External, #Target
     }
-    identity_provider = externalSystem 'Identity Provider' 'Single sign-on and roles for the cloud deployment.' {
+    identity_provider = externalSystem 'Identity Provider' 'Single sign-on (OIDC) with roles viewer, engineer and admin, and team membership.' {
         #External, #Target
     }
 }

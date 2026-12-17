@@ -22,15 +22,15 @@ model {
                 #Partial
                 technology 'Python, FastAPI, uvicorn'
             }
-            scenario_generator = container 'Scenario Generator (assistant)' 'Copilot SDK agent: one persistent session, read-only repo tools plus validate_study, streams its progress, proposes a whole study. src/e2eps/assistant.' {
+            scenario_generator = container 'Scenario Generator (assistant)' 'Copilot SDK agent: one persistent session, read-only repo tools plus validate_study, streams its progress, proposes a whole study. src/e2eps/assistant. Target: one session per user and study (id stored with the study), service credential from a secrets vault, provider behind the AssistantAgent port.' {
                 #Implemented
                 technology 'Python, Copilot SDK'
             }
-            scenario_manager = container 'Scenario & Config Manager' 'Versions scenarios and plans, owns the asset catalogue references and validates on save. Stand-in today: the Study builder draft and the bundled example studies.' {
+            scenario_manager = container 'Scenario & Config Manager' 'Versions scenarios and plans owned by teams, owns the asset catalogue references and validates on save. Stand-in today: the Study builder draft and the bundled example studies.' {
                 #Target
                 technology 'Python, FastAPI'
             }
-            orchestrator = container 'Orchestrator' 'Queues study runs, drives mode A (one plan) or mode B (plan sweep), keeps the run clock and applies faults. Decides per run: one job, or a job per block of steps when the window is large enough to be worth splitting. Holds no data.' {
+            orchestrator = container 'Orchestrator' 'Queues study runs, drives mode A (one plan) or mode B (plan sweep), keeps the run clock and applies faults. Decides per run: one job, or a job per block of steps when the window is large enough to be worth splitting. Enforces a per-team limit on concurrent runs (429 when reached). Holds no data.' {
                 #Target
                 technology 'Python, Redis job queue'
             }
@@ -169,7 +169,7 @@ model {
                 #Target
                 technology 'PostgreSQL (relational)'
             }
-            results_store = database 'Results & KPI Store' 'Run results, KPI time series, per-cell metrics and provenance, partitioned by run, carrier and terminal.' {
+            results_store = database 'Results & KPI Store' 'Run results, KPI time series, per-cell metrics and the run provenance record (study version, schema_version, E2EPS sha, ephemeris, profile and weather versions), partitioned by run, carrier and terminal.' {
                 #Target
                 technology 'Parquet on object storage, DuckDB or Trino'
             }

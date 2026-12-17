@@ -77,7 +77,7 @@ deployment {
             instanceOf identity_provider
             instanceOf digital_twin.platform.api_gateway
         }
-        node aca 'Azure Container Apps (or AKS)' 'Control plane services.' {
+        node aca 'Azure Container Apps (or AKS)' 'Control plane services; secrets (AI provider credential) from Azure Key Vault through managed identity.' {
             instanceOf digital_twin.platform.scenario_manager
             instanceOf digital_twin.platform.orchestrator
             instanceOf digital_twin.platform.scenario_generator
