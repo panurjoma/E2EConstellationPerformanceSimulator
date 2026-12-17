@@ -113,6 +113,7 @@ flowchart LR
 | `docs/challenge/` | Original technical challenge (requirements) |
 | `docs/diagrams/` | C4 (LikeC4), sequence and dynamic-flow diagrams |
 | `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs |
+| `docs/development/` | [Development setup and AI workflow](docs/development/README.md) and the curated [prompt log](docs/development/prompt-log.md) (ADR-E2EPS-046) |
 | `src/e2eps/`, `tests/` | Python package and tests |
 | `libs/e2eps-perf/` | Performance library (SINR, MODCOD, throughput, delay, availability, contention), a separate Poetry package (ADR-E2EPS-019) |
 | `docker/`, `Makefile` | Local Docker Compose build, test and diagram targets |
@@ -120,7 +121,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model with implemented and target status, SysML views, ADR-E2EPS-001 to 045, TDD, arc42, ICDs). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. The frontend–backend demo (#18) has a FastAPI validate and run API, a Study builder, a plan view and KPI dashboards; the Study builder also has a Copilot scenario assistant (#25). The Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10) were closed without implementation. The architecture refresh (#24) is in progress: C4, SysML and ICDs are done; next are the development setup and AI workflow document, the submission ZIP and the presentation. The Run Manager and computed co-frequency interference are future improvements.
+Design is documented (C4 model with implemented and target status, SysML views, ADR-E2EPS-001 to 046, TDD, arc42, ICDs). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. The frontend–backend demo (#18) has a FastAPI validate and run API, a Study builder, a plan view and KPI dashboards; the Study builder also has a Copilot scenario assistant (#25). The Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10) were closed without implementation. The architecture refresh (#24) is in progress: C4, SysML and ICDs are done, and the [development setup and AI workflow](docs/development/README.md) with the prompt log and `make submission-zip` follow; the presentation is last. The Run Manager and computed co-frequency interference are future improvements.
 
 ## Getting started
 
@@ -131,6 +132,7 @@ make e2eps-check     # ruff, mypy, unit tests with coverage (same as CI)
 make e2eps-run       # run the production image
 make c4-start        # serve the C4 diagrams at http://localhost:5173
 make c4-validate     # validate the C4 model
+make submission-zip  # ZIP of a clean clone with git history in dist/submission (needs a clean tree)
 ```
 
 Run a plan end to end and write the KPI report (ADR-E2EPS-031), here on the golden test scenario:

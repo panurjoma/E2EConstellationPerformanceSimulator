@@ -53,7 +53,7 @@ model {
     dev_setup.copilot_cli -[dev]-> dev_setup.repo 'Edits code and docs, commits'
     dev_setup.copilot_cli -[dev]-> dev_setup.make 'Runs checks and diagram builds'
     dev_setup.make -[dev]-> dev_setup.envs 'Uses'
-    dev_setup.copilot_cli -[dev]-> dev_setup.mcp_playwright 'UI tests on localhost:5173'
+    dev_setup.copilot_cli -[dev]-> dev_setup.mcp_playwright 'UI tests on 127.0.0.1:5180'
     dev_setup.copilot_cli -[dev]-> dev_setup.mcp_github 'Issue and PR operations'
     dev_setup.mcp_github -[dev]-> dev_setup.github 'REST API'
     dev_setup.repo -[dev]-> dev_setup.github 'Push'

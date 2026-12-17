@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 045 |
+| Related ADRs | ADR-E2EPS-001 to 046 |
 
 ## 2. Scope and Overview
 
@@ -93,6 +93,9 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 | 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `e2eps_run_implemented` (real function and type names), `e2eps_run_target`, `uc_*`, `mode_a_design_validation`, `mode_b_plan_sweep`; SysML run activity; Mermaid in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Done |
 | 3. Digital Twin solutions architecture diagram | C4 `index`, `dt_context`, `dt_subsystems`, `dt_containers` with status; deployments; interfaces in the [ICD register](../ICD/README.md) (ADR-E2EPS-045) | Done |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps`: core pipeline, Constraint Validator, API; module I/O in section 4.1; API contract in the [Study API ICD](../ICD/e2eps-study-api/README.md) | Done |
+| 5. Questions for Engineering and assumptions | [Assumptions and Open Questions for Engineering](#assumptions-and-open-questions-for-engineering) | Done |
+| 6. Source code and executable in a ZIP with git history | `make submission-zip` (clean clone with `.git`, ADR-E2EPS-046) | Done |
+| 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) (ADR-E2EPS-046); decisions in the ADRs | Done |
 
 ## 3. UI/UX
 
@@ -200,7 +203,7 @@ Python 3.11, numpy 1.26.4, pydantic 2.11.10, fastapi 0.109.2 and uvicorn 0.27.1 
 
 ## 13. Traceability
 
-ADRs: [index](../ADR/README.md). C4: `docs/diagrams/`. SysML: `docs/diagrams/sysml/`. ICDs: [register](../ICD/README.md). Challenge: `docs/challenge/`.
+ADRs: [index](../ADR/README.md). C4: `docs/diagrams/`. SysML: `docs/diagrams/sysml/`. Development setup, AI workflow and prompt log: [`docs/development/`](../../development/README.md) (ADR-E2EPS-046); submission ZIP: `make submission-zip`. ICDs: [register](../ICD/README.md). Challenge: `docs/challenge/`.
 
 ## Assumptions and Open Questions for Engineering
 
