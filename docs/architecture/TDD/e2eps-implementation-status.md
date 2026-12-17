@@ -6,16 +6,16 @@ Single source for picking up implementation work from a new session. It is updat
 |---|---|
 | Last updated | 2026-12-17 |
 | Active issue | #24 Architecture refresh, development setup and challenge presentation |
-| Active branch | `24-dev-setup-ai-workflow` |
-| Open PR | #28, PR 3 of #24 (development setup, AI workflow, prompt log and `make submission-zip`), branch `24-dev-setup-ai-workflow`; awaiting review |
-| Previous | #27 merged (#24 PR 1): C4 refresh, SysML, target interfaces and ICD; #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active branch | `24-presentation` |
+| Open PR | PR 4 of #24 (challenge presentation, closes #24), branch `24-presentation`; awaiting review |
+| Previous | #28 merged (#24 PR 3): development setup, AI workflow, prompt log and `make submission-zip`; #27 merged (#24 PR 1): C4 refresh, SysML, target interfaces and ICD; #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal), 041 (Study builder tab), 042 (scenario generator assistant), 043 (Digital Twin architecture refresh), 044 (SysML views), 045 (target interfaces and technologies) and 046 (development workflow record and submission package).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal), 041 (Study builder tab), 042 (scenario generator assistant), 043 (Digital Twin architecture refresh), 044 (SysML views), 045 (target interfaces and technologies), 046 (development workflow record and submission package) and 047 (challenge presentation).
 2. Run `git fetch` and `gh pr list --state open`, then check out the active branch (or, once its PR is merged, a new branch from `main` for the next PR).
-3. Continue on `24-dev-setup-ai-workflow` (after its PR is merged, a new branch for PR 4) with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+3. #24 is complete once PR 4 on `24-presentation` is merged. Then ask the user for the next issue (candidates: the open Codex findings, the Run Manager, computed interference). Until then, do not work outside **Issue #24 scope** below.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
    ```sh
@@ -207,7 +207,7 @@ Done in PR 3 (2026-12-17): [`docs/development/README.md`](../../development/READ
 | #26 | `src/e2eps/assistant/copilot_agent.py` | Stop the newly started client when authentication lookup fails (*open*) |
 
 **PR 4: Presentation**
-- [ ] 10. A manual pack in ses-design-presentation:
+- [x] 10. A manual pack in ses-design-presentation:
   - problem and scope;
   - the Digital Twin solution architecture;
   - the E2EPS architecture and workflow;
@@ -216,7 +216,7 @@ Done in PR 3 (2026-12-17): [`docs/development/README.md`](../../development/READ
   - assumptions, limitations and questions for the Engineering teams;
   - the development setup and AI workflow;
   - future improvements.
-- [ ] 11. Run validate, build, export and `test:browser` there, and copy the single HTML file to `docs/presentation/`; README and handoff. Open PR 4, which closes #24.
+- [x] 11. Run validate, build, export and `test:browser` there, and copy the single HTML file to `docs/presentation/`; README and handoff. Open PR 4, which closes #24.
 
 ## Issue #18 scope (done, closed by #23)
 
@@ -299,7 +299,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 
 1. **Frontend–backend demo:** issue #18, closed by #23 (API, plan view tab, KPI dashboard tab, fixes and the Study builder tab).
 2. **Scenario generator assistant:** issue #25, closed by #26.
-3. **Architecture refresh, development setup and challenge presentation:** issue #24 (active).
+3. **Architecture refresh, development setup and challenge presentation:** issue #24, closed by PR 4 (`docs/presentation/`, ADR-E2EPS-047).
 
 ## Future improvements
 

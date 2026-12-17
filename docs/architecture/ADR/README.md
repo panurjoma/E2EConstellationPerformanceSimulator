@@ -28,6 +28,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-038](ADR-E2EPS-038-kpi-dashboards-and-shared-session.md) | Accepted | KPI dashboards tab and shared study session |
 | [ADR-E2EPS-039](ADR-E2EPS-039-optical-link-capacity-sharing.md) | Accepted | Optical link capacity sharing and terminal count |
 | [ADR-E2EPS-041](ADR-E2EPS-041-study-builder-tab.md) | Accepted | Study builder tab |
+| [ADR-E2EPS-047](ADR-E2EPS-047-challenge-presentation-single-html.md) | Accepted | Challenge presentation as a single-file HTML deck |
 | [ADR-E2EPS-046](ADR-E2EPS-046-development-workflow-record-and-submission-package.md) | Accepted | Development workflow record and submission package |
 | [ADR-E2EPS-045](ADR-E2EPS-045-target-interfaces-and-technologies.md) | Accepted | Target interfaces and technologies of the Digital Twin |
 | [ADR-E2EPS-044](ADR-E2EPS-044-sysml-views-in-plantuml.md) | Accepted | SysML views of the E2EPS in PlantUML |

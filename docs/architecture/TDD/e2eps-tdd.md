@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 046 |
+| Related ADRs | ADR-E2EPS-001 to 047 |
 
 ## 2. Scope and Overview
 
@@ -96,6 +96,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 | 5. Questions for Engineering and assumptions | [Assumptions and Open Questions for Engineering](#assumptions-and-open-questions-for-engineering) | Done |
 | 6. Source code and executable in a ZIP with git history | `make submission-zip` (clean clone with `.git`, ADR-E2EPS-046) | Done |
 | 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) (ADR-E2EPS-046); decisions in the ADRs | Done |
+| 8. Presentation of the solution | [`docs/presentation/`](../../presentation/README.md): a single-file HTML deck of 33 scenes covering items 1 to 7, the demo, limitations and future improvements (ADR-E2EPS-047) | Done |
 
 ## 3. UI/UX
 
