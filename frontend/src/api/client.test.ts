@@ -76,6 +76,16 @@ describe("createApiClient", () => {
     expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/health", "http://api/validate", "http://api/plan-view", "http://api/run"]);
   });
 
+  it("maps the assistant turn and reset to their endpoints", async () => {
+    const reply = { reply: "Done.", proposal: null, validation: null, errors: [] };
+    const fetchFn = vi.fn((url: string, _init?: RequestInit) => Promise.resolve(url.endsWith("/reset") ? new Response(null, { status: 204 }) : jsonResponse(reply)));
+    const client = createApiClient({ baseUrl: "http://api", fetchFn });
+    await expect(client.assistant({ message: "Hi", draft: STUDY })).resolves.toEqual(reply);
+    await expect(client.resetAssistant()).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/assistant", "http://api/assistant/reset"]);
+    expect(JSON.parse(String(fetchFn.mock.calls[0]![1]!.body))).toEqual({ message: "Hi", draft: STUDY });
+  });
+
   it("uses the global fetch by default", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ status: "ok", version: "1" }));
     await createApiClient({ baseUrl: "http://api" }).health();

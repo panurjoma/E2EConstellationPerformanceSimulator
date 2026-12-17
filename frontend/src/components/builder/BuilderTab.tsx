@@ -10,6 +10,7 @@ import { EXAMPLE_STUDIES, loadExampleStudy, studyRequest } from "../../study/stu
 import type { StudySession } from "../../study/useStudySession";
 import { messageOf } from "../callApi";
 import { ValidationPanel } from "../ValidationPanel";
+import { AssistantPanel } from "./AssistantPanel";
 import { AssetsSection } from "./AssetsSection";
 import { CarriersSection } from "./CarriersSection";
 import { ConstellationSection } from "./ConstellationSection";
@@ -86,6 +87,18 @@ export function BuilderTab({ client, session, examplesBaseUrl, fetchFn }: Builde
     setNotice(null);
   };
 
+  const onAssistantLoad = (study: StudyRequest) => {
+    if (reference === null) {
+      start("assistant proposal", study);
+      return;
+    }
+    // Keep the reference so the proposal shows as edited and can be reset; the version bump remounts the sections.
+    setReference({ ...reference, version: reference.version + 1 });
+    setDraft(cloneJson(study));
+    setError(null);
+    setNotice("Assistant proposal loaded into the builder draft.");
+  };
+
   const onApply = () => {
     if (draft !== null) {
       session.replace(draftParts(draft, "builder"));
@@ -132,6 +145,7 @@ export function BuilderTab({ client, session, examplesBaseUrl, fetchFn }: Builde
         </p>
       )}
       {notice !== null && <p className="valid">{notice}</p>}
+      <AssistantPanel client={client} draft={draft} onLoad={onAssistantLoad} />
       {draft !== null && reference !== null && (
         <div className="builder-layout">
           <section className="panel" aria-label="Study draft">

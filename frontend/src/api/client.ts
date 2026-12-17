@@ -1,4 +1,4 @@
-import type { Health, PlanView, RunResult, StudyRequest, ValidationReport } from "./types";
+import type { AssistantReply, AssistantRequest, Health, PlanView, RunResult, StudyRequest, ValidationReport } from "./types";
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -20,6 +20,8 @@ export interface ApiClient {
   validate(study: StudyRequest): Promise<ValidationReport>;
   planView(study: StudyRequest): Promise<PlanView>;
   run(study: StudyRequest): Promise<RunResult>;
+  assistant(request: AssistantRequest): Promise<AssistantReply>;
+  resetAssistant(): Promise<void>;
 }
 
 interface FieldError {
@@ -91,5 +93,9 @@ export function createApiClient({ baseUrl, fetchFn = fetch }: { baseUrl: string;
     validate: (study) => requestJson<ValidationReport>({ baseUrl, path: "/validate", body: study, fetchFn }),
     planView: (study) => requestJson<PlanView>({ baseUrl, path: "/plan-view", body: study, fetchFn }),
     run: (study) => requestJson<RunResult>({ baseUrl, path: "/run", body: study, fetchFn }),
+    assistant: (request) => requestJson<AssistantReply>({ baseUrl, path: "/assistant", body: request, fetchFn }),
+    resetAssistant: async () => {
+      await requestJson<null>({ baseUrl, path: "/assistant/reset", body: {}, fetchFn });
+    },
   };
 }

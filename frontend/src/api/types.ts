@@ -33,6 +33,19 @@ export interface ValidationReport {
   counts: Record<string, number>;
 }
 
+export interface AssistantRequest {
+  message: string;
+  draft: StudyRequest | null;
+}
+
+/** Assistant turn (ADR-E2EPS-042): ``proposal`` is the proposed study, with its validation or the errors that stop it parsing. */
+export interface AssistantReply {
+  reply: string;
+  proposal: JsonObject | null;
+  validation: ValidationReport | null;
+  errors: string[];
+}
+
 export interface RejectedPlan {
   detail: string;
   validation: ValidationReport;

@@ -106,4 +106,30 @@ describe("BuilderTab", () => {
     fireEvent.click(button("Load reference"));
     expect((await screen.findByRole("alert")).textContent).toMatch(/404|scenario/);
   });
+
+  it("loads an assistant proposal as the draft of the current reference, or as the reference when none is loaded", async () => {
+    const study = (step: number): StudyRequest => ({ scenario: { nodes: [], carriers: [] }, plan: { entries: [] }, time_base: { epoch_utc: "2026-01-01T00:00:00Z", window_s: 60, step_s: step } });
+    let next = study(5);
+    const client = fakeClient({ assistant: () => Promise.resolve({ reply: "Done.", proposal: { ...next }, validation: VALID_REPORT, errors: [] }) });
+    render(<Tab client={client} />);
+    const ask = async (turn: number) => {
+      fireEvent.change(screen.getByRole("textbox", { name: "Message to the assistant" }), { target: { value: "Go" } });
+      fireEvent.click(button("Send"));
+      await waitFor(() => expect(screen.getAllByRole("button", { name: "Load into builder" })).toHaveLength(turn));
+      fireEvent.click(screen.getAllByRole("button", { name: "Load into builder" }).at(-1)!);
+    };
+    await ask(1);
+    expect(await screen.findByText("assistant proposal")).toBeTruthy();
+    fireEvent.click(button("Apply to study"));
+    expect(screen.getByRole("status", { name: "Shared step" }).textContent).toBe("5");
+
+    fireEvent.click(button("Load reference"));
+    await screen.findByText("example constellation");
+    next = study(7);
+    await ask(2);
+    expect(await screen.findByText("example constellation · edited")).toBeTruthy();
+    expect(screen.getByText("Assistant proposal loaded into the builder draft.")).toBeTruthy();
+    fireEvent.click(button("Apply to study"));
+    expect(screen.getByRole("status", { name: "Shared step" }).textContent).toBe("7");
+  });
 });
