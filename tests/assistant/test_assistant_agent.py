@@ -2,7 +2,7 @@ import asyncio
 from typing import Any
 
 from e2eps.assistant.agent import answer
-from e2eps.assistant.models import AssistantRequest
+from e2eps.assistant.models import AssistantProgress, AssistantRequest, ProgressSink
 from e2eps.assistant.prompt import PROPOSAL_FENCE
 
 
@@ -11,8 +11,10 @@ class ScriptedAgent:
         self.text = text
         self.prompts: list[str] = []
 
-    async def ask(self, prompt: str) -> str:
+    async def ask(self, prompt: str, *, on_progress: ProgressSink | None = None) -> str:
         self.prompts.append(prompt)
+        if on_progress is not None:
+            on_progress(AssistantProgress(kind="tool", text="Reading models.py"))
         return self.text
 
     async def reset(self) -> None:
@@ -55,3 +57,11 @@ def test_answer_keeps_a_proposal_that_does_not_parse_into_a_study() -> None:
     reply = asyncio.run(answer(ScriptedAgent(_block('{"plan": {}}')), AssistantRequest(message="Make one")))
 
     assert reply.proposal == {"plan": {}} and reply.validation is None and len(reply.errors) == 2
+
+
+def test_answer_forwards_the_agent_progress() -> None:
+    steps: list[AssistantProgress] = []
+
+    asyncio.run(answer(ScriptedAgent("Done."), AssistantRequest(message="Go"), on_progress=steps.append))
+
+    assert steps == [AssistantProgress(kind="tool", text="Reading models.py")]

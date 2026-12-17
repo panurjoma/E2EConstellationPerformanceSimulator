@@ -1,7 +1,7 @@
-import { fireEvent, render, screen, waitFor, within } from "@testing-library/react";
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 
-import type { AssistantReply, StudyRequest } from "../../api/types";
+import type { AssistantProgress, AssistantReply, StudyRequest } from "../../api/types";
 import { fakeClient, VALID_REPORT } from "../../test/fixtures";
 import { AssistantPanel } from "./AssistantPanel";
 
@@ -26,7 +26,7 @@ describe("AssistantPanel", () => {
 
     send("  Add a gateway  ");
 
-    expect(assistant).toHaveBeenCalledWith({ message: "Add a gateway", draft: STUDY });
+    expect(assistant).toHaveBeenCalledWith({ message: "Add a gateway", draft: STUDY }, expect.any(Function));
     expect(textBox()).toHaveProperty("value", "");
     expect(button("Thinking…")).toHaveProperty("disabled", true);
     resolve({ reply: "Which city?", proposal: null, validation: null, errors: [] });
@@ -34,6 +34,32 @@ describe("AssistantPanel", () => {
     await waitFor(() => expect(within(log).getByText("Which city?")).toBeTruthy());
     expect(within(log).getByText("Add a gateway")).toBeTruthy();
     expect(screen.queryByRole("button", { name: "Load into builder" })).toBeNull();
+  });
+
+  it("shows the agent's steps and text live, then keeps the steps with the reply", async () => {
+    let report: (progress: AssistantProgress) => void = () => undefined;
+    let resolve: (reply: AssistantReply) => void = () => undefined;
+    const assistant = vi.fn((_request: unknown, onProgress?: (progress: AssistantProgress) => void) => {
+      report = onProgress ?? report;
+      return new Promise<AssistantReply>((done) => (resolve = done));
+    });
+    render(<AssistantPanel client={fakeClient({ assistant })} draft={null} onLoad={vi.fn()} />);
+    send("Add a gateway");
+    const live = screen.getByRole("listitem", { name: "Assistant progress" });
+    expect(within(live).getByText("Waiting for Copilot…")).toBeTruthy();
+
+    act(() => report({ kind: "tool", text: "Reading src/e2eps/plan/models.py" }));
+    expect(within(live).getByText("Working…")).toBeTruthy();
+    act(() => report({ kind: "delta", text: "Adding the " }));
+    act(() => report({ kind: "delta", text: "gateway" }));
+    expect(within(live).getByText("Reading src/e2eps/plan/models.py")).toBeTruthy();
+    expect(within(live).getByText("Adding the gateway")).toBeTruthy();
+    act(() => report({ kind: "message", text: "Done." }));
+
+    resolve({ reply: "Done.", proposal: null, validation: null, errors: [] });
+    const summary = await screen.findByText("1 step");
+    expect(screen.queryByRole("listitem", { name: "Assistant progress" })).toBeNull();
+    expect(within(summary.closest("details")!).getByText("Reading src/e2eps/plan/models.py")).toBeTruthy();
   });
 
   it("loads a valid proposal into the builder", async () => {

@@ -426,6 +426,34 @@ textarea {
 .assistant-reply {
   white-space: pre-wrap;
 }
+.turn-live {
+  border-style: dashed;
+}
+.assistant-steps {
+  list-style: none;
+  margin: 0.2rem 0;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #9fb3d1;
+}
+.assistant-steps .step-message {
+  color: inherit;
+  white-space: pre-wrap;
+}
+.assistant-steps-details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #9fb3d1;
+}
+.assistant-stream {
+  margin: 0.2rem 0;
+  max-height: 8rem;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.75rem;
+  color: #9fb3d1;
+}
 .assistant-form {
   display: flex;
   gap: 0.5rem;

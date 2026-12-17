@@ -1,6 +1,7 @@
-"""Request and reply bodies of the assistant endpoint."""
+"""Request, reply and progress bodies of the assistant endpoints."""
 
-from typing import Any
+from collections.abc import Callable
+from typing import Any, Literal
 
 from pydantic import BaseModel, ConfigDict, Field
 
@@ -25,3 +26,18 @@ class AssistantReply(BaseModel):
     proposal: dict[str, Any] | None = None
     validation: ValidationReport | None = None
     errors: tuple[str, ...] = ()
+
+
+ProgressKind = Literal["intent", "message", "tool", "delta"]
+
+
+class AssistantProgress(BaseModel):
+    """One live step of a turn: the agent's intent, an intermediate message, a tool call, or a streamed text chunk."""
+
+    model_config = ConfigDict(frozen=True)
+
+    kind: ProgressKind
+    text: str
+
+
+ProgressSink = Callable[[AssistantProgress], None]

@@ -33,6 +33,15 @@ same `/validate` logic.
   not parse yet. It returns `{reply, proposal, validation, errors}`, and the backend validates the proposal again
   instead of trusting the agent. `POST /assistant/reset` starts a new conversation. Both answer 503 when the agent
   is unavailable: SDK not installed, not signed in, or a runtime failure.
+- **Live progress.** The session streams (`streaming=True`), and `POST /assistant/stream` sends the same turn as
+  NDJSON. It sends `progress` events while the agent works, then one `reply`, or an `error` event, because the status
+  code is already sent. A pure mapper (`progress.py`) turns SDK events into short steps:
+  - the intent;
+  - intermediate messages, with any proposal block removed;
+  - tool calls, such as "Reading src/e2eps/plan/models.py", "Searching for 'Carrier'" or "Validating the proposed
+    study";
+  - text chunks.
+  The turn keeps running when the browser drops the stream, so the persistent session never stops mid-turn.
 - **Optional dependency.** The SDK lives in the optional Poetry group `assistant`, installed with
   `make e2eps-install-assistant`. CI and the Docker images do not install it. pydantic moves from 2.5.3 to 2.11.10,
   which the SDK requires.
@@ -40,8 +49,10 @@ same `/validate` logic.
   a parent Copilot CLI (`COPILOT_CLI_PATH` and similar), whose newer protocol the SDK may not speak.
 - **Configuration.** `E2EPS_ASSISTANT_MODEL` overrides the model, and `E2EPS_ASSISTANT_WORKDIR` overrides the
   working directory.
-- **Frontend.** An assistant panel in the Study builder shows a message box, the conversation, a busy state, error
-  turns and a summary of the proposal (valid, valid with warnings, rejected, or does not parse).
+- **Frontend.** An assistant panel in the Study builder shows a message box, the conversation, error turns and a
+  summary of the proposal (valid, valid with warnings, rejected, or does not parse). The client uses the streamed
+  endpoint. While the agent works, the panel shows the steps so far and the tail of the text being written. A
+  finished turn keeps its steps in a collapsible list.
   - **Load into builder** sets the draft while keeping the reference, so the draft shows as edited and **Reset**
     still works; when no reference is loaded, the proposal becomes the reference.
   - **New conversation** resets the session.
@@ -53,7 +64,8 @@ same `/validate` logic.
 - The agent cannot write files or run commands, and the backend validates every proposal again.
 - Tests use a fake agent and a fake SDK, so CI needs neither the SDK nor Copilot access.
 - The agent re-emits the whole study. A large study takes about 2 minutes per turn (the 24-satellite example), and
-  each turn costs tokens. A JSON patch proposal would be faster (future improvement).
+  each turn costs tokens. A JSON patch proposal would be faster (future improvement). The live steps and the
+  streamed text show that the agent is working during that time.
 - The SDK is in technical preview. A protocol change in the bundled runtime, or a new event type, can need an SDK
   bump. On session shutdown, SDK 1.0.35 logs a harmless `'destroy' is not a valid ShutdownType` callback error.
 - The persistent session is shared by every browser tab using the same API process, which suits the single-user demo.
@@ -65,6 +77,8 @@ same `/validate` logic.
 - **A new session per request**: the user asked for one continuous conversation.
 - **Full agent tools (edit, shell)**: not needed to draft a study, and riskier.
 - **The SDK in the main dependencies**: every install and CI run would need the Copilot runtime.
+- **Server-sent events or WebSocket for progress**: SSE in the browser only supports GET (the draft goes in a POST
+  body), and a WebSocket adds a second protocol. NDJSON over a POST `fetch` stream needs neither.
 
 ## Traceability
 

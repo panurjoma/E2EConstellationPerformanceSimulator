@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 
 import type { AssistantReply } from "../api/types";
 import { VALID_REPORT, violation } from "../test/fixtures";
-import { proposalSummary, proposedStudy } from "./assistant";
+import { applyProgress, EMPTY_LIVE, finalSteps, liveTail, proposalSummary, proposedStudy } from "./assistant";
 
 const STUDY = { scenario: { a: 1 }, plan: { b: 2 }, time_base: { c: 3 } };
 const CLEAN = { valid: true, violations: [], counts: {} };
@@ -41,5 +41,37 @@ describe("proposalSummary", () => {
     expect(proposalSummary(reply({ validation: { ...VALID_REPORT, valid: false, violations: [...one, ...one] } }))).toBe(
       "Proposed study is rejected by the validator (2 violations)",
     );
+  });
+});
+
+describe("applyProgress", () => {
+  it("extends the text with deltas and closes it with any other step", () => {
+    const writing = applyProgress(applyProgress(EMPTY_LIVE, { kind: "delta", text: "Hel" }), { kind: "delta", text: "lo" });
+    expect(writing).toEqual({ steps: [], text: "Hello" });
+    expect(applyProgress(writing, { kind: "tool", text: "Reading a.py" })).toEqual({ steps: [{ kind: "tool", text: "Reading a.py" }], text: "" });
+  });
+
+  it("skips a step that repeats the previous one", () => {
+    const once = applyProgress(EMPTY_LIVE, { kind: "intent", text: "Drafting" });
+    expect(applyProgress(once, { kind: "intent", text: "Drafting" }).steps).toHaveLength(1);
+    expect(applyProgress(once, { kind: "tool", text: "Drafting" }).steps).toHaveLength(2);
+  });
+});
+
+describe("finalSteps", () => {
+  it("drops the message the reply already shows", () => {
+    const steps = [
+      { kind: "tool" as const, text: "Reading a.py" },
+      { kind: "message" as const, text: "Checking." },
+      { kind: "message" as const, text: "Done." },
+    ];
+    expect(finalSteps(steps, reply({ reply: " Done. " }))).toEqual(steps.slice(0, 2));
+  });
+});
+
+describe("liveTail", () => {
+  it("keeps short text and shows the end of long text", () => {
+    expect(liveTail("abc", 5)).toBe("abc");
+    expect(liveTail("abcdefgh", 3)).toBe("…fgh");
   });
 });

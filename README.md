@@ -193,7 +193,7 @@ The Study builder also has a **Scenario assistant** (ADR-E2EPS-042). It sends yo
 make e2eps-install-assistant   # adds github-copilot-sdk (optional Poetry group "assistant")
 ```
 
-Without them, the assistant answers 503 with the reason, and the rest of the demo works as usual.
+Without them, the assistant replies with an error that gives the reason, and the rest of the demo works as usual. While the agent works, the panel shows its steps live: files read, searches, validation runs and messages, plus the text it is writing. A large study can take a couple of minutes, because the agent writes the whole study.
 
 ```bash
 make frontend-install   # npm ci into the untracked frontend/node_modules

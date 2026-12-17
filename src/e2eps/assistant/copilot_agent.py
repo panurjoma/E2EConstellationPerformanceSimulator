@@ -15,6 +15,8 @@ from typing import Any
 from pydantic import BaseModel, Field
 
 from e2eps.assistant.agent import AssistantUnavailableError
+from e2eps.assistant.models import ProgressSink
+from e2eps.assistant.progress import progress_from_event
 from e2eps.assistant.prompt import SYSTEM_MESSAGE
 from e2eps.assistant.study_check import validation_tool_result
 
@@ -104,7 +106,25 @@ def _session_options(sdk: Sdk, settings: AssistantSettings) -> dict[str, Any]:
         "available_tools": [*READ_ONLY_TOOLS, VALIDATE_TOOL],
         "system_message": {"mode": "append", "content": SYSTEM_MESSAGE},
         "working_directory": settings.working_directory,
+        "streaming": True,
     }
+
+
+def _event_type(event: Any) -> str:
+    kind = getattr(event, "type", "")
+    return str(getattr(kind, "value", kind))
+
+
+def _progress_handler(sink: ProgressSink, *, loop: asyncio.AbstractEventLoop, root: str) -> Callable[[Any], None]:
+    """Session event handler that forwards each displayable step to ``sink`` on ``loop`` (the SDK may call it from
+    another thread)."""
+
+    def handle(event: Any) -> None:
+        progress = progress_from_event(event_type=_event_type(event), data=getattr(event, "data", None), root=root)
+        if progress is not None:
+            loop.call_soon_threadsafe(sink, progress)
+
+    return handle
 
 
 def _event_text(event: Any) -> str:
@@ -125,13 +145,20 @@ class CopilotAssistantAgent:
         self._session: Any = None
         self._lock = asyncio.Lock()
 
-    async def ask(self, prompt: str) -> str:
+    async def ask(self, prompt: str, *, on_progress: ProgressSink | None = None) -> str:
         async with self._lock:
             session = await self._ensure_session()
+            unsubscribe = None
+            if on_progress is not None:
+                handler = _progress_handler(on_progress, loop=asyncio.get_running_loop(), root=self._settings.working_directory)
+                unsubscribe = session.on(handler)
             try:
                 event = await session.send_and_wait(prompt, timeout=self._settings.timeout_s)
             except Exception as error:
                 raise AssistantUnavailableError(f"Copilot request failed: {error}") from error
+            finally:
+                if unsubscribe is not None:
+                    unsubscribe()
             return _event_text(event)
 
     async def reset(self) -> None:

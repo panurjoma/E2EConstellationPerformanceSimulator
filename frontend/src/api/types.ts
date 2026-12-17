@@ -46,6 +46,18 @@ export interface AssistantReply {
   errors: string[];
 }
 
+/** Live step of an assistant turn: the agent's intent, an intermediate message, a tool call or a streamed text chunk. */
+export interface AssistantProgress {
+  kind: "intent" | "message" | "tool" | "delta";
+  text: string;
+}
+
+/** One NDJSON line of ``POST /assistant/stream``. */
+export type AssistantStreamEvent =
+  | ({ type: "progress" } & AssistantProgress)
+  | { type: "reply"; reply: AssistantReply }
+  | { type: "error"; detail: string };
+
 export interface RejectedPlan {
   detail: string;
   validation: ValidationReport;

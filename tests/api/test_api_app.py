@@ -15,10 +15,12 @@ from e2eps.api.app import (
     create_app,
     default_assistant,
     json_response,
+    ndjson_line,
     strict_jsonable,
 )
 from e2eps.assistant.agent import AssistantUnavailableError
 from e2eps.assistant.copilot_agent import CopilotAssistantAgent
+from e2eps.assistant.models import AssistantProgress, ProgressSink
 from e2eps.assistant.prompt import PROPOSAL_FENCE
 from e2eps.validation.violations import PlanRejectedError, ValidationReport
 
@@ -41,10 +43,12 @@ class FakeAgent:
         self.resets = 0
         self.closed = False
 
-    async def ask(self, prompt: str) -> str:
+    async def ask(self, prompt: str, *, on_progress: ProgressSink | None = None) -> str:
         if self.failure is not None:
             raise self.failure
         self.prompts.append(prompt)
+        if on_progress is not None:
+            on_progress(AssistantProgress(kind="intent", text="Drafting"))
         return self.text
 
     async def reset(self) -> None:
@@ -218,3 +222,25 @@ def test_unavailable_answers_503_with_the_message() -> None:
     response = _unavailable(Request({"type": "http"}), AssistantUnavailableError("down"))
 
     assert response.status_code == 503 and json.loads(bytes(response.body)) == {"detail": "down"}
+
+
+def test_assistant_stream_sends_progress_then_the_reply(client: TestClient) -> None:
+    response = client.post("/assistant/stream", json={"message": "Hi"})
+
+    assert response.status_code == 200 and response.headers["content-type"].startswith("application/x-ndjson")
+    events = [_strict_json(line) for line in response.text.splitlines()]
+    assert events[0] == {"type": "progress", "kind": "intent", "text": "Drafting"}
+    assert events[-1]["type"] == "reply" and events[-1]["reply"]["reply"] == "Hello."
+
+
+def test_assistant_stream_reports_an_unavailable_agent_as_an_error_event() -> None:
+    broken = TestClient(create_app(assistant=FakeAgent(failure=AssistantUnavailableError("not signed in"))))
+
+    response = broken.post("/assistant/stream", json={"message": "Hi"})
+
+    assert response.status_code == 200
+    assert [_strict_json(line) for line in response.text.splitlines()] == [{"type": "error", "detail": "not signed in"}]
+
+
+def test_ndjson_line_is_one_strict_json_line() -> None:
+    assert ndjson_line({"type": "x", "value": float("nan")}) == '{"type":"x","value":null}\n'

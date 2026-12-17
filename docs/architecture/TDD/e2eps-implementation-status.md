@@ -156,6 +156,8 @@ A text box in the Study builder sends requests to a Copilot agent behind the API
 - [x] 4. Frontend assistant panel in the Study builder (conversation, busy state, proposal summary, Load into builder, New conversation).
 - [x] 5. Live check: a request on the 24-satellite example produced a valid proposal loaded into the draft (about 2 minutes, since the whole study is re-emitted); reset works.
 - [x] 6. ADR-042, TDD, README and this file. PR #26 opened (closes #25).
+- [x] 7. Live progress (user request after the first live use): `POST /assistant/stream` (NDJSON progress, then the reply or an error), `progress.py` and `stream.py`; the panel shows the steps and streamed text live, and keeps the steps with each turn. Checked live with a throwaway session (tool step after about 4 s, then streamed text and the reply).
+- [x] 8. `scripts/frontend-dev.sh` installs the assistant SDK when `.venv` lacks it.
 
 ## Issue #24 scope (binding checklist, in order)
 
@@ -284,7 +286,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 - **Full Constraint Validator:** spectrum, capability, EIRP and PFD rules (ADR-E2EPS-014).
 - **Results & Metrics Publisher**, **AI-assisted Scenario Generator** and the **rest of the demo frontend** (closed without implementation as #8, #9 and #10). The scenario assistant (#25, ADR-E2EPS-042) covers part of the generator interactively.
 - **Frequency switch on RF hops:** a carrier has one `center_frequency_hz` today, used on every RF hop. Support a different uplink and downlink frequency per hop (frequency translation at the satellite, for example Ka 30 GHz up and 20 GHz down), so the link budget, the spectrum checks and the interference deltas use each hop's own frequency.
-- **Scenario assistant:** JSON patch proposals instead of the whole study (faster and cheaper on large studies), streamed replies.
+- **Scenario assistant:** JSON patch proposals instead of the whole study (faster and cheaper on large studies); a stop button that aborts the running turn.
 - **Deployment:** Docker Compose or Kubernetes for the API and frontend; Orbit Model as a gRPC service (ADR-E2EPS-032).
 
 ## Open questions

@@ -20,6 +20,8 @@ from e2eps.assistant.copilot_agent import (
     Sdk,
     ValidateStudyParams,
     _event_text,
+    _event_type,
+    _progress_handler,
     _session_options,
     _validate_study,
     default_working_directory,
@@ -27,6 +29,7 @@ from e2eps.assistant.copilot_agent import (
     runtime_env,
     settings_from_env,
 )
+from e2eps.assistant.models import AssistantProgress
 from e2eps.assistant.prompt import SYSTEM_MESSAGE
 
 SETTINGS = AssistantSettings(model="test-model", working_directory="/repo", timeout_s=5.0)
@@ -37,9 +40,21 @@ class FakeSession:
         self.answer = answer
         self.prompts: list[tuple[str, float]] = []
         self.disconnected = False
+        self.handlers: list[Any] = []
+
+    def on(self, handler: Any) -> Any:
+        self.handlers.append(handler)
+        return lambda: self.handlers.remove(handler)
 
     async def send_and_wait(self, prompt: str, *, timeout: float) -> Any:
         self.prompts.append((prompt, timeout))
+        for handler in list(self.handlers):
+            handler(
+                SimpleNamespace(
+                    type=SimpleNamespace(value="tool.execution_start"), data=SimpleNamespace(tool_name="validate_study")
+                )
+            )
+            handler(SimpleNamespace(type="session.idle", data=None))
         if isinstance(self.answer, Exception):
             raise self.answer
         return SimpleNamespace(data=SimpleNamespace(content=self.answer))
@@ -169,6 +184,7 @@ def test_session_options_allow_only_read_tools_and_validation() -> None:
     assert options["model"] == "test-model" and options["working_directory"] == "/repo"
     assert options["system_message"] == {"mode": "append", "content": SYSTEM_MESSAGE}
     assert options["on_permission_request"] is _approve
+    assert options["streaming"] is True
     [tool] = options["tools"]
     assert tool["name"] == VALIDATE_TOOL and tool["params_type"] is ValidateStudyParams and tool["skip_permission"]
 
@@ -259,3 +275,48 @@ def test_close_disconnects_and_stops_the_client_and_is_safe_when_unused() -> Non
     asyncio.run(_agent(FakeClient()).close())
 
     assert client.sessions[0].disconnected and client.calls[-1] == "stop"
+
+
+def test_event_type_reads_enum_values_and_plain_strings() -> None:
+    assert _event_type(SimpleNamespace(type=SimpleNamespace(value="assistant.message"))) == "assistant.message"
+    assert _event_type(SimpleNamespace(type="session.idle")) == "session.idle"
+    assert _event_type(object()) == ""
+
+
+def test_progress_handler_forwards_only_displayable_steps_on_the_loop() -> None:
+    steps: list[AssistantProgress] = []
+
+    async def run() -> None:
+        handle = _progress_handler(steps.append, loop=asyncio.get_running_loop(), root="/repo")
+        handle(
+            SimpleNamespace(type="tool.execution_start", data=SimpleNamespace(tool_name="view", arguments={"path": "/repo/a.py"}))
+        )
+        handle(SimpleNamespace(type="session.idle", data=None))
+        await asyncio.sleep(0)
+
+    asyncio.run(run())
+
+    assert steps == [AssistantProgress(kind="tool", text="Reading a.py")]
+
+
+def test_ask_reports_progress_and_unsubscribes_after_the_turn() -> None:
+    client = FakeClient()
+    agent = _agent(client)
+    steps: list[AssistantProgress] = []
+
+    async def turn() -> str:
+        text = await agent.ask("go", on_progress=steps.append)
+        await asyncio.sleep(0)
+        return text
+
+    assert asyncio.run(turn()) == "hi"
+    assert steps == [AssistantProgress(kind="tool", text="Validating the proposed study")]
+    assert client.sessions[0].handlers == []
+
+
+def test_ask_unsubscribes_when_the_turn_fails() -> None:
+    client = FakeClient(answer=RuntimeError("boom"))
+
+    with pytest.raises(AssistantUnavailableError):
+        asyncio.run(_agent(client).ask("go", on_progress=lambda _: None))
+    assert client.sessions[0].handlers == []

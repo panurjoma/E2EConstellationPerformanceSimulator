@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { FormEvent } from "react";
 
 import type { ApiClient } from "../../api/client";
-import type { AssistantReply, StudyRequest } from "../../api/types";
-import { proposalSummary, proposedStudy } from "../../builder/assistant";
-import type { ChatTurn } from "../../builder/assistant";
+import type { AssistantProgress, AssistantReply, StudyRequest } from "../../api/types";
+import { applyProgress, EMPTY_LIVE, finalSteps, liveTail, proposalSummary, proposedStudy, STEP_ICONS } from "../../builder/assistant";
+import type { ChatTurn, LiveTurn } from "../../builder/assistant";
 import { messageOf } from "../callApi";
 
 export interface AssistantPanelProps {
@@ -16,12 +16,20 @@ export interface AssistantPanelProps {
 
 /**
  * Scenario generator assistant (ADR-E2EPS-042): a conversation with the Copilot agent behind the API, which can
- * propose a validated study to load into the builder.
+ * propose a validated study to load into the builder. While the agent works, its steps (intent, files read, searches,
+ * validations, messages) and the text it is writing stream into the conversation.
  */
 export function AssistantPanel({ client, draft, onLoad }: AssistantPanelProps) {
   const [message, setMessage] = useState("");
   const [turns, setTurns] = useState<ChatTurn[]>([]);
   const [busy, setBusy] = useState(false);
+  const [live, setLive] = useState<LiveTurn | null>(null);
+  const liveRef = useRef<LiveTurn>(EMPTY_LIVE);
+
+  const onProgress = (progress: AssistantProgress) => {
+    liveRef.current = applyProgress(liveRef.current, progress);
+    setLive(liveRef.current);
+  };
 
   const onSend = (event: FormEvent) => {
     event.preventDefault();
@@ -32,13 +40,21 @@ export function AssistantPanel({ client, draft, onLoad }: AssistantPanelProps) {
     setTurns((previous) => [...previous, { role: "user", text }]);
     setMessage("");
     setBusy(true);
+    liveRef.current = EMPTY_LIVE;
+    setLive(EMPTY_LIVE);
     client
-      .assistant({ message: text, draft })
+      .assistant({ message: text, draft }, onProgress)
       .then(
-        (reply) => setTurns((previous) => [...previous, { role: "assistant", reply }]),
+        (reply) => {
+          const steps = finalSteps(liveRef.current.steps, reply);
+          setTurns((previous) => [...previous, { role: "assistant", reply, steps }]);
+        },
         (failure: unknown) => setTurns((previous) => [...previous, { role: "error", text: messageOf(failure) }]),
       )
-      .finally(() => setBusy(false));
+      .finally(() => {
+        setLive(null);
+        setBusy(false);
+      });
   };
 
   const onNewConversation = () => {
@@ -61,13 +77,27 @@ export function AssistantPanel({ client, draft, onLoad }: AssistantPanelProps) {
           New conversation
         </button>
       </div>
-      {turns.length > 0 && (
+      {(turns.length > 0 || live !== null) && (
         <ol className="assistant-log" aria-label="Assistant conversation">
           {turns.map((turn, index) => (
             <li key={index} className={`assistant-turn turn-${turn.role}`}>
-              {turn.role === "assistant" ? <AssistantTurn reply={turn.reply} onLoad={onLoad} /> : <p>{turn.text}</p>}
+              {turn.role === "assistant" ? (
+                <AssistantTurn reply={turn.reply} steps={turn.steps} onLoad={onLoad} />
+              ) : (
+                <p>{turn.text}</p>
+              )}
             </li>
           ))}
+          {live !== null && (
+            <li className="assistant-turn turn-live" aria-label="Assistant progress" aria-live="polite">
+              <StepList steps={live.steps} />
+              {live.text !== "" ? (
+                <pre className="assistant-stream">{liveTail(live.text)}</pre>
+              ) : (
+                <p className="muted">{live.steps.length === 0 ? "Waiting for Copilot…" : "Working…"}</p>
+              )}
+            </li>
+          )}
         </ol>
       )}
       <form className="assistant-form" onSubmit={onSend}>
@@ -86,11 +116,42 @@ export function AssistantPanel({ client, draft, onLoad }: AssistantPanelProps) {
   );
 }
 
-function AssistantTurn({ reply, onLoad }: { reply: AssistantReply; onLoad: (study: StudyRequest) => void }) {
+function StepList({ steps }: { steps: AssistantProgress[] }) {
+  if (steps.length === 0) {
+    return null;
+  }
+  return (
+    <ol className="assistant-steps" aria-label="Assistant steps">
+      {steps.map((step, index) => (
+        <li key={index} className={`step-${step.kind}`}>
+          <span aria-hidden="true">{step.kind === "delta" ? "" : STEP_ICONS[step.kind]}</span> {step.text}
+        </li>
+      ))}
+    </ol>
+  );
+}
+
+function AssistantTurn({
+  reply,
+  steps,
+  onLoad,
+}: {
+  reply: AssistantReply;
+  steps: AssistantProgress[];
+  onLoad: (study: StudyRequest) => void;
+}) {
   const study = proposedStudy(reply);
   const summary = proposalSummary(reply);
   return (
     <>
+      {steps.length > 0 && (
+        <details className="assistant-steps-details">
+          <summary>
+            {steps.length} step{steps.length === 1 ? "" : "s"}
+          </summary>
+          <StepList steps={steps} />
+        </details>
+      )}
       <p className="assistant-reply">{reply.reply}</p>
       {summary !== null && <p className={study !== null && reply.validation?.valid ? "valid" : "error"}>{summary}</p>}
       {study !== null && (

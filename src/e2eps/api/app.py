@@ -7,6 +7,8 @@ Endpoints take a study (scenario, plan and time base, the same JSON as the CLI) 
 - ``POST /plan-view``: node tracks and scheduled paths for the plan view;
 - ``POST /run``: KPI report and per-step series; a rejected plan answers 422 with the validation report;
 - ``POST /assistant``: scenario generator assistant turn, with the proposed study validated (ADR-E2EPS-042);
+- ``POST /assistant/stream``: the same turn as NDJSON: ``progress`` steps while the agent works, then ``reply`` or
+  ``error``;
 - ``POST /assistant/reset``: start a new assistant conversation.
 
 Malformed studies answer 422 (FastAPI validation); other input errors raised as ``ValueError`` answer 400. Bodies are
@@ -23,7 +25,7 @@ from typing import Any
 
 from fastapi import FastAPI, Request
 from fastapi.middleware.cors import CORSMiddleware
-from fastapi.responses import JSONResponse, Response
+from fastapi.responses import JSONResponse, Response, StreamingResponse
 from pydantic import BaseModel, ConfigDict
 
 from e2eps import __version__
@@ -31,6 +33,7 @@ from e2eps.api.plan_view import PlanView, plan_view
 from e2eps.assistant.agent import AssistantAgent, AssistantUnavailableError, answer
 from e2eps.assistant.copilot_agent import CopilotAssistantAgent, default_working_directory, settings_from_env
 from e2eps.assistant.models import AssistantReply, AssistantRequest
+from e2eps.assistant.stream import StreamEvent, answer_events
 from e2eps.kpi.report import KpiReport
 from e2eps.pipeline.run import run_simulation
 from e2eps.pipeline.series import RunSeries, run_series
@@ -77,6 +80,16 @@ def json_response(model: BaseModel, *, status_code: int = 200) -> Response:
     """Strict JSON body of a pydantic model (NaN and infinities as ``null``)."""
     content = json.dumps(strict_jsonable(model.model_dump(mode="json")), allow_nan=False, separators=(",", ":"))
     return Response(content=content, status_code=status_code, media_type="application/json")
+
+
+def ndjson_line(event: StreamEvent) -> str:
+    """One strict JSON line of a streamed event."""
+    return json.dumps(strict_jsonable(event), allow_nan=False, separators=(",", ":")) + "\n"
+
+
+async def _ndjson(events: AsyncIterator[StreamEvent]) -> AsyncIterator[str]:
+    async for event in events:
+        yield ndjson_line(event)
 
 
 class RejectedPlan(BaseModel):
@@ -137,6 +150,10 @@ def create_app(*, cors_origins: Sequence[str] = DEFAULT_CORS_ORIGINS, assistant:
     @app.post("/assistant", response_model=AssistantReply, responses={503: {"description": "Assistant unavailable"}})
     async def assistant_turn(request: AssistantRequest) -> Response:
         return json_response(await answer(agent, request))
+
+    @app.post("/assistant/stream", responses={200: {"content": {"application/x-ndjson": {}}}})
+    async def assistant_stream(request: AssistantRequest) -> StreamingResponse:
+        return StreamingResponse(_ndjson(answer_events(agent, request)), media_type="application/x-ndjson")
 
     @app.post("/assistant/reset", status_code=204, responses={503: {"description": "Assistant unavailable"}})
     async def assistant_reset() -> Response:
