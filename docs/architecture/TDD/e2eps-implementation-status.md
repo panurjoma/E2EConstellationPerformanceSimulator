@@ -5,17 +5,17 @@ Single source for picking up implementation work from a new session. It is updat
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Active issue | #25 Scenario generator assistant in the Study builder (then back to #24, paused) |
-| Active branch | `25-scenario-assistant` (from `24-architecture-refresh`, which only adds the #24 plan to this file) |
-| Open PR | #26 (closes #25), to `main`; #24 resumes on `24-architecture-refresh` after it merges |
-| Previous | #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active issue | #24 Architecture refresh, development setup and challenge presentation |
+| Active branch | `24-architecture-refresh` (rebased on `main` after #26) |
+| Open PR | none; PR 1 of #24 opens when the C4 refresh is done |
+| Previous | #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
 1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal), 041 (Study builder tab) and 042 (scenario generator assistant).
 2. Run `git fetch` and `gh pr list --state open`, then check out the active branch (or, once its PR is merged, a new branch from `main` for the next PR).
-3. Once the #25 PR is merged, rebase `24-architecture-refresh` on `main` and continue with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+3. Continue on `24-architecture-refresh` with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
    ```sh
@@ -147,7 +147,7 @@ All seven items (evaluator, scenario catalogue, position provider, Network State
 
 Simple Constraint Validator merged in #17 (ADR-E2EPS-033). See the Done table and the validator details.
 
-## Issue #25 scope (done, PR #26 open)
+## Issue #25 scope (done, closed by #26)
 
 A text box in the Study builder sends requests to a Copilot agent behind the API, which proposes studies in the API format. Decisions confirmed by the user (2026-12-17): proposals show a **Load into builder** button; model `claude-sonnet-5.5`; the SDK in an optional Poetry group; read-only tools plus `validate_study`.
 - [x] 1. pydantic 2.5.3 → 2.11.10 (SDK requirement) and the optional `assistant` group with `github-copilot-sdk` 1.0.35; `make e2eps-install-assistant`.
@@ -277,8 +277,8 @@ Decisions confirmed by the user (record in the ADRs named below):
 ## Roadmap
 
 1. **Frontend–backend demo:** issue #18, closed by #23 (API, plan view tab, KPI dashboard tab, fixes and the Study builder tab).
-2. **Scenario generator assistant:** issue #25 (active, small).
-3. **Architecture refresh, development setup and challenge presentation:** issue #24 (paused until #25 merges).
+2. **Scenario generator assistant:** issue #25, closed by #26.
+3. **Architecture refresh, development setup and challenge presentation:** issue #24 (active).
 
 ## Future improvements
 
