@@ -7,7 +7,19 @@ from fastapi.testclient import TestClient
 from starlette.requests import Request
 
 from e2eps import __version__
-from e2eps.api.app import Health, _bad_input, _rejected, create_app, json_response, strict_jsonable
+from e2eps.api.app import (
+    Health,
+    _bad_input,
+    _rejected,
+    _unavailable,
+    create_app,
+    default_assistant,
+    json_response,
+    strict_jsonable,
+)
+from e2eps.assistant.agent import AssistantUnavailableError
+from e2eps.assistant.copilot_agent import CopilotAssistantAgent
+from e2eps.assistant.prompt import PROPOSAL_FENCE
 from e2eps.validation.violations import PlanRejectedError, ValidationReport
 
 GOLDEN = Path(__file__).parents[1] / "pipeline" / "golden"
@@ -21,9 +33,32 @@ def _strict_json(text: str) -> Any:
     return json.loads(text, parse_constant=_reject_constant)
 
 
+class FakeAgent:
+    def __init__(self, text: str = "Hello.", *, failure: Exception | None = None) -> None:
+        self.text = text
+        self.failure = failure
+        self.prompts: list[str] = []
+        self.resets = 0
+        self.closed = False
+
+    async def ask(self, prompt: str) -> str:
+        if self.failure is not None:
+            raise self.failure
+        self.prompts.append(prompt)
+        return self.text
+
+    async def reset(self) -> None:
+        if self.failure is not None:
+            raise self.failure
+        self.resets += 1
+
+    async def close(self) -> None:
+        self.closed = True
+
+
 @pytest.fixture(scope="module")
 def client() -> TestClient:
-    return TestClient(create_app(cors_origins=["http://localhost:5180"]))
+    return TestClient(create_app(cors_origins=["http://localhost:5180"], assistant=FakeAgent()))
 
 
 @pytest.fixture
@@ -130,3 +165,56 @@ def test_strict_jsonable_replaces_non_finite_floats_at_any_depth() -> None:
     value = {"a": [1.0, float("inf"), {"b": float("-inf")}], "c": (float("nan"), 2), "d": "x"}
 
     assert strict_jsonable(value) == {"a": [1.0, None, {"b": None}], "c": [None, 2], "d": "x"}
+
+
+def test_assistant_answers_with_the_validated_proposal(study: dict[str, Any]) -> None:
+    agent = FakeAgent(f"Done.\n```{PROPOSAL_FENCE}\n{json.dumps(study)}\n```")
+    client = TestClient(create_app(cors_origins=[], assistant=agent))
+
+    response = client.post("/assistant", json={"message": "Build it", "draft": {"plan": {}}})
+
+    assert response.status_code == 200
+    body = _strict_json(response.text)
+    assert body["reply"] == "Done." and body["proposal"] == study and body["errors"] == []
+    assert body["validation"]["valid"] is True
+    assert agent.prompts[0].startswith("Build it")
+
+
+def test_assistant_rejects_an_empty_message(client: TestClient) -> None:
+    assert client.post("/assistant", json={"message": ""}).status_code == 422
+
+
+def test_assistant_reset_starts_a_new_conversation() -> None:
+    agent = FakeAgent()
+
+    response = TestClient(create_app(cors_origins=[], assistant=agent)).post("/assistant/reset")
+
+    assert response.status_code == 204 and agent.resets == 1
+
+
+def test_assistant_answers_503_when_the_agent_is_unavailable() -> None:
+    agent = FakeAgent(failure=AssistantUnavailableError("Copilot is not signed in"))
+    client = TestClient(create_app(cors_origins=[], assistant=agent))
+
+    for path, body in (("/assistant", {"message": "hi"}), ("/assistant/reset", None)):
+        response = client.post(path, json=body)
+        assert response.status_code == 503
+        assert response.json() == {"detail": "Copilot is not signed in"}
+
+
+def test_app_shutdown_closes_the_assistant() -> None:
+    agent = FakeAgent()
+
+    with TestClient(create_app(cors_origins=[], assistant=agent)):
+        assert not agent.closed
+    assert agent.closed
+
+
+def test_default_assistant_is_the_copilot_agent_without_loading_the_sdk() -> None:
+    assert isinstance(default_assistant(), CopilotAssistantAgent)
+
+
+def test_unavailable_answers_503_with_the_message() -> None:
+    response = _unavailable(Request({"type": "http"}), AssistantUnavailableError("down"))
+
+    assert response.status_code == 503 and json.loads(bytes(response.body)) == {"detail": "down"}
