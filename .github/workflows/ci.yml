@@ -53,6 +53,29 @@ jobs:
       - run: make frontend-install
       - run: make frontend-check
 
+  local-deploy:
+    name: Local deployment scripts (${{ matrix.os }})
+    runs-on: ${{ matrix.os }}
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+      - name: Install and smoke test (Linux)
+        if: runner.os == 'Linux'
+        run: scripts/local-deploy.sh --smoke-test
+      - name: Install and smoke test (Windows)
+        if: runner.os == 'Windows'
+        shell: cmd
+        run: scripts\local-deploy.cmd -SmokeTest
+
   docker:
     name: Build production image
     runs-on: ubuntu-latest

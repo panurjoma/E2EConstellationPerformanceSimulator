@@ -44,6 +44,10 @@ e2eps-install-assistant: e2eps-install
 e2eps-api:
 	$(VENV)/bin/uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)
 
+.PHONY: local-deploy ## Install .venv and frontend/node_modules, then run the API and the frontend (ADR-E2EPS-048).
+local-deploy:
+	scripts/local-deploy.sh
+
 .PHONY: e2eps-openapi ## Write the OpenAPI contract of the E2EPS study API into its ICD (docs/architecture/ICD).
 e2eps-openapi:
 	$(VENV)/bin/python -c "import json; from e2eps.api.app import create_app; print(json.dumps(create_app().openapi(), indent=2))" \

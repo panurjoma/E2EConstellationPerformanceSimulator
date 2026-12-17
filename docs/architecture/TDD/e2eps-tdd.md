@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 047 |
+| Related ADRs | ADR-E2EPS-001 to 048 |
 
 ## 2. Scope and Overview
 
@@ -183,8 +183,9 @@ Demo: Python logging and the KPI dashboards tab. Target (ADR-E2EPS-045): OpenTel
 ## 9. Deployment and Infrastructure
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
+- One-command local deployment (ADR-E2EPS-048): `scripts/local-deploy.sh` (Linux, also `make local-deploy`) or `scripts\local-deploy.cmd` / `scripts/local-deploy.ps1` (Windows) install `.venv` (Poetry from PATH or bootstrapped into the untracked `.tools/poetry`) and `frontend/node_modules`, then start uvicorn and Vite and stop both on Ctrl+C. Options: install only, skip install, no assistant, smoke test. CI job `local-deploy` smoke-tests both on Ubuntu and Windows.
 - Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); `make e2eps-install-assistant` adds the optional Copilot SDK for the scenario assistant (ADR-E2EPS-042); in another terminal, `make frontend-install`, then `make frontend-dev` (Vite on `127.0.0.1:5180`, API URL from `VITE_E2EPS_API_URL`) (ADR-E2EPS-036).
-- CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
+- CI: GitHub Actions (`ci.yml` with the `local-deploy` Ubuntu and Windows smoke test, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
 - Views: `deployment_local` (implemented: uvicorn API, Vite dev server, Copilot runtime, CI) and `deployment_cloud_target` (vendor-neutral, not implemented: control plane, autoscaled step workers fed by the Redis job queue, optional GPU pool for interference, managed PostgreSQL, TimescaleDB, Redis and Parquet object storage). `deployment_azure_example` maps the same target to Azure (Static Web Apps, Entra ID and API Management, Container Apps with KEDA jobs, PostgreSQL, Blob/ADLS, Managed Redis, Key Vault, Monitor). See ADR-E2EPS-011, 045. Compute and caching: ADR-E2EPS-013.
 - Development setup: view `dev_setup_view` (ADR-E2EPS-043).
 

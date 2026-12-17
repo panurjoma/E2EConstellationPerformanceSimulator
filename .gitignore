@@ -230,6 +230,9 @@ reports/
 
 # Frontend (npm packages and build outputs stay in the repo, untracked)
 node_modules/
+
+# Tools bootstrapped by scripts/local-deploy.* (Poetry, ADR-E2EPS-048)
+.tools/
 frontend/dist/
 frontend/coverage/
 *.tsbuildinfo
