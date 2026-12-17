@@ -93,7 +93,7 @@ function Find-Python {
 function Assert-Node {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) { throw 'Node.js not found; install Node 20 or later' }
     if (-not (Get-Command npm -ErrorAction SilentlyContinue)) { throw 'npm not found; install Node 20 or later' }
-    $major = [int](& node -p 'process.versions.node.split(".")[0]')
+    $major = [int](([string](& node --version)).Trim().TrimStart('v').Split('.')[0])
     if ($major -lt 20) { throw "Node $major found; Node 20 or later is needed" }
 }
 
