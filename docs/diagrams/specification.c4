@@ -90,28 +90,24 @@ specification {
         technology 'HTTP+JSON'
         line dashed
     }
-    relationship grpc {
-        technology 'gRPC'
-        line dashed
-    }
-    relationship websocket {
-        technology 'WebSocket'
+    relationship sse {
+        technology 'HTTP NDJSON/SSE stream'
         line dashed
     }
     relationship jobQueue {
-        technology 'Async job queue'
+        technology 'Redis job queue'
         line dashed
     }
     relationship stream {
-        technology 'Event stream'
+        technology 'Redis Streams'
         line dashed
     }
     relationship sql {
-        technology 'SQL'
+        technology 'SQL (PostgreSQL)'
         line dashed
     }
     relationship bulk {
-        technology 'Parquet files (object storage)'
+        technology 'Parquet (object storage, DuckDB)'
         line dashed
     }
     relationship feed {

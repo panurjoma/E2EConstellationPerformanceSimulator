@@ -5,7 +5,7 @@
 model {
     digital_twin = system 'Digital Twin' 'End-to-end simulation of the Rivada 600 space, ground and user assets: capacity, user throughput, availability and latency.' {
 
-        study_contract = container 'Study Contract' 'Shared JSON schema (pydantic): scenario (asset catalogue, constellation, carriers, spectrum, MODCOD tables), plan (entries, beams, terminal paths, hop power, interference deltas) and time base. Today in src/e2eps/scenario and src/e2eps/plan.' {
+        study_contract = container 'Study Contract' 'Shared JSON schema (pydantic): scenario (asset catalogue, constellation, carriers, spectrum, MODCOD tables), plan (entries, beams, terminal paths, hop power, interference deltas) and time base. Today in src/e2eps/scenario and src/e2eps/plan. Target: JSON Schema generated from the pydantic models with a schema_version field, validated by every service and the frontend (ADR-E2EPS-045).' {
             #Implemented, #Library
             technology 'Python, pydantic'
         }
@@ -18,7 +18,7 @@ model {
                 #Implemented
                 technology 'React, Vite, TypeScript, globe.gl, Plotly'
             }
-            api_gateway = container 'API Gateway' 'Today: local FastAPI demo API (/validate, /plan-view, /run, /assistant, /assistant/stream), synchronous, no auth. Target: run submission and status, result queries, live telemetry, auth.' {
+            api_gateway = container 'API Gateway' 'Today: local FastAPI demo API (/validate, /plan-view, /run, /assistant, /assistant/stream), synchronous, no auth. Target: async POST /runs (202 with run id), GET /runs/{id}/events as an NDJSON/SSE stream, result queries, OIDC/JWT auth.' {
                 #Partial
                 technology 'Python, FastAPI, uvicorn'
             }
@@ -28,12 +28,15 @@ model {
             }
             scenario_manager = container 'Scenario & Config Manager' 'Versions scenarios and plans, owns the asset catalogue references and validates on save. Stand-in today: the Study builder draft and the bundled example studies.' {
                 #Target
+                technology 'Python, FastAPI'
             }
-            orchestrator = container 'Orchestrator' 'Queues study runs, drives mode A (one plan) or mode B (plan sweep), keeps the run clock and applies faults. Holds no data.' {
+            orchestrator = container 'Orchestrator' 'Queues study runs, drives mode A (one plan) or mode B (plan sweep), keeps the run clock and applies faults. Decides per run: one job, or a job per block of steps when the window is large enough to be worth splitting. Holds no data.' {
                 #Target
+                technology 'Python, Redis job queue'
             }
-            observability = container 'Observability' 'KPI dashboards, per-link and per-area heatmaps, run monitoring. Today: the KPI dashboards tab of the frontend.' {
+            observability = container 'Observability' 'KPI dashboards, per-link and per-area heatmaps, run monitoring. Today: the KPI dashboards tab of the frontend. Target: KPI dashboards stay in the workbench; services emit OpenTelemetry logs, metrics and traces to a Grafana-style backend.' {
                 #Partial
+                technology 'React (KPIs), OpenTelemetry, Grafana'
             }
         }
 
@@ -41,7 +44,7 @@ model {
         physical_models = subsystem 'Physical Models' 'Orbits, asset capabilities, propagation and the shared link and interference physics.' {
             #Partial
 
-            orbit_model = container 'Orbit & Constellation Model' 'Today: in-process WGS-84 circular orbits rotated with GMST, rhumb-line motion of mobile terminals, line of sight and elevation (src/e2eps/geometry). Target: SGP4/OEM from Flight Dynamics, J2, cached ephemeris.' {
+            orbit_model = container 'Orbit & Constellation Model' 'Today: in-process WGS-84 circular orbits rotated with GMST, rhumb-line motion of mobile terminals, line of sight and elevation (src/e2eps/geometry). Target: SGP4/OEM from Flight Dynamics, J2; precomputes the ephemeris of each run into the Ephemeris Cache.' {
                 #Partial
                 technology 'Python, numpy'
             }
@@ -56,6 +59,7 @@ model {
             }
             propagation_model = container 'Propagation & Atmosphere Model' 'Rain (ITU-R P.618), gases (P.676), clouds (P.840) and scintillation: attenuation time series per link from weather data.' {
                 #Target
+                technology 'Python, ITU-R models, GRIB2'
             }
             link_library = container 'RF/Link Library' 'Link budget physics: EIRP, free-space loss, G/T, C/N0 and Es/N0, phased-array scan loss, power scaling; optical hop up or down. src/e2eps/link.' {
                 #Implemented, #Library
@@ -63,6 +67,7 @@ model {
             }
             interference_library = container 'Interference Library' 'Spectral overlap, antenna discrimination, polarisation isolation, aggregation of interferers.' {
                 #Target, #Library
+                technology 'Python, numpy'
             }
         }
 
@@ -73,7 +78,7 @@ model {
             cli = component 'CLI' 'python -m e2eps: runs a study from JSON files and writes the KPI report. src/e2eps/cli.py.' {
                 #Implemented
             }
-            run_manager = component 'Run Manager' 'Loads the study, runs every time step and assembles the time series. Today sequential and in-process (src/e2eps/pipeline/run.py, assembly.py, series.py). Target: fan-out of independent steps to workers, run status.' {
+            run_manager = component 'Run Manager' 'Loads the study, runs every time step and assembles the time series. Today sequential and in-process (src/e2eps/pipeline/run.py, assembly.py, series.py). Target: runs one job (whole run or a block of steps), merges block results, reports run status.' {
                 #Partial
             }
             constraint_validator = component 'Constraint Validator' 'Before the run: rejects tier 0 (references, overlaps) and tier 1 (line of sight, elevation, scan limit) violations, flags tier 2 (power budget). src/e2eps/validation. Target: per-step EIRP and PFD checks.' {
@@ -88,7 +93,7 @@ model {
             position_adapter = component 'Position Adapter' 'Node positions per step and hop geometry (range, elevation, off-boresight angle). src/e2eps/position.' {
                 #Implemented
             }
-            conditions_injector = component 'Conditions Injector' 'Per step: active faults, rain and atmospheric attenuation, emulator impairments.' {
+            conditions_injector = component 'Conditions Injector' 'Per step: active faults, rain and atmospheric attenuation, and stored emulator impairments read for the step block.' {
                 #Target
             }
             network_state_builder = component 'Network State Builder' 'Radio state of every hop: EIRP with shared power, G/T, scan loss, C/N; optical hops up or down. src/e2eps/network/state.py.' {
@@ -106,7 +111,7 @@ model {
             kpi_aggregator = component 'KPI Aggregator' 'KPI report per run, carrier and terminal (throughput, SINR, margin, MODCOD, availability, outages, delay) and asset utilisation. src/e2eps/kpi.' {
                 #Implemented
             }
-            results_publisher = component 'Results Publisher' 'Writes KPI time series, per-cell metrics and provenance, publishes step state.' {
+            results_publisher = component 'Results Publisher' 'Writes KPI time series, per-cell metrics and provenance as Parquet, publishes step state on Redis Streams.' {
                 #Target
             }
             perf_library = component 'e2eps-perf Library' 'Separate package: pure numpy SINR combination, MODCOD, link margin, throughput, capacity, delay, availability, contention. libs/e2eps-perf.' {
@@ -119,8 +124,9 @@ model {
         planning = subsystem 'Planning' 'Generates candidate plans and checks plan validity.' {
             #Target
 
-            mission_planner = container 'Mission Planner & Allocation' 'Generates candidate plans (carriers, beams, frequencies, power, paths) from design, demand and SLAs; ranks them in mode B.' {
+            mission_planner = container 'Mission Planner & Allocation' 'Generates candidate plans (carriers, beams, frequencies, power, paths) from design, demand and SLAs; ranks them in mode B. Imports operational plans through an adapter into the Study Contract.' {
                 #Target
+                technology 'Python'
             }
             path_library = container 'Path Optimisation Library' 'Candidate node paths from topology, demand and link state.' {
                 #Target, #Library
@@ -131,7 +137,7 @@ model {
         }
 
         // 5. Emulation: network-level impairments (outside the E2EPS physical scope).
-        emulation = subsystem 'Emulation' 'Delay, loss and jitter feeds per link, calibrated from telemetry.' {
+        emulation = subsystem 'Emulation' 'Time-tagged delay, loss and jitter profiles per link, calibrated from telemetry and replayed by the E2EPS.' {
             #Target
 
             gateway_emulator = container 'Gateway/Network Emulator' 'Gateway and core-network delay, loss and jitter per link.' {
@@ -155,23 +161,33 @@ model {
         data_platform = subsystem 'Data Platform' 'Versioned studies, results, history and reference data.' {
             #Target
 
-            scenario_repository = database 'Scenario & Plan Repository' 'Versioned scenarios, plans and time bases. Stand-in today: bundled example studies (frontend/public/examples) and the browser session.' {
+            scenario_repository = database 'Scenario & Plan Repository' 'Versioned scenarios, plans and time bases (JSONB documents with a version). Stand-in today: bundled example studies (frontend/public/examples) and the browser session.' {
                 #Partial
+                technology 'PostgreSQL (JSONB)'
             }
             reference_catalogue = database 'Reference Catalogue' 'Antenna patterns, terminal and gateway types, payload capabilities, MODCOD tables, spectrum allocations and regulatory masks.' {
                 #Target
+                technology 'PostgreSQL (relational)'
             }
-            results_store = database 'Results & KPI Store' 'Run results, KPI time series, per-cell metrics and provenance.' {
+            results_store = database 'Results & KPI Store' 'Run results, KPI time series, per-cell metrics and provenance, partitioned by run, carrier and terminal.' {
                 #Target
+                technology 'Parquet on object storage, DuckDB or Trino'
             }
-            ephemeris_cache = database 'Ephemeris Cache' 'Precomputed positions per constellation and time grid.' {
+            ephemeris_cache = database 'Ephemeris Cache' 'Precomputed ECEF positions per run, node and time step, read as arrays by the workers.' {
                 #Target
+                technology 'Parquet on object storage'
             }
             telemetry_archive = database 'Telemetry Archive' 'Production telemetry history: calibration and twin-versus-real comparison.' {
                 #Target
+                technology 'TimescaleDB'
             }
-            event_bus = databus 'Event Bus' 'Run lifecycle, fault and KPI-ready events, and step state streams.' {
+            impairment_profiles = database 'Emulation Profiles' 'Time-tagged delay, loss and jitter per link, written by the emulators and replayed per step.' {
                 #Target
+                technology 'Parquet on object storage'
+            }
+            event_bus = databus 'Event Bus & Job Queue' 'Run jobs, run lifecycle, fault and KPI-ready events, and step state streams.' {
+                #Target
+                technology 'Redis Streams'
             }
         }
     }
@@ -222,25 +238,29 @@ model {
     digital_twin.e2eps.kpi_aggregator -[inProcess]-> digital_twin.e2eps.perf_library 'Availability and statistics'
 
     // ---- Target ----
-    systems_engineer -[rest]-> identity_provider 'Sign in'
-    digital_twin.platform.api_gateway -[rest]-> identity_provider 'Validate tokens and roles'
+    systems_engineer -[rest]-> identity_provider 'Sign in' {
+        technology 'OIDC'
+    }
+    digital_twin.platform.api_gateway -[rest]-> identity_provider 'Validate tokens and roles' {
+        technology 'OIDC, JWT'
+    }
     digital_twin.platform.api_gateway -[rest]-> digital_twin.platform.scenario_manager 'Create, version and read studies'
     digital_twin.platform.api_gateway -[rest]-> digital_twin.platform.orchestrator 'Submit, cancel and query runs'
-    digital_twin.platform.api_gateway -[rest]-> digital_twin.data_platform.results_store 'Query KPIs and time series'
-    digital_twin.platform.api_gateway -[websocket]-> digital_twin.platform.frontend 'Live run progress and step state'
+    digital_twin.platform.api_gateway -[bulk]-> digital_twin.data_platform.results_store 'Query KPIs and time series'
+    digital_twin.platform.frontend -[sse]-> digital_twin.platform.api_gateway 'POST /runs then GET /runs/{id}/events: progress and step state'
     digital_twin.platform.api_gateway -[stream]-> digital_twin.data_platform.event_bus 'Subscribe to run events'
     digital_twin.platform.scenario_generator -[rest]-> digital_twin.platform.scenario_manager 'Save an accepted proposal'
     digital_twin.platform.scenario_manager -[sql]-> digital_twin.data_platform.scenario_repository 'Versioned studies'
     digital_twin.platform.scenario_manager -[sql]-> digital_twin.data_platform.reference_catalogue 'Asset and spectrum references'
     digital_twin.platform.scenario_manager -[targetCall]-> digital_twin.planning.constraint_library 'Validate on save'
     digital_twin.platform.orchestrator -[rest]-> digital_twin.platform.scenario_manager 'Load study snapshot'
-    digital_twin.platform.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job: study snapshot, window, step'
+    digital_twin.platform.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job: study snapshot, window or block of steps'
     digital_twin.platform.orchestrator -[rest]-> digital_twin.planning.mission_planner 'Request candidate plans (mode B)'
     digital_twin.platform.orchestrator -[stream]-> digital_twin.data_platform.event_bus 'Run lifecycle and fault events'
-    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.gateway_emulator 'Start per link with its profile'
-    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.terminal_emulator 'Start per link with its profile'
-    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.spacecraft_emulator 'Start per link with its profile'
-    digital_twin.platform.observability -[sql]-> digital_twin.data_platform.results_store 'Per-link and per-area metrics'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.gateway_emulator 'Generate profiles for the run window'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.terminal_emulator 'Generate profiles for the run window'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.spacecraft_emulator 'Generate profiles for the run window'
+    digital_twin.platform.observability -[bulk]-> digital_twin.data_platform.results_store 'Per-link and per-area metrics'
 
     digital_twin.e2eps.run_manager -[targetCall]-> digital_twin.e2eps.conditions_injector 'Step task'
     digital_twin.e2eps.conditions_injector -[targetCall]-> digital_twin.physical_models.propagation_model 'Attenuation per link and step'
@@ -250,27 +270,39 @@ model {
     digital_twin.e2eps.constraint_validator -[targetCall]-> digital_twin.planning.constraint_library 'Shared rules'
     digital_twin.e2eps.kpi_aggregator -[targetCall]-> digital_twin.e2eps.results_publisher 'KPI report and series'
     digital_twin.e2eps.results_publisher -[bulk]-> digital_twin.data_platform.results_store 'KPI time series, metrics, provenance'
+    digital_twin.e2eps.position_adapter -[bulk]-> digital_twin.data_platform.ephemeris_cache 'Read ephemeris arrays for the step block'
+    digital_twin.e2eps.conditions_injector -[bulk]-> digital_twin.data_platform.impairment_profiles 'Read impairments for the step block'
     digital_twin.e2eps.results_publisher -[stream]-> digital_twin.data_platform.event_bus 'Step state, run complete'
-    digital_twin.physical_models.orbit_model -[feed]-> flight_dynamics 'TLE and OEM ephemeris'
-    digital_twin.physical_models.orbit_model -[bulk]-> digital_twin.data_platform.ephemeris_cache 'Cached positions'
-    digital_twin.physical_models.propagation_model -[feed]-> weather_data 'Rain and cloud fields'
+    digital_twin.physical_models.orbit_model -[feed]-> flight_dynamics 'TLE and OEM ephemeris' {
+        technology 'CCSDS OEM (TLE fallback), SFTP or REST pull'
+    }
+    digital_twin.physical_models.orbit_model -[bulk]-> digital_twin.data_platform.ephemeris_cache 'Ephemeris per run and step (ECEF arrays)'
+    digital_twin.physical_models.propagation_model -[feed]-> weather_data 'Rain and cloud fields' {
+        technology 'ITU-R maps, GRIB2 forecast and reanalysis'
+    }
     digital_twin.physical_models.space_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Payload and antenna types'
     digital_twin.physical_models.ground_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Gateway and OGS types'
     digital_twin.physical_models.user_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Terminal types'
-    digital_twin.data_platform.reference_catalogue -[feed]-> spectrum_db 'Allocations and regulatory masks'
+    digital_twin.data_platform.reference_catalogue -[feed]-> spectrum_db 'Allocations and regulatory masks' {
+        technology 'ITU SRS batch import'
+    }
 
     digital_twin.planning.mission_planner -[rest]-> digital_twin.platform.scenario_manager 'Read design, demand and SLAs; save plans'
     digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.path_library 'Candidate paths'
     digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.constraint_library 'Only valid plans'
-    digital_twin.planning.mission_planner -[sql]-> digital_twin.data_platform.results_store 'Read KPIs to rank plans'
-    digital_twin.planning.mission_planner -[feed]-> network_management 'Import operational plans'
+    digital_twin.planning.mission_planner -[bulk]-> digital_twin.data_platform.results_store 'Read KPIs to rank plans'
+    digital_twin.planning.mission_planner -[feed]-> network_management 'Import operational plans' {
+        technology 'Plan export, import adapter to the Study Contract'
+    }
 
-    digital_twin.emulation.gateway_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
-    digital_twin.emulation.terminal_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
-    digital_twin.emulation.spacecraft_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
+    digital_twin.emulation.gateway_emulator -[bulk]-> digital_twin.data_platform.impairment_profiles 'Time-tagged delay, loss and jitter per link'
+    digital_twin.emulation.terminal_emulator -[bulk]-> digital_twin.data_platform.impairment_profiles 'Time-tagged delay, loss and jitter per link'
+    digital_twin.emulation.spacecraft_emulator -[bulk]-> digital_twin.data_platform.impairment_profiles 'Time-tagged delay, loss and jitter per link'
     digital_twin.emulation.demand_emulator -[rest]-> digital_twin.platform.scenario_manager 'Demand and traffic profiles'
     digital_twin.emulation.emulator_calibrator -[sql]-> digital_twin.data_platform.telemetry_archive 'Telemetry history'
     digital_twin.emulation.emulator_calibrator -[rest]-> digital_twin.platform.scenario_manager 'Calibrated emulator profiles'
-    digital_twin.data_platform.telemetry_archive -[feed]-> production_tm 'Ingest telemetry'
+    digital_twin.data_platform.telemetry_archive -[feed]-> production_tm 'Ingest telemetry' {
+        technology 'Telemetry stream (Kafka or MQTT)'
+    }
     digital_twin.platform.observability -[sql]-> digital_twin.data_platform.telemetry_archive 'Twin versus real comparison'
 }

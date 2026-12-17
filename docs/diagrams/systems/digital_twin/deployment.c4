@@ -56,12 +56,15 @@ deployment {
             instanceOf digital_twin.data_platform.scenario_repository
             instanceOf digital_twin.data_platform.reference_catalogue
         }
-        node objects 'Object storage (Parquet)' 'Results, ephemeris cache and telemetry history.' {
+        node objects 'Object storage (Parquet)' 'Results, ephemeris cache and emulation profiles.' {
             instanceOf digital_twin.data_platform.results_store
             instanceOf digital_twin.data_platform.ephemeris_cache
+            instanceOf digital_twin.data_platform.impairment_profiles
+        }
+        node tsdb 'TimescaleDB' 'Telemetry history.' {
             instanceOf digital_twin.data_platform.telemetry_archive
         }
-        node bus 'Managed message broker' 'Job queue and run events (Kafka or Redis streams).' {
+        node bus 'Managed Redis' 'Job queue and run events (Redis Streams).' {
             instanceOf digital_twin.data_platform.event_bus
         }
     }
@@ -92,9 +95,13 @@ deployment {
         }
         node adls 'Azure Blob Storage / ADLS Gen2' {
             instanceOf digital_twin.data_platform.results_store
+            instanceOf digital_twin.data_platform.ephemeris_cache
+            instanceOf digital_twin.data_platform.impairment_profiles
+        }
+        node tsdb 'Azure Database for PostgreSQL with TimescaleDB' {
             instanceOf digital_twin.data_platform.telemetry_archive
         }
-        node eh 'Azure Event Hubs' {
+        node redis 'Azure Managed Redis' {
             instanceOf digital_twin.data_platform.event_bus
         }
         node monitor 'Azure Monitor and Application Insights' {
