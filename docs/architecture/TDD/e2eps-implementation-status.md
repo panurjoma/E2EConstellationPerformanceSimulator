@@ -6,14 +6,14 @@ Single source for picking up implementation work from a new session. It is updat
 |---|---|
 | Last updated | 2026-12-17 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
-| Active branch | `18-study-editor` (from `main` at `5e8ae9e`) |
-| Open PR | #22 (PR 4, fixes: single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select) |
-| Previous | #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active branch | `18-study-builder` (from `main` at `a2c1ee1`) |
+| Open PR | PR 5 (Study builder tab, closes #18), to be opened |
+| Previous | #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) and 040 (single path per terminal).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal) and 041 (Study builder tab).
 2. Run `git fetch` and `gh pr list --state open`, then check out `18-study-editor` (or, once PR 4 is merged, a new PR 5 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
@@ -70,6 +70,7 @@ The order is bottom-up: inner components first (ADR-E2EPS-019, 020).
 | Demo frontend scaffold and tab 1, Scenario and plan (#18 PR 2): typed API client, study loading with the bundled example, validation lines, Plotly globe or flat map fitted to the nodes, carrier highlight and details, step playback | `frontend/src/` (`api/`, `study/`, `planView/`, `validation/`, `components/`), `frontend/public/examples/`, make `frontend-*` targets, CI `frontend` job | tests next to each module in `frontend/src/` (Vitest, 100% statements) | ADR-E2EPS-036 |
 | Constellation plan view (#18 PR 2, item 8b): `/plan-view` orbit rings and hop descriptors, globe.gl 3D globe with RF beams and optical lasers, satellites filter, Links and Constellation tabs, 24-satellite example | `src/e2eps/api/plan_view.py`, `frontend/src/components/Globe3D.tsx`, `frontend/src/planView/{geo,hops,scene3d,links}.ts`, `frontend/src/study/constellation.ts`, `frontend/public/examples/constellation/` | `tests/api/test_api_plan_view.py`, `tests/test_examples.py`, tests next to each frontend module | ADR-E2EPS-037 |
 | End-to-end pipeline and CLI (#14 item 7). See the details below the table. | `src/e2eps/pipeline/`, `src/e2eps/cli.py`, `src/e2eps/__main__.py`, `ReasonCode.NOT_SCHEDULED` | `tests/pipeline/` (golden scenario in `tests/pipeline/golden/`), `tests/test_cli.py` | ADR-E2EPS-031 |
+| Study builder tab (#18 PR 5): reference deep copy, debounced validation, carriers, entries and routes, assets, Walker generator, raw JSON, Apply and Download | `frontend/src/builder/`, `frontend/src/components/builder/` | tests next to each module | ADR-E2EPS-041 |
 | Simple Constraint Validator (#16). See the details below the table. | `src/e2eps/validation/`, `KpiReport.validation`, CLI `validate`, public `geometry_up`, `hop_min_elevation_rad`, `scan_reachable` in `network/state.py` | `tests/validation/`, `tests/pipeline/test_pipeline_run.py`, `tests/test_cli.py` | ADR-E2EPS-033 |
 
 **Evaluator details**
@@ -212,17 +213,17 @@ Decisions confirmed by the user (record in the ADRs named below):
 - [x] 11f. ADR-040, TDD, README, handoff; open PR 4.
 
 **PR 5: Study builder tab** (leftmost tab; replaces live editing in tab 1, which stays a viewer)
-- [ ] 12. Start from a reference study (an example or the loaded files) and edit a RAM deep copy; **Apply** sends it to the shared session, **Download** saves the JSON files; reset to the reference.
-- [ ] 13. A debounced `/validate` after each edit, with the violations shown in the builder.
-- [ ] 14. Carriers (add or remove, bandwidth, frequency, roll-off, MODCOD table), plan entries (interval, terminals, share, demand) and the time base.
-- [ ] 15. Rerouting: an ordered node list per terminal with dropdowns filtered by valid node kinds, add or remove nodes, and a transmit power per hop.
-- [ ] 16. Assets: RF antennas (power, bandwidth, gain, frequency limits) and optical terminals (data rate, count, power); add or remove gateways and terminals.
-- [ ] 17. Constellation: a Walker generator (planes, satellites per plane, altitude, inclination, phasing, template payload) and per-satellite edits.
-- [ ] 18. Component tests, docs (ADR, TDD, README), handoff; open PR 5 and close #18 (update the issue text, which still says Plotly for the globe).
+- [x] 12. Start from a reference study (an example or the loaded files) and edit a RAM deep copy; **Apply** sends it to the shared session, **Download** saves the JSON files; reset to the reference.
+- [x] 13. A debounced `/validate` after each edit, with the violations shown in the builder.
+- [x] 14. Carriers (add or remove, bandwidth, frequency, roll-off, MODCOD table), plan entries (interval, terminals, share, demand) and the time base.
+- [x] 15. Rerouting: an ordered node list per terminal with dropdowns filtered by valid node kinds (ends: gateways and terminals; inside: satellites and gateways), add or remove nodes, and a transmit power per hop.
+- [x] 16. Assets: RF antennas (power, bandwidth, gain, frequency limits) and optical terminals (data rate, count, power); add or remove gateways and terminals.
+- [x] 17. Constellation: a Walker generator (planes, satellites per plane, altitude, inclination, phasing, template payload) and per-satellite edits.
+- [x] 18. Component tests, docs (ADR, TDD, README), handoff; open PR 5 and close #18 (update the issue text, which still says Plotly for the globe).
 
 ## Roadmap
 
-1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab, fixes and the Study builder tab.
+1. **Frontend–backend demo:** issue #18 (closed by PR 5): API, plan view tab, KPI dashboard tab, fixes and the Study builder tab.
 2. **Results & Metrics Publisher** (#8).
 3. **Scenario Generator** (#9).
 4. **Rest of the demo frontend** (#10), for example the generator conversation and heatmaps.
@@ -237,6 +238,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 ## Open questions
 
 - Orbit Model: answered, in-process for the demo (ADR-E2EPS-032).
+- KPI tab: an availability-over-time curve is not plotted yet (only reason timelines and cards).
 - Scenario model fields and the realistic range table for generated values (#9).
 - PR 5: whether the KPI tab also needs an availability-over-time curve (raised, not confirmed).
 

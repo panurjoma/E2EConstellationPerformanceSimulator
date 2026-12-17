@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 040 |
+| Related ADRs | ADR-E2EPS-001 to 041 |
 
 ## 2. Scope and Overview
 
@@ -82,13 +82,14 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
 
 Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035).
-- Tab **Scenario and plan** (implemented):
+- Tab **Study builder** (implemented, ADR-E2EPS-041), leftmost: edits a RAM deep copy of a reference study (a bundled example or the session study), with a debounced `/validate` after each edit; sections for the time base and carriers, plan entries with per-terminal routes (node dropdowns limited to valid kinds per position, a transmit power per hop), assets (add, remove, rename, subtype, RF and optical capabilities), the constellation (a Walker generator replacing every satellite, and per-satellite orbits) and raw JSON; **Apply** sends the draft to the shared session, **Download** saves the files, **Reset** returns to the reference.
+- Tab **Scenario and plan** (implemented, a viewer):
   - load the scenario, plan and time base JSON files, or a bundled example study (Constellation: 24 satellites and 4 carriers; Basic: the golden study);
   - **Validate** lists rejections and flags;
   - **Show plan view** draws a globe.gl 3D globe (ADR-E2EPS-037), or a Plotly flat map, with satellite icons at altitude and their orbit rings, gateways and terminals; RF hops are a spread beam to a footprint, optical hops (ISLs included) a single laser line, one path per terminal (ADR-E2EPS-040); toggles show all satellites or only those in use at the step, and hide the orbits;
   - selecting a carrier draws it in red and hides the others on the globe and flat map (ADR-E2EPS-040); the panel tabs show the carrier configuration and plan entries, the Links per hop (technology, spectrum and interfaces) and the Constellation by orbital plane;
   - a step control replays the window (1 step per second divided by the speed).
-- Both tabs share one study session held by the App (ADR-E2EPS-038) and stay mounted, so each keeps its view state (ADR-E2EPS-040): the loaded files, validation report, plan view, run result and playback step survive tab switches; loading new files clears the results.
+- All tabs share one study session held by the App (ADR-E2EPS-038) and stay mounted, so each keeps its view state (ADR-E2EPS-040): the loaded files, validation report, plan view, run result and playback step survive tab switches; loading new files clears the results.
 - Tab **KPI dashboards** (implemented, ADR-E2EPS-038):
   - **Run** posts the study to `/run`; a rejected plan shows its report, an accepted run its validation flags;
   - a scope multi-select (whole run, carriers, terminals; also by clicking rows of the carrier and terminal tables) drives KPI cards grouped as service, throughput, link, latency, outages and resources for one scope, and a comparison table for several (ADR-E2EPS-040);
