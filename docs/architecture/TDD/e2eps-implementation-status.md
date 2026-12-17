@@ -27,7 +27,7 @@ Single source for picking up implementation work from a new session. It is updat
 
    Frontend: `make frontend-install` once, then `make frontend-check` (lint, `tsc`, Vitest with coverage, build). For a live check run `make e2eps-api` and `make frontend-dev` in two terminals (use `API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010` when port 8000 is taken).
 
-   To debug the API, use the VS Code launch config "Debug: E2EPS API (FastAPI, port 8020)" in `/home/sesadm/arc/.vscode/launch.json` (outside the repo), with `./scripts/frontend-dev.sh` (frontend on 5180, API on 8020).
+   To debug the API, use the VS Code launch config "Debug: E2EPS API (FastAPI, port 8020)" in `/home/sesadm/arc/.vscode/launch.json` (outside the repo), with `./scripts/frontend-dev.sh` (frontend on 5180, API on 8020; it installs the assistant SDK into `.venv` when missing).
 
    CI runs `make e2eps-check` and `make frontend-check`.
 
