@@ -55,6 +55,7 @@ export interface ExampleStudy {
 export const EXAMPLE_STUDIES: readonly ExampleStudy[] = [
   { id: "constellation", label: "Constellation: 24 satellites, 4 carriers" },
   { id: "basic", label: "Basic: golden test study" },
+  { id: "caribbean", label: "Caribbean cruise: 30 satellites, 5 carriers, Miami to a cruise ship" },
 ];
 
 /** A bundled example study, read from ``baseUrl``/examples/``example``/. */

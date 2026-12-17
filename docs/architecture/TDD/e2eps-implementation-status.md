@@ -158,6 +158,7 @@ A text box in the Study builder sends requests to a Copilot agent behind the API
 - [x] 6. ADR-042, TDD, README and this file. PR #26 opened (closes #25).
 - [x] 7. Live progress (user request after the first live use): `POST /assistant/stream` (NDJSON progress, then the reply or an error), `progress.py` and `stream.py`; the panel shows the steps and streamed text live, and keeps the steps with each turn. Checked live with a throwaway session (tool step after about 4 s, then streamed text and the reply).
 - [x] 8. `scripts/frontend-dev.sh` installs the assistant SDK when `.venv` lacks it.
+- [x] 9. Caribbean cruise example (`frontend/public/examples/caribbean/`): the study built with the assistant (carrier c5 from the Miami gateway via sat51 to the moving `ut_msc_caribean`), bundled as a third load option and checked in `tests/test_examples.py`.
 
 ## Issue #24 scope (binding checklist, in order)
 
