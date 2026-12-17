@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-17 |
 | Active issue | #24 Architecture refresh, development setup and challenge presentation |
 | Active branch | `24-dev-setup-ai-workflow` |
-| Open PR | PR 3 of #24 (development setup, AI workflow, prompt log and `make submission-zip`), branch `24-dev-setup-ai-workflow`; awaiting review |
+| Open PR | #28, PR 3 of #24 (development setup, AI workflow, prompt log and `make submission-zip`), branch `24-dev-setup-ai-workflow`; awaiting review |
 | Previous | #27 merged (#24 PR 1): C4 refresh, SysML, target interfaces and ICD; #26 merged (closes #25): scenario assistant with live progress and the Caribbean cruise example; #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
