@@ -269,3 +269,103 @@ button:disabled {
   margin: 0.5rem 0;
   padding-left: 1.2rem;
 }
+input[type="text"],
+textarea {
+  font: inherit;
+  color: inherit;
+  background: #0b1320;
+  border: 1px solid #2b3b55;
+  border-radius: 4px;
+  padding: 0.2rem 0.4rem;
+}
+.builder-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 3fr) minmax(0, 1fr);
+  gap: 0.75rem;
+}
+@media (max-width: 60rem) {
+  .builder-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+.builder-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  align-items: flex-start;
+}
+.builder-card {
+  width: 100%;
+  box-sizing: border-box;
+  border: 1px solid #2b3b55;
+  border-radius: 6px;
+  padding: 0.5rem;
+}
+.builder-card-head {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  align-items: center;
+}
+.field-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(11rem, 1fr));
+  gap: 0.4rem 0.75rem;
+  border: none;
+  margin: 0;
+  padding: 0.25rem 0;
+  align-items: end;
+}
+.field-grid legend {
+  color: #f3a712;
+  font-size: 0.85rem;
+}
+.field-grid label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.15rem;
+  font-size: 0.8rem;
+}
+.field-grid input[type="text"] {
+  width: 100%;
+  box-sizing: border-box;
+}
+.terminal-route {
+  border-top: 1px solid #2b3b55;
+  padding: 0.4rem 0;
+}
+.route-editor {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+  list-style: none;
+  padding: 0;
+  margin: 0.3rem 0;
+}
+.route-editor li {
+  display: flex;
+  align-items: center;
+  gap: 0.2rem;
+}
+.route-editor button {
+  padding: 0.1rem 0.4rem;
+}
+.route-editor .hop input[type="text"] {
+  width: 3.5rem;
+}
+.interface-toggles {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  border: none;
+  padding: 0.25rem 0;
+}
+.satellite-table input[type="text"] {
+  width: 6rem;
+}
+.raw-json textarea {
+  width: 100%;
+  box-sizing: border-box;
+  font-family: ui-monospace, monospace;
+  font-size: 0.8rem;
+}

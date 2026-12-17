@@ -1,11 +1,13 @@
 import { useEffect, useMemo, useState } from "react";
 
 import { createApiClient, type ApiClient } from "./api/client";
+import { BuilderTab } from "./components/builder/BuilderTab";
 import { KpiTab } from "./components/KpiTab";
 import { PlanViewTab } from "./components/PlanViewTab";
 import { useStudySession } from "./study/useStudySession";
 
 const TABS = [
+  { id: "builder", label: "Study builder" },
   { id: "plan", label: "Scenario and plan" },
   { id: "kpis", label: "KPI dashboards" },
 ] as const;
@@ -23,7 +25,7 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
   const [tab, setTab] = useState<TabId>("plan");
   const api = useMemo(() => client ?? createApiClient({ baseUrl: apiUrl }), [client, apiUrl]);
   const session = useStudySession();
-  // Both tabs stay mounted so their view state survives a switch; Plotly and the globe resize to the shown tab.
+  // Every tab stays mounted so their view state survives a switch; Plotly and the globe resize to the shown tab.
   useEffect(() => {
     window.dispatchEvent(new Event("resize"));
   }, [tab]);
@@ -41,6 +43,9 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
         ))}
       </nav>
       <main>
+        <div role="tabpanel" aria-label="Study builder" hidden={tab !== "builder"}>
+          <BuilderTab client={api} session={session} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
+        </div>
         <div role="tabpanel" aria-label="Scenario and plan" hidden={tab !== "plan"}>
           <PlanViewTab client={api} session={session} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
         </div>
