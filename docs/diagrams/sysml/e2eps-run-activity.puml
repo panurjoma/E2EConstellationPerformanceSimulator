@@ -1,0 +1,46 @@
+@startuml e2eps-run-activity
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam ActivityBackgroundColor #DDEFD9
+skinparam ActivityBorderColor #2E7D32
+title act [E2EPS] One run (POST /run or python -m e2eps run)
+
+|API / CLI|
+start
+:Parse StudyRequest\n(Scenario, Plan, TimeBase);
+|Constraint Validator|
+:Tier 0: references, one carrier per terminal;
+if (tier 0 passes?) then (yes)
+  :Tier 1: line of sight, elevation, scan limit,\noptical terminal count;
+  :Tier 2: RF power and optical capacity budgets (flags);
+else (no)
+endif
+if (any tier 0 or 1 violation?) then (yes)
+  |API / CLI|
+  :HTTP 422 / exit 1\nwith ValidationReport;
+  stop
+else (no)
+endif
+|Plan Scheduler|
+:schedule_plan → EntrySchedule per entry\n(steps, terminal paths, hop power);
+|Position Adapter|
+:NodeStates per step (ECEF, velocity)\nand hop geometry;
+|Network State Builder|
+repeat :next plan entry;
+  :Per hop: EIRP with shared power, G/T,\nscan loss, C/N0, Es/N0;
+  :Add plan interference deltas;
+  :PathInputs (C, N, I per hop and step);
+  |Performance Evaluator|
+  :SINR (transparent or regenerative),\nACM MODCOD, airtime contention,\nthroughput, goodput, delay;
+  |Network State Builder|
+repeat while (more entries?) is (yes)
+-> no;
+|Optical Sharing|
+:Share each optical link rate among carriers;
+|KPI Aggregator|
+:Run-length CarrierRun per carrier;
+:KpiReport (run, carrier, terminal)\nand asset UsageSeries;
+|API / CLI|
+:RunResponse: KpiReport + RunSeries;
+stop
+@enduml

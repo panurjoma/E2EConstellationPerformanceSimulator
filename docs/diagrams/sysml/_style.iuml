@@ -1,0 +1,35 @@
+' Shared SysML style (ADR-E2EPS-044): green implemented, amber partial, grey dashed target.
+skinparam shadowing false
+skinparam defaultFontName Helvetica
+skinparam defaultFontSize 13
+skinparam ArrowColor #555555
+skinparam class {
+    BackgroundColor White
+    BorderColor #555555
+    BackgroundColor<<implemented>> #DDEFD9
+    BorderColor<<implemented>> #2E7D32
+    BackgroundColor<<partial>> #FCE9CC
+    BorderColor<<partial>> #C77700
+    BackgroundColor<<target>> #EEEEEE
+    BorderColor<<target>> #8A8A8A
+    FontColor<<target>> #666666
+}
+skinparam component {
+    BackgroundColor White
+    BorderColor #555555
+    BackgroundColor<<implemented>> #DDEFD9
+    BorderColor<<implemented>> #2E7D32
+    BackgroundColor<<partial>> #FCE9CC
+    BorderColor<<partial>> #C77700
+    BackgroundColor<<target>> #EEEEEE
+    BorderColor<<target>> #8A8A8A
+}
+hide empty members
+hide circle
+
+legend right
+    |= Colour |= Status |
+    |<#DDEFD9>      | implemented |
+    |<#FCE9CC>      | partial (simplified stand-in) |
+    |<#EEEEEE>      | target (design only) |
+endlegend

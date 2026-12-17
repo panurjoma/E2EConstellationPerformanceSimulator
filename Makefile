@@ -5,6 +5,8 @@ COMPOSE        := $(DOCKER_COMPOSE) -f $(COMPOSE_FILE)
 NUM_PROCS      := $(shell expr `nproc` - 1)
 LIKEC4_IMAGE   ?= likec4/likec4:1.61.1
 DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
+PLANTUML_IMAGE ?= plantuml/plantuml:1.2025.10
+SYSML_DIR      := $(DIAGRAMS_DIR)/sysml
 POETRY         ?= poetry
 PYTHON         ?= python3.11
 VENV           := $(CURDIR)/.venv
@@ -142,6 +144,16 @@ c4-export:
 .PHONY: c4-export-mermaid ## Export all views as Mermaid into docs/diagrams/assets.
 c4-export-mermaid:
 	docker run --rm -v "$(DIAGRAMS_DIR):/data" $(LIKEC4_IMAGE) gen mermaid -t 30 --no-use-dot --outdir assets
+
+##############################################################################
+# SysML diagrams (PlantUML, sources in docs/diagrams/sysml, ADR-E2EPS-044)
+##############################################################################
+.PHONY: sysml-build ## Render the SysML diagrams to PNG and SVG in docs/diagrams/sysml/out (fails on syntax errors).
+sysml-build:
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
+		-failfast2 -tpng -o out e2eps-*.puml
+	docker run --rm -u "$$(id -u):$$(id -g)" -v "$(SYSML_DIR):/data" -w /data $(PLANTUML_IMAGE) \
+		-tsvg -o out e2eps-*.puml
 
 ##############################################################################
 # Help
