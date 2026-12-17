@@ -379,3 +379,88 @@ textarea {
   font-family: ui-monospace, monospace;
   font-size: 0.8rem;
 }
+
+.assistant {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  margin-bottom: 0.75rem;
+}
+.assistant-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 0.75rem;
+}
+.assistant-head h3 {
+  margin: 0;
+}
+.assistant-head button {
+  margin-left: auto;
+}
+.assistant-log {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  max-height: 18rem;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+}
+.assistant-turn {
+  border: 1px solid #2b3b55;
+  border-radius: 6px;
+  padding: 0.4rem 0.6rem;
+}
+.assistant-turn p {
+  margin: 0.2rem 0;
+}
+.turn-user {
+  align-self: flex-end;
+  background: #1a2a44;
+}
+.turn-error {
+  border-color: #b04a4a;
+}
+.assistant-reply {
+  white-space: pre-wrap;
+}
+.turn-live {
+  border-style: dashed;
+}
+.assistant-steps {
+  list-style: none;
+  margin: 0.2rem 0;
+  padding: 0;
+  font-size: 0.85rem;
+  color: #9fb3d1;
+}
+.assistant-steps .step-message {
+  color: inherit;
+  white-space: pre-wrap;
+}
+.assistant-steps-details summary {
+  cursor: pointer;
+  font-size: 0.85rem;
+  color: #9fb3d1;
+}
+.assistant-stream {
+  margin: 0.2rem 0;
+  max-height: 8rem;
+  overflow: hidden;
+  white-space: pre-wrap;
+  word-break: break-all;
+  font-size: 0.75rem;
+  color: #9fb3d1;
+}
+.assistant-form {
+  display: flex;
+  gap: 0.5rem;
+  align-items: flex-end;
+}
+.assistant-form textarea {
+  flex: 1;
+  resize: vertical;
+  font: inherit;
+}

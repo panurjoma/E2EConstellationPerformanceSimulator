@@ -33,6 +33,31 @@ export interface ValidationReport {
   counts: Record<string, number>;
 }
 
+export interface AssistantRequest {
+  message: string;
+  draft: StudyRequest | null;
+}
+
+/** Assistant turn (ADR-E2EPS-042): ``proposal`` is the proposed study, with its validation or the errors that stop it parsing. */
+export interface AssistantReply {
+  reply: string;
+  proposal: JsonObject | null;
+  validation: ValidationReport | null;
+  errors: string[];
+}
+
+/** Live step of an assistant turn: the agent's intent, an intermediate message, a tool call or a streamed text chunk. */
+export interface AssistantProgress {
+  kind: "intent" | "message" | "tool" | "delta";
+  text: string;
+}
+
+/** One NDJSON line of ``POST /assistant/stream``. */
+export type AssistantStreamEvent =
+  | ({ type: "progress" } & AssistantProgress)
+  | { type: "reply"; reply: AssistantReply }
+  | { type: "error"; detail: string };
+
 export interface RejectedPlan {
   detail: string;
   validation: ValidationReport;

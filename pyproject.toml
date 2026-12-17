@@ -9,7 +9,7 @@ readme = "README.md"
 [tool.poetry.dependencies]
 python = ">=3.11,<3.12"
 numpy = "1.26.4"
-pydantic = "2.5.3"
+pydantic = "2.11.10"
 fastapi = "0.109.2"
 uvicorn = "0.27.1"
 e2eps-perf = { path = "libs/e2eps-perf" }
@@ -23,6 +23,12 @@ pytest-timeout = "2.1.0"
 pytest-xdist = "3.3.1"
 mypy = "1.19.1"
 ruff = "0.14.10"
+
+[tool.poetry.group.assistant]
+optional = true
+
+[tool.poetry.group.assistant.dependencies]
+github-copilot-sdk = "1.0.35"
 
 [tool.pytest.ini_options]
 testpaths = ["tests", "libs/e2eps-perf/tests"]

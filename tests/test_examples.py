@@ -5,7 +5,7 @@ from pathlib import Path
 import pytest
 
 from e2eps.plan.models import Plan, TimeBase
-from e2eps.scenario.models import Scenario
+from e2eps.scenario.models import Scenario, UserTerminal
 from e2eps.validation.validate import validate_plan
 
 EXAMPLES_DIR = Path(__file__).resolve().parents[1] / "frontend" / "public" / "examples"
@@ -21,7 +21,7 @@ def _study(name: str) -> tuple[Plan, Scenario, TimeBase]:
     )
 
 
-@pytest.mark.parametrize("name", ["basic", "constellation"])
+@pytest.mark.parametrize("name", ["basic", "constellation", "caribbean"])
 def test_example_study_is_valid(name: str) -> None:
     report = validate_plan(*_study(name))
 
@@ -49,3 +49,20 @@ def test_constellation_example_has_the_demo_shape() -> None:
     assert {carrier.id for carrier in scenario.carriers} == {"c1", "c2", "c3", "c4"}
     assert time_base.window_s == 600.0
     assert isl_paths
+
+
+def test_caribbean_example_serves_the_cruise_ship_from_miami() -> None:
+    plan, scenario, _ = _study("caribbean")
+    ship = next(node for node in scenario.nodes if node.id == "ut_msc_caribean")
+    ship_routes = [
+        list(route.path.nodes)
+        for entry in plan.entries
+        for beam in entry.beams
+        for route in beam.routes
+        if route.path.nodes[-1] == ship.id
+    ]
+
+    assert isinstance(ship, UserTerminal)
+    assert ship.subtype == "maritime_mobile"
+    assert ship.motion is not None
+    assert ship_routes == [["gw_miami", "sat51", "ut_msc_caribean"]]

@@ -34,6 +34,10 @@ e2eps-install:
 	test -x $(VENV)/bin/python || $(PYTHON) -m venv $(VENV)
 	$(VENV_POETRY) install --no-interaction
 
+.PHONY: e2eps-install-assistant ## Also install the optional Copilot SDK of the Builder scenario assistant (ADR-E2EPS-042).
+e2eps-install-assistant: e2eps-install
+	$(VENV_POETRY) install --no-interaction --with assistant
+
 .PHONY: e2eps-api ## Run the E2EPS API locally with auto-reload: http://127.0.0.1:8000/docs
 e2eps-api:
 	$(VENV)/bin/uvicorn e2eps.api.app:create_app --factory --reload --host $(API_HOST) --port $(API_PORT)

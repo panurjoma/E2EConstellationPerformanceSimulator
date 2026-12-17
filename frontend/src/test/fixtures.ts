@@ -258,6 +258,8 @@ export function fakeClient(overrides: Partial<ApiClient> = {}): ApiClient {
     validate: () => Promise.resolve(VALID_REPORT),
     planView: () => Promise.resolve(PLAN_VIEW),
     run: () => Promise.resolve(RUN_RESULT),
+    assistant: () => Promise.resolve({ reply: "Hello.", proposal: null, validation: null, errors: [] }),
+    resetAssistant: () => Promise.resolve(),
     ...overrides,
   };
 }

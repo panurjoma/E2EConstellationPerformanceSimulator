@@ -1,4 +1,9 @@
-import type { Health, PlanView, RunResult, StudyRequest, ValidationReport } from "./types";
+import type {
+  AssistantProgress,
+  AssistantReply,
+  AssistantRequest,
+  AssistantStreamEvent,
+  Health, PlanView, RunResult, StudyRequest, ValidationReport } from "./types";
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -20,6 +25,9 @@ export interface ApiClient {
   validate(study: StudyRequest): Promise<ValidationReport>;
   planView(study: StudyRequest): Promise<PlanView>;
   run(study: StudyRequest): Promise<RunResult>;
+  /** One assistant turn through the streamed endpoint; ``onProgress`` receives the agent's live steps. */
+  assistant(request: AssistantRequest, onProgress?: (progress: AssistantProgress) => void): Promise<AssistantReply>;
+  resetAssistant(): Promise<void>;
 }
 
 interface FieldError {
@@ -85,11 +93,93 @@ export async function requestJson<T>({
   return payload as T;
 }
 
+/** Complete lines of an NDJSON ``buffer`` and the unfinished ``rest`` to prepend to the next chunk. */
+export function splitNdjson(buffer: string): { lines: string[]; rest: string } {
+  const parts = buffer.split("\n");
+  const rest = parts.pop() ?? "";
+  return { lines: parts.filter((line) => line.trim() !== ""), rest };
+}
+
+/** Applies one stream ``line``: forwards progress and returns ``null``, returns the reply, or throws the error. */
+export function readStreamLine(line: string, onProgress?: (progress: AssistantProgress) => void): AssistantReply | null {
+  const event = JSON.parse(line) as AssistantStreamEvent;
+  if (event.type === "progress") {
+    onProgress?.({ kind: event.kind, text: event.text });
+    return null;
+  }
+  if (event.type === "error") {
+    throw new ApiError({ status: 503, message: event.detail });
+  }
+  return event.reply;
+}
+
+async function* bodyChunks(response: Response): AsyncGenerator<string> {
+  if (response.body === null) {
+    yield await response.text();
+    return;
+  }
+  const reader = response.body.getReader();
+  const decoder = new TextDecoder();
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) {
+      yield decoder.decode();
+      return;
+    }
+    yield decoder.decode(value, { stream: true });
+  }
+}
+
+/** Streams an assistant turn from ``POST /assistant/stream`` (ADR-E2EPS-042). */
+export async function streamAssistant({
+  baseUrl,
+  request,
+  onProgress,
+  fetchFn,
+}: {
+  baseUrl: string;
+  request: AssistantRequest;
+  onProgress?: (progress: AssistantProgress) => void;
+  fetchFn: FetchFn;
+}): Promise<AssistantReply> {
+  const url = `${baseUrl.replace(/\/+$/, "")}/assistant/stream`;
+  let response: Response;
+  try {
+    response = await fetchFn(url, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(request) });
+  } catch (error) {
+    throw new ApiError({ status: 0, message: `E2EPS API unreachable at ${baseUrl}: ${String(error)}` });
+  }
+  if (!response.ok) {
+    const payload = await readJson(response);
+    throw new ApiError({ status: response.status, message: errorMessage(payload, { status: response.status }) });
+  }
+  let buffer = "";
+  for await (const chunk of bodyChunks(response)) {
+    const { lines, rest } = splitNdjson(buffer + chunk);
+    buffer = rest;
+    for (const line of lines) {
+      const reply = readStreamLine(line, onProgress);
+      if (reply !== null) {
+        return reply;
+      }
+    }
+  }
+  const last = buffer.trim() === "" ? null : readStreamLine(buffer, onProgress);
+  if (last === null) {
+    throw new ApiError({ status: 502, message: "The assistant stream ended without a reply" });
+  }
+  return last;
+}
+
 export function createApiClient({ baseUrl, fetchFn = fetch }: { baseUrl: string; fetchFn?: FetchFn }): ApiClient {
   return {
     health: () => requestJson<Health>({ baseUrl, path: "/health", fetchFn }),
     validate: (study) => requestJson<ValidationReport>({ baseUrl, path: "/validate", body: study, fetchFn }),
     planView: (study) => requestJson<PlanView>({ baseUrl, path: "/plan-view", body: study, fetchFn }),
     run: (study) => requestJson<RunResult>({ baseUrl, path: "/run", body: study, fetchFn }),
+    assistant: (request, onProgress) => streamAssistant({ baseUrl, request, onProgress, fetchFn }),
+    resetAssistant: async () => {
+      await requestJson<null>({ baseUrl, path: "/assistant/reset", body: {}, fetchFn });
+    },
   };
 }

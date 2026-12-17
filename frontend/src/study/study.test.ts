@@ -59,9 +59,11 @@ describe("loadExampleStudy", () => {
     expect(parts.time_base.value.step_s).toBe(10);
   });
 
+  const SCENARIO_IDS: Record<string, string> = { basic: "golden-pass", constellation: "rivada-demo-24", caribbean: "rivada-caribbean-cruise" };
+
   it.each(EXAMPLE_STUDIES)("loads the $id example from its folder", async ({ id }) => {
     const parts = await loadExampleStudy({ baseUrl: "/", example: id, fetchFn: exampleFetch });
-    expect(parts.scenario.value.scenario_id).toBe(id === "basic" ? "golden-pass" : "rivada-demo-24");
+    expect(parts.scenario.value.scenario_id).toBe(SCENARIO_IDS[id]);
   });
 
   it("requests the files under the base URL", async () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 
 import { PLAN_VIEW, RUN_RESULT, VALID_REPORT } from "../test/fixtures";
-import { ApiError, createApiClient, errorMessage, requestJson } from "./client";
+import { ApiError, createApiClient, errorMessage, readStreamLine, requestJson, splitNdjson, streamAssistant } from "./client";
 
 const STUDY = { scenario: { a: 1 }, plan: { b: 2 }, time_base: { c: 3 } };
 
@@ -76,10 +76,90 @@ describe("createApiClient", () => {
     expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/health", "http://api/validate", "http://api/plan-view", "http://api/run"]);
   });
 
+  it("maps the assistant turn and reset to their endpoints", async () => {
+    const reply = { reply: "Done.", proposal: null, validation: null, errors: [] };
+    const stream = `${JSON.stringify({ type: "reply", reply })}\n`;
+    const fetchFn = vi.fn((url: string, _init?: RequestInit) => Promise.resolve(new Response(url.endsWith("/reset") ? null : stream, { status: url.endsWith("/reset") ? 204 : 200 })));
+    const client = createApiClient({ baseUrl: "http://api", fetchFn });
+    await expect(client.assistant({ message: "Hi", draft: STUDY })).resolves.toEqual(reply);
+    await expect(client.resetAssistant()).resolves.toBeUndefined();
+    expect(fetchFn.mock.calls.map((call) => call[0])).toEqual(["http://api/assistant/stream", "http://api/assistant/reset"]);
+    expect(JSON.parse(String(fetchFn.mock.calls[0]![1]!.body))).toEqual({ message: "Hi", draft: STUDY });
+  });
+
   it("uses the global fetch by default", async () => {
     const spy = vi.spyOn(globalThis, "fetch").mockResolvedValue(jsonResponse({ status: "ok", version: "1" }));
     await createApiClient({ baseUrl: "http://api" }).health();
     expect(spy).toHaveBeenCalledOnce();
     spy.mockRestore();
+  });
+});
+
+const REPLY = { reply: "Done.", proposal: null, validation: null, errors: [] };
+
+/** Response whose body arrives in the given chunks, as a streamed NDJSON body does. */
+function chunkedResponse(chunks: string[]): Response {
+  const encoder = new TextEncoder();
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      chunks.forEach((chunk) => controller.enqueue(encoder.encode(chunk)));
+      controller.close();
+    },
+  });
+  return new Response(body, { status: 200 });
+}
+
+describe("splitNdjson", () => {
+  it("returns complete lines and keeps the unfinished rest", () => {
+    expect(splitNdjson('{"a":1}\n\n{"b"')).toEqual({ lines: ['{"a":1}'], rest: '{"b"' });
+    expect(splitNdjson("")).toEqual({ lines: [], rest: "" });
+  });
+});
+
+describe("readStreamLine", () => {
+  it("forwards progress, returns the reply and throws the error", () => {
+    const onProgress = vi.fn();
+    expect(readStreamLine('{"type":"progress","kind":"tool","text":"Reading a.py"}', onProgress)).toBeNull();
+    expect(onProgress).toHaveBeenCalledWith({ kind: "tool", text: "Reading a.py" });
+    expect(readStreamLine(JSON.stringify({ type: "reply", reply: REPLY }))).toEqual(REPLY);
+    expect(readStreamLine('{"type":"progress","kind":"delta","text":"x"}')).toBeNull();
+    expect(() => readStreamLine('{"type":"error","detail":"not signed in"}')).toThrow(new ApiError({ status: 503, message: "not signed in" }));
+  });
+});
+
+describe("streamAssistant", () => {
+  const request = { message: "Hi", draft: null };
+
+  it("reassembles lines split across chunks and reports progress in order", async () => {
+    const progress = JSON.stringify({ type: "progress", kind: "intent", text: "Drafting" });
+    const reply = JSON.stringify({ type: "reply", reply: REPLY });
+    const fetchFn = vi.fn(() => Promise.resolve(chunkedResponse([progress.slice(0, 10), `${progress.slice(10)}\n${reply.slice(0, 5)}`, `${reply.slice(5)}\n`])));
+    const onProgress = vi.fn();
+    await expect(streamAssistant({ baseUrl: "http://api/", request, onProgress, fetchFn })).resolves.toEqual(REPLY);
+    expect(onProgress).toHaveBeenCalledWith({ kind: "intent", text: "Drafting" });
+    expect(fetchFn.mock.calls[0]).toEqual(["http://api/assistant/stream", expect.objectContaining({ method: "POST" })]);
+  });
+
+  it("reads a last line without a newline", async () => {
+    const fetchFn = vi.fn(() => Promise.resolve(chunkedResponse([JSON.stringify({ type: "reply", reply: REPLY })])));
+    await expect(streamAssistant({ baseUrl: "http://api", request, fetchFn })).resolves.toEqual(REPLY);
+  });
+
+  it("fails when the stream ends without a reply", async () => {
+    const fetchFn = vi.fn(() => Promise.resolve(chunkedResponse(['{"type":"progress","kind":"tool","text":"x"}\n'])));
+    await expect(streamAssistant({ baseUrl: "http://api", request, fetchFn })).rejects.toThrow("ended without a reply");
+  });
+
+  it("reads a body without a stream", async () => {
+    const response = { ok: true, status: 200, body: null, text: () => Promise.resolve(`${JSON.stringify({ type: "reply", reply: REPLY })}\n`) };
+    const fetchFn = vi.fn(() => Promise.resolve(response as unknown as Response));
+    await expect(streamAssistant({ baseUrl: "http://api", request, fetchFn })).resolves.toEqual(REPLY);
+  });
+
+  it("reports HTTP errors and an unreachable API", async () => {
+    const failing = vi.fn(() => Promise.resolve(jsonResponse({ detail: "message: too short" }, 422)));
+    await expect(streamAssistant({ baseUrl: "http://api", request, fetchFn: failing })).rejects.toThrow("message: too short");
+    const down = vi.fn(() => Promise.reject(new Error("refused")));
+    await expect(streamAssistant({ baseUrl: "http://api", request, fetchFn: down })).rejects.toThrow("E2EPS API unreachable at http://api");
   });
 });
