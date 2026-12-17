@@ -1,15 +1,15 @@
 import { useMemo, useState } from "react";
 
-import { ApiError, type ApiClient } from "../api/client";
-import type { PlanView, ValidationReport } from "../api/types";
+import type { ApiClient } from "../api/client";
+import { callApi, messageOf } from "./callApi";
 import { activeEntries, scheduledCarriers } from "../planView/frame";
 import { stepTimeUtc } from "../planView/format";
 import { type SatelliteFilter, visibleSatellites } from "../planView/hops";
 import { linkRows } from "../planView/links";
-import { usePlayback } from "../planView/usePlayback";
 import { carrierIds, planEntries, scenarioCarriers } from "../study/carriers";
 import { orbitalPlanes } from "../study/constellation";
-import { loadExampleStudy, readStudyFile, studyRequest, type StudyPart, type StudyParts } from "../study/study";
+import { loadExampleStudy, readStudyFile, type StudyPart } from "../study/study";
+import type { StudySession } from "../study/useStudySession";
 import { CarrierPanel } from "./CarrierPanel";
 import { FlatMapView } from "./FlatMapView";
 import { Globe3D } from "./Globe3D";
@@ -19,20 +19,16 @@ import { ValidationPanel } from "./ValidationPanel";
 
 export interface PlanViewTabProps {
   client: ApiClient;
+  session: StudySession;
   examplesBaseUrl: string;
   fetchFn?: (input: string) => Promise<Response>;
 }
 
 export type SceneMode = "globe" | "flat";
 
-function messageOf(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
-
-export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabProps) {
-  const [parts, setParts] = useState<StudyParts>({});
-  const [report, setReport] = useState<ValidationReport | null>(null);
-  const [view, setView] = useState<PlanView | null>(null);
+export function PlanViewTab({ client, session, examplesBaseUrl, fetchFn }: PlanViewTabProps) {
+  const { study, playback, dispatchPlayback: dispatch } = session;
+  const { parts, report, view } = session.session;
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const [selectedCarrier, setSelectedCarrier] = useState<string | null>(null);
@@ -40,10 +36,8 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
   const [showOrbits, setShowOrbits] = useState(true);
   const [satelliteFilter, setSatelliteFilter] = useState<SatelliteFilter>("all");
 
-  const study = useMemo(() => studyRequest(parts), [parts]);
   const stepCount = view?.offsets_s.length ?? 0;
-  const { state: playback, dispatch } = usePlayback(stepCount);
-  const step = Math.min(playback.step, Math.max(stepCount - 1, 0));
+  const step = playback.step;
 
   const carriers = useMemo(
     () => (study ? carrierIds({ scenario: study.scenario, plan: study.plan }) : view ? scheduledCarriers(view) : []),
@@ -56,13 +50,9 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
   const satellites = useMemo(() => (view ? visibleSatellites(view, { step, filter: satelliteFilter }) : new Set<string>()), [view, step, satelliteFilter]);
   const activeIndices = useMemo(() => new Set(view ? activeEntries(view, step).map((entry) => entry.entry_index) : []), [view, step]);
 
-  const replaceParts = (next: StudyParts) => {
-    setParts(next);
-    setReport(null);
-    setView(null);
+  const replaceParts = (next: typeof parts) => {
+    session.replace(next);
     setError(null);
-    dispatch({ type: "pause" });
-    dispatch({ type: "seek", step: 0 });
   };
 
   const onFile = (part: StudyPart, file: File) => {
@@ -76,31 +66,18 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
     loadExampleStudy({ baseUrl: examplesBaseUrl, example, fetchFn }).then(replaceParts, (failure: unknown) => setError(messageOf(failure)));
   };
 
-  const call = async (action: () => Promise<void>) => {
-    setBusy(true);
-    setError(null);
-    try {
-      await action();
-    } catch (failure) {
-      setError(messageOf(failure));
-      if (failure instanceof ApiError && failure.validation) {
-        setReport(failure.validation);
-      }
-    } finally {
-      setBusy(false);
-    }
-  };
+  const call = (action: () => Promise<void>) => callApi(action, { setBusy, setError, setReport: session.setReport });
 
   const onValidate = () =>
     study &&
     call(async () => {
-      setReport(await client.validate(study));
+      session.setReport(await client.validate(study));
     });
 
   const onShowPlan = () =>
     study &&
     call(async () => {
-      setView(await client.planView(study));
+      session.setView(await client.planView(study));
       dispatch({ type: "seek", step: 0 });
     });
 
@@ -154,7 +131,7 @@ export function PlanViewTab({ client, examplesBaseUrl, fetchFn }: PlanViewTabPro
               <FlatMapView {...sceneProps} />
             )}
             <StepControl
-              state={{ ...playback, step }}
+              state={playback}
               stepCount={stepCount}
               offsetS={view.offsets_s[step] ?? 0}
               timeUtc={stepTimeUtc(epochUtc, view.offsets_s[step] ?? 0)}

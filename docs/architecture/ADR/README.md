@@ -25,6 +25,8 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-034](ADR-E2EPS-034-delta-only-interference-by-default.md) | Accepted | Plan interference deltas only, by default |
 | [ADR-E2EPS-035](ADR-E2EPS-035-local-fastapi-api-for-the-demo.md) | Accepted | Local FastAPI API of the E2EPS for the demo frontend |
 | [ADR-E2EPS-037](ADR-E2EPS-037-3d-constellation-plan-view.md) | Accepted | 3D constellation plan view, beam types and panel tabs |
+| [ADR-E2EPS-038](ADR-E2EPS-038-kpi-dashboards-and-shared-session.md) | Accepted | KPI dashboards tab and shared study session |
+| [ADR-E2EPS-039](ADR-E2EPS-039-optical-link-capacity-sharing.md) | Accepted | Optical link capacity sharing and terminal count |
 | [ADR-E2EPS-036](ADR-E2EPS-036-demo-frontend-structure.md) | Accepted | Demo frontend structure and the plan view tab |
 | [ADR-E2EPS-029](ADR-E2EPS-029-kpi-aggregation.md) | Accepted | KPI aggregation |
 | [ADR-E2EPS-028](ADR-E2EPS-028-plan-interference-deltas-per-node-side.md) | Accepted | Plan interference deltas per node side |

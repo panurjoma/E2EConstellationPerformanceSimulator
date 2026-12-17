@@ -2,7 +2,8 @@
 
 A violation is one element (an entry, terminal, link or antenna) breaking one rule. Step-based rules give the first
 failing step, the number of failing steps and the worst measured value against the limit, instead of one record per
-step. Tier 0 (references) and tier 1 (geometry) reject the plan; tier 2 (power budgets) only flags it.
+step. Tier 0 (references) and tier 1 (geometry and optical terminal count) reject the plan; tier 2 (RF power and
+optical capacity budgets) only flags it.
 """
 
 from collections import Counter
@@ -17,7 +18,7 @@ from pydantic import BaseModel, ConfigDict
 class Tier(IntEnum):
     REFERENCES = 0
     GEOMETRY = 1
-    POWER = 2
+    BUDGET = 2
 
 
 REJECTING_TIERS = frozenset({Tier.REFERENCES, Tier.GEOMETRY})
@@ -34,6 +35,8 @@ class Rule(StrEnum):
     MIN_ELEVATION = "min_elevation"
     SCAN_LIMIT = "scan_limit"
     POWER_BUDGET = "power_budget"
+    OPTICAL_TERMINAL_COUNT = "optical_terminal_count"
+    OPTICAL_CAPACITY = "optical_capacity"
 
 
 class Violation(BaseModel):

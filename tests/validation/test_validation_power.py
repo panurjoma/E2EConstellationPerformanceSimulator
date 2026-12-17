@@ -23,7 +23,7 @@ def test_rf_antenna_by_node_and_port(scenario: Scenario) -> None:
 def test_power_violations_flag_peaks_over_budget(scenario: Scenario) -> None:
     rf_power = {("sat1", "user"): np.array([100.0, 250.0, 300.0]), ("ut1", "user"): np.array([1.0, 1.0, 1.0])}
     (violation,) = power_violations(rf_power, scenario=scenario)
-    assert (violation.tier, violation.rule, violation.element) == (Tier.POWER, Rule.POWER_BUDGET, "sat1 user")
+    assert (violation.tier, violation.rule, violation.element) == (Tier.BUDGET, Rule.POWER_BUDGET, "sat1 user")
     assert (violation.first_step, violation.step_count, violation.measured, violation.limit) == (1, 2, 300.0, 200.0)
     assert violation.entry_index is None
     assert violation.message == "sat1 user antenna requests up to 300.0 W against a 200.0 W budget at 2 steps from step 1"

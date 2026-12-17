@@ -1,3 +1,5 @@
+from typing import Any
+
 import numpy as np
 import pytest
 
@@ -11,6 +13,7 @@ from e2eps.scenario.adaptor import (
     link_settings,
     modcod_table_of,
     node_loss,
+    optical_capacity_bps,
     path_links,
     regeneration_mask_for,
     technology_of,
@@ -116,3 +119,13 @@ def test_link_settings_from_the_carrier_and_its_modcod_table(scenario: Scenario)
     assert settings.packet_bits == 12_000.0
     np.testing.assert_array_equal(settings.modcod_table.bits_per_symbol, [0.5, 1.5, 3.0])
     np.testing.assert_array_equal(modcod_table_of("c1", scenario=scenario).required_sinr_db, [-2.0, 4.0, 10.0])
+
+
+def test_optical_capacity_is_the_slower_terminal(raw_scenario: dict[str, Any]) -> None:
+    sat2 = raw_scenario["nodes"][5]
+    raw_scenario["nodes"][5] = sat2 | {"optical_terminal": sat2["optical_terminal"] | {"data_rate_bps": 2.5e9}}
+    scenario = Scenario.model_validate(raw_scenario)
+
+    assert optical_capacity_bps(hop_link(scenario.node("sat1"), scenario.node("sat2"))) == 2.5e9
+    with pytest.raises(ValueError, match="not an optical link"):
+        optical_capacity_bps(hop_link(scenario.node("gw1"), scenario.node("sat1")))

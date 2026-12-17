@@ -14,6 +14,11 @@ describe("PlotlyChart", () => {
     expect(vi.mocked(Plotly.react).mock.calls[1]).toEqual([element, [{ type: "scatter" }], layout, { staticPlot: true }]);
   });
 
+  it("sets the container height when given", () => {
+    const { getByRole } = render(<PlotlyChart data={[]} layout={{}} label="Chart" height={240} />);
+    expect(getByRole("img").style.height).toBe("240px");
+  });
+
   it("purges the plot on unmount", () => {
     const { getByRole, unmount } = render(<PlotlyChart data={[]} layout={{}} label="Chart" />);
     const element = getByRole("img");

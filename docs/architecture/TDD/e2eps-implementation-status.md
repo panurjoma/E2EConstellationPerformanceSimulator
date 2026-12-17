@@ -6,15 +6,15 @@ Single source for picking up implementation work from a new session. It is updat
 |---|---|
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
-| Active branch | `18-frontend-plan-view` (from `main` at `adcc0e6`) |
-| Open PR | #20 (#18 PR 2: frontend scaffold and Scenario and plan tab). Wait for the user to merge it before starting PR 3 on a branch from the updated `main`. |
-| Previous | #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active branch | `18-kpi-dashboards` (from `main` at `629ecec`) |
+| Open PR | #21 (PR 3, KPI dashboards tab and optical link capacity sharing) |
+| Previous | #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API) 036 (demo frontend) and 037 (3D constellation plan view).
-2. Run `git fetch` and `gh pr list --state open`, then check out `18-frontend-plan-view` (or, once PR 2 is merged, a new PR 3 branch from `main`).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view) and 038 (KPI dashboards and shared session).
+2. Run `git fetch` and `gh pr list --state open`, then check out `18-kpi-dashboards` (or, once PR 3 is merged, a new PR 4 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
@@ -155,7 +155,8 @@ Decisions confirmed by the user (record in the ADRs named below):
 - `/run` returns the `KpiReport` plus per-step series per carrier and terminal;
 - frontend: React, Vite and TypeScript in `frontend/` (npm), Plotly for the globe and the charts (ADR-E2EPS-036);
 - ports: API on 8000, frontend on 5180 (LikeC4 uses 5173);
-- delivery: three sequential PRs.
+- delivery: four sequential PRs (live editing added as PR 4);
+- KPI tab (PR 3): it shares the study, plan view, run and step with tab 1 (state held by the App); the time-series charts show a marker at the shared step; asset utilisation as bars per resource (unused interfaces hidden, sorted by peak, an interface selector for its series against capacity) and as a heatmap of interfaces over steps (ADR-E2EPS-038).
 
 **PR 1: interference default and backend API**
 - [x] 1. **Interference default** (ADR-E2EPS-034): default `delta_only`, missing deltas mean 0 dB, reject the computed modes in the plan schema; update the plan, network and interference tests; the golden snapshot must not change.
@@ -186,21 +187,29 @@ Decisions confirmed by the user (record in the ADRs named below):
   - [x] a flat-map option (Plotly), a Satellites filter (all or in use) and a Show orbits toggle;
   - [x] panel tabs: Carrier, Links (per hop, with technology and interfaces) and Constellation (satellites by orbital plane);
   - [x] ADR-037, TDD, README and handoff.
-- [ ] 8c. **Live editing** (next, agreed with the user): edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
 
 **PR 3: tab 2 (KPI dashboards)**
-- [ ] 9. **Tab 2:**
-  - run through `/run`;
+- [x] 9a. **Shared state:** the App holds the study, validation report, plan view, run result and playback step; both tabs read them, so switching tabs keeps them (`study/session.ts` reducer, `study/useStudySession.ts` hook, `components/callApi.ts`).
+- [x] 9. **Tab 2** (`components/KpiTab.tsx`; pure modules in `src/kpi/`: `format`, `cards`, `scope`, `traces`, `modcod`, `assets`):
+  - run through `/run` (`ApiClient.run`), showing the report of a rejected plan;
+  - a scope selector (run, carrier, terminal) for the cards and charts;
   - KPI cards for the run, carriers and terminals;
-  - time series of throughput against demand, SINR and margin, serving path and reason;
+  - time series of throughput against demand, SINR and margin, delay, serving path and reason;
   - MODCOD distribution;
-  - asset utilisation (power, bandwidth, optical) per interface;
-  - validation flags.
-- [ ] 10. Component tests, docs, handoff; open PR 3 and close #18.
+  - asset utilisation (power, bandwidth, throughput) per interface, as bars and a heatmap, with an interface selector showing its use against capacity;
+  - validation flags;
+  - a marker at the shared step on the time-series charts, with the step control.
+  - checked live on both examples (constellation and basic).
+- [x] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
+- [x] 10b. **Optical link capacity sharing** (ADR-E2EPS-039, requested on PR 3): `e2eps_perf.transport` cut, `pipeline/optical.py` applied after carrier contention, per-link optical asset usage, validator rules `optical_terminal_count` (tier 1) and `optical_capacity` (tier 2, renamed "budget"); golden KPI snapshot regenerated (assets only).
+
+**PR 4: live editing** (moved out of PR 2 by the user)
+- [ ] 11. **Live editing:** edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
+- [ ] 12. Component tests, docs, handoff; open PR 4 and close #18.
 
 ## Roadmap
 
-1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab.
+1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab, live editing.
 2. **Results & Metrics Publisher** (#8).
 3. **Scenario Generator** (#9).
 4. **Rest of the demo frontend** (#10), for example the generator conversation and heatmaps.

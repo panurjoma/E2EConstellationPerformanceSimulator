@@ -101,6 +101,14 @@ def hop_link(tx: AnyNode, rx: AnyNode) -> HopLink:
     )
 
 
+def optical_capacity_bps(link: HopLink) -> float:
+    """Data rate of an optical link: the slower of its two terminals (ADR-E2EPS-039)."""
+    tx, rx = link.tx_interface, link.rx_interface
+    if not (isinstance(tx, OpticalTerminal) and isinstance(rx, OpticalTerminal)):
+        raise ValueError(f"{link.link_class.value} is not an optical link")
+    return min(tx.data_rate_bps, rx.data_rate_bps)
+
+
 def path_links(nodes: Sequence[str], *, scenario: Scenario) -> list[HopLink]:
     """One ``HopLink`` per hop of a path given in signal-flow order."""
     return [hop_link(scenario.node(tx), scenario.node(rx)) for tx, rx in pairwise(nodes)]

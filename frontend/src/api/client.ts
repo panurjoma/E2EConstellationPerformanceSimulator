@@ -1,4 +1,4 @@
-import type { Health, PlanView, StudyRequest, ValidationReport } from "./types";
+import type { Health, PlanView, RunResult, StudyRequest, ValidationReport } from "./types";
 
 export type FetchFn = (input: string, init?: RequestInit) => Promise<Response>;
 
@@ -19,6 +19,7 @@ export interface ApiClient {
   health(): Promise<Health>;
   validate(study: StudyRequest): Promise<ValidationReport>;
   planView(study: StudyRequest): Promise<PlanView>;
+  run(study: StudyRequest): Promise<RunResult>;
 }
 
 interface FieldError {
@@ -89,5 +90,6 @@ export function createApiClient({ baseUrl, fetchFn = fetch }: { baseUrl: string;
     health: () => requestJson<Health>({ baseUrl, path: "/health", fetchFn }),
     validate: (study) => requestJson<ValidationReport>({ baseUrl, path: "/validate", body: study, fetchFn }),
     planView: (study) => requestJson<PlanView>({ baseUrl, path: "/plan-view", body: study, fetchFn }),
+    run: (study) => requestJson<RunResult>({ baseUrl, path: "/run", body: study, fetchFn }),
   };
 }
