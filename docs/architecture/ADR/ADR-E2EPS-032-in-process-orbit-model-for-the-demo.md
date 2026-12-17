@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted; the gRPC target is superseded by ADR-E2EPS-045 (precomputed ephemeris cache) |
 | Date | 2026-12-16 |
 | Author | Pablo Hinojosa |
 

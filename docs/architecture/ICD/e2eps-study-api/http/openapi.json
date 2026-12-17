@@ -1,0 +1,2942 @@
+{
+  "openapi": "3.1.0",
+  "info": {
+    "title": "E2EPS",
+    "version": "0.1.0"
+  },
+  "paths": {
+    "/health": {
+      "get": {
+        "summary": "Health",
+        "operationId": "health_health_get",
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Health"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/validate": {
+      "post": {
+        "summary": "Validate",
+        "operationId": "validate_validate_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ValidationReport-Output"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/plan-view": {
+      "post": {
+        "summary": "View",
+        "operationId": "view_plan_view_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PlanView"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/run": {
+      "post": {
+        "summary": "Run",
+        "operationId": "run_run_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StudyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RunResponse"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "Unprocessable Entity",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RejectedPlan"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant": {
+      "post": {
+        "summary": "Assistant Turn",
+        "operationId": "assistant_turn_assistant_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AssistantReply"
+                }
+              }
+            }
+          },
+          "503": {
+            "description": "Assistant unavailable"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/stream": {
+      "post": {
+        "summary": "Assistant Stream",
+        "operationId": "assistant_stream_assistant_stream_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AssistantRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "Successful Response",
+            "content": {
+              "application/json": {
+                "schema": {}
+              },
+              "application/x-ndjson": {}
+            }
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/assistant/reset": {
+      "post": {
+        "summary": "Assistant Reset",
+        "operationId": "assistant_reset_assistant_reset_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "503": {
+            "description": "Assistant unavailable"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "AntennaType": {
+        "type": "string",
+        "enum": [
+          "dish",
+          "phased_array"
+        ],
+        "title": "AntennaType"
+      },
+      "AssetReport": {
+        "properties": {
+          "interfaces": {
+            "items": {
+              "$ref": "#/components/schemas/AssetUsageRecord"
+            },
+            "type": "array",
+            "title": "Interfaces"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/AssetUsageRecord"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "fleet": {
+            "items": {
+              "$ref": "#/components/schemas/AssetUsageRecord"
+            },
+            "type": "array",
+            "title": "Fleet"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "interfaces",
+          "nodes",
+          "fleet"
+        ],
+        "title": "AssetReport"
+      },
+      "AssetStepSeries": {
+        "properties": {
+          "node_kind": {
+            "type": "string",
+            "title": "Node Kind"
+          },
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "port": {
+            "type": "string",
+            "title": "Port"
+          },
+          "direction": {
+            "type": "string",
+            "title": "Direction"
+          },
+          "resource": {
+            "type": "string",
+            "title": "Resource"
+          },
+          "capacity": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Capacity"
+          },
+          "used": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Used"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node_kind",
+          "node_id",
+          "port",
+          "direction",
+          "resource",
+          "capacity",
+          "used"
+        ],
+        "title": "AssetStepSeries"
+      },
+      "AssetUsageRecord": {
+        "properties": {
+          "node_kind": {
+            "type": "string",
+            "title": "Node Kind"
+          },
+          "node_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Node Id"
+          },
+          "port": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Port"
+          },
+          "direction": {
+            "$ref": "#/components/schemas/Direction"
+          },
+          "resource": {
+            "$ref": "#/components/schemas/Resource"
+          },
+          "capacity": {
+            "type": "number",
+            "title": "Capacity"
+          },
+          "used_mean": {
+            "type": "number",
+            "title": "Used Mean"
+          },
+          "used_peak": {
+            "type": "number",
+            "title": "Used Peak"
+          },
+          "used_p95": {
+            "type": "number",
+            "title": "Used P95"
+          },
+          "utilisation_mean": {
+            "type": "number",
+            "title": "Utilisation Mean"
+          },
+          "utilisation_peak": {
+            "type": "number",
+            "title": "Utilisation Peak"
+          },
+          "utilisation_p95": {
+            "type": "number",
+            "title": "Utilisation P95"
+          },
+          "over_capacity_fraction": {
+            "type": "number",
+            "title": "Over Capacity Fraction"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node_kind",
+          "node_id",
+          "port",
+          "direction",
+          "resource",
+          "capacity",
+          "used_mean",
+          "used_peak",
+          "used_p95",
+          "utilisation_mean",
+          "utilisation_peak",
+          "utilisation_p95",
+          "over_capacity_fraction"
+        ],
+        "title": "AssetUsageRecord",
+        "description": "Use of one resource (power W, bandwidth Hz, optical throughput bit/s) in one direction, for an interface, a node\n(``port`` None) or all nodes of a kind (``node_id`` and ``port`` None). Pooled levels use the ratio of sums; the\nover-capacity fraction is the share of steps any pooled interface exceeds its capacity (power-limited time for\ntransmit power). NaN where the capacity is unknown (ADR-E2EPS-030)."
+      },
+      "AssistantReply": {
+        "properties": {
+          "reply": {
+            "type": "string",
+            "title": "Reply"
+          },
+          "proposal": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proposal"
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationReport-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "errors": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Errors",
+            "default": []
+          }
+        },
+        "type": "object",
+        "required": [
+          "reply"
+        ],
+        "title": "AssistantReply",
+        "description": "``proposal`` is the study the agent proposes, with its ``validation`` or the ``errors`` that stop it parsing."
+      },
+      "AssistantRequest": {
+        "properties": {
+          "message": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Message"
+          },
+          "draft": {
+            "anyOf": [
+              {
+                "additionalProperties": true,
+                "type": "object"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Draft"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "message"
+        ],
+        "title": "AssistantRequest",
+        "description": "``draft`` is the builder study as raw JSON, since a draft being edited may not parse yet."
+      },
+      "BeamAssignment": {
+        "properties": {
+          "beam_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Beam Id"
+          },
+          "routes": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalRoute"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Routes"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "beam_id",
+          "routes"
+        ],
+        "title": "BeamAssignment",
+        "description": "One beam carrying the carrier, with a route per terminal it serves."
+      },
+      "Carrier": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "center_frequency_hz": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Center Frequency Hz"
+          },
+          "bandwidth_hz": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Bandwidth Hz"
+          },
+          "rolloff": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Rolloff"
+          },
+          "modcod_table_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Modcod Table Id"
+          },
+          "implementation_loss_db": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Implementation Loss Db",
+            "default": 0.0
+          },
+          "packet_bits": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Packet Bits",
+            "default": 12000.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "center_frequency_hz",
+          "bandwidth_hz",
+          "rolloff",
+          "modcod_table_id"
+        ],
+        "title": "Carrier",
+        "description": "RF carrier scheduled by the plan. Optical hops are transport, not carriers (ADR-E2EPS-025)."
+      },
+      "CarrierKpiRecord": {
+        "properties": {
+          "available_fraction": {
+            "type": "number",
+            "title": "Available Fraction"
+          },
+          "demand_met_fraction": {
+            "type": "number",
+            "title": "Demand Met Fraction"
+          },
+          "throughput_mean_bps": {
+            "type": "number",
+            "title": "Throughput Mean Bps"
+          },
+          "throughput_percentiles_bps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Throughput Percentiles Bps"
+          },
+          "goodput_mean_bps": {
+            "type": "number",
+            "title": "Goodput Mean Bps"
+          },
+          "delay_mean_s": {
+            "type": "number",
+            "title": "Delay Mean S"
+          },
+          "delay_percentiles_s": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Delay Percentiles S"
+          },
+          "jitter_s": {
+            "type": "number",
+            "title": "Jitter S"
+          },
+          "delay_change_mean_s": {
+            "type": "number",
+            "title": "Delay Change Mean S"
+          },
+          "capacity_mean_bps": {
+            "type": "number",
+            "title": "Capacity Mean Bps"
+          },
+          "spectral_efficiency_bps_per_hz": {
+            "type": "number",
+            "title": "Spectral Efficiency Bps Per Hz"
+          },
+          "sinr_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Sinr Percentiles Db"
+          },
+          "margin_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Margin Percentiles Db"
+          },
+          "modcod_fraction": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modcod Fraction"
+          },
+          "outage_count": {
+            "type": "integer",
+            "title": "Outage Count"
+          },
+          "outage_mean_s": {
+            "type": "number",
+            "title": "Outage Mean S"
+          },
+          "outage_max_s": {
+            "type": "number",
+            "title": "Outage Max S"
+          },
+          "mtbo_s": {
+            "type": "number",
+            "title": "Mtbo S"
+          },
+          "delivered_bits": {
+            "type": "number",
+            "title": "Delivered Bits"
+          },
+          "unmet_bits": {
+            "type": "number",
+            "title": "Unmet Bits"
+          },
+          "demand_satisfaction": {
+            "type": "number",
+            "title": "Demand Satisfaction"
+          },
+          "loss_rate": {
+            "type": "number",
+            "title": "Loss Rate"
+          },
+          "utilisation_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Mean"
+          },
+          "utilisation_peak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Peak"
+          },
+          "fairness_jain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fairness Jain"
+          },
+          "carrier_id": {
+            "type": "string",
+            "title": "Carrier Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available_fraction",
+          "demand_met_fraction",
+          "throughput_mean_bps",
+          "throughput_percentiles_bps",
+          "goodput_mean_bps",
+          "delay_mean_s",
+          "delay_percentiles_s",
+          "jitter_s",
+          "delay_change_mean_s",
+          "capacity_mean_bps",
+          "spectral_efficiency_bps_per_hz",
+          "sinr_percentiles_db",
+          "margin_percentiles_db",
+          "modcod_fraction",
+          "outage_count",
+          "outage_mean_s",
+          "outage_max_s",
+          "mtbo_s",
+          "delivered_bits",
+          "unmet_bits",
+          "demand_satisfaction",
+          "loss_rate",
+          "utilisation_mean",
+          "utilisation_peak",
+          "fairness_jain",
+          "carrier_id"
+        ],
+        "title": "CarrierKpiRecord"
+      },
+      "CarrierStepSeries": {
+        "properties": {
+          "carrier_id": {
+            "type": "string",
+            "title": "Carrier Id"
+          },
+          "entry_index": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Entry Index"
+          },
+          "throughput_bps": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Throughput Bps"
+          },
+          "goodput_bps": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Goodput Bps"
+          },
+          "terminals": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalStepSeries"
+            },
+            "type": "array",
+            "title": "Terminals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "carrier_id",
+          "entry_index",
+          "throughput_bps",
+          "goodput_bps",
+          "terminals"
+        ],
+        "title": "CarrierStepSeries"
+      },
+      "CircularOrbit": {
+        "properties": {
+          "altitude_m": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Altitude M"
+          },
+          "inclination_deg": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": 0.0,
+            "title": "Inclination Deg"
+          },
+          "raan_deg": {
+            "type": "number",
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Raan Deg"
+          },
+          "arg_latitude_deg": {
+            "type": "number",
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Arg Latitude Deg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "altitude_m",
+          "inclination_deg",
+          "raan_deg",
+          "arg_latitude_deg"
+        ],
+        "title": "CircularOrbit",
+        "description": "Circular orbit; ``arg_latitude_deg`` is the satellite's argument of latitude at the run epoch."
+      },
+      "Direction": {
+        "type": "string",
+        "enum": [
+          "tx",
+          "rx"
+        ],
+        "title": "Direction"
+      },
+      "EntryView": {
+        "properties": {
+          "entry_index": {
+            "type": "integer",
+            "title": "Entry Index"
+          },
+          "carrier_id": {
+            "type": "string",
+            "title": "Carrier Id"
+          },
+          "steps": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Steps"
+          },
+          "terminals": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalPath"
+            },
+            "type": "array",
+            "title": "Terminals"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "entry_index",
+          "carrier_id",
+          "steps",
+          "terminals"
+        ],
+        "title": "EntryView"
+      },
+      "Gateway": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "loss_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Loss Rate",
+            "default": 0.0
+          },
+          "processing_delay_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Processing Delay S",
+            "default": 0.0
+          },
+          "kind": {
+            "type": "string",
+            "const": "gateway",
+            "title": "Kind",
+            "default": "gateway"
+          },
+          "subtype": {
+            "$ref": "#/components/schemas/GatewaySubtype"
+          },
+          "position": {
+            "$ref": "#/components/schemas/GeodeticPosition"
+          },
+          "min_elevation_deg": {
+            "type": "number",
+            "exclusiveMaximum": 90.0,
+            "minimum": 0.0,
+            "title": "Min Elevation Deg",
+            "default": 10.0
+          },
+          "rf_antenna": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RfAntenna"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optical_terminal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpticalTerminal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "subtype",
+          "position"
+        ],
+        "title": "Gateway",
+        "description": "Feeder endpoint coupling many carriers through its power: an RF gateway or an optical ground station."
+      },
+      "GatewaySubtype": {
+        "type": "string",
+        "enum": [
+          "rf_gateway",
+          "optical_ground_station"
+        ],
+        "title": "GatewaySubtype"
+      },
+      "GeodeticPosition": {
+        "properties": {
+          "lat_deg": {
+            "type": "number",
+            "maximum": 90.0,
+            "minimum": -90.0,
+            "title": "Lat Deg"
+          },
+          "lon_deg": {
+            "type": "number",
+            "maximum": 180.0,
+            "minimum": -180.0,
+            "title": "Lon Deg"
+          },
+          "alt_m": {
+            "type": "number",
+            "minimum": -500.0,
+            "title": "Alt M",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat_deg",
+          "lon_deg"
+        ],
+        "title": "GeodeticPosition"
+      },
+      "HTTPValidationError": {
+        "properties": {
+          "detail": {
+            "items": {
+              "$ref": "#/components/schemas/ValidationError"
+            },
+            "type": "array",
+            "title": "Detail"
+          }
+        },
+        "type": "object",
+        "title": "HTTPValidationError"
+      },
+      "Health": {
+        "properties": {
+          "status": {
+            "type": "string",
+            "title": "Status"
+          },
+          "version": {
+            "type": "string",
+            "title": "Version"
+          }
+        },
+        "type": "object",
+        "required": [
+          "status",
+          "version"
+        ],
+        "title": "Health"
+      },
+      "HopView": {
+        "properties": {
+          "tx": {
+            "type": "string",
+            "title": "Tx"
+          },
+          "rx": {
+            "type": "string",
+            "title": "Rx"
+          },
+          "link_class": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link Class"
+          },
+          "technology": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Technology"
+          },
+          "tx_interface": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "rx_interface": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/InterfaceView"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "tx",
+          "rx"
+        ],
+        "title": "HopView",
+        "description": "One hop of a path; ``error`` replaces the link fields when the scenario cannot resolve the hop."
+      },
+      "InterfaceView": {
+        "properties": {
+          "port": {
+            "type": "string",
+            "title": "Port"
+          },
+          "technology": {
+            "type": "string",
+            "title": "Technology"
+          },
+          "antenna_type": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Antenna Type"
+          },
+          "band": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Band"
+          },
+          "wavelength_nm": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Wavelength Nm"
+          },
+          "data_rate_bps": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Data Rate Bps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "port",
+          "technology"
+        ],
+        "title": "InterfaceView",
+        "description": "The node interface a hop uses: ``port`` is its field on the node, for example ``user_antenna``."
+      },
+      "InterferenceMode": {
+        "type": "string",
+        "enum": [
+          "computed",
+          "computed_plus_delta",
+          "delta_only"
+        ],
+        "title": "InterferenceMode",
+        "description": "How the plan delta combines with computed interference (ADR-E2EPS-017).\n\nPlans accept only ``delta_only`` until computed co-frequency interference exists (ADR-E2EPS-034)."
+      },
+      "KpiRecord": {
+        "properties": {
+          "available_fraction": {
+            "type": "number",
+            "title": "Available Fraction"
+          },
+          "demand_met_fraction": {
+            "type": "number",
+            "title": "Demand Met Fraction"
+          },
+          "throughput_mean_bps": {
+            "type": "number",
+            "title": "Throughput Mean Bps"
+          },
+          "throughput_percentiles_bps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Throughput Percentiles Bps"
+          },
+          "goodput_mean_bps": {
+            "type": "number",
+            "title": "Goodput Mean Bps"
+          },
+          "delay_mean_s": {
+            "type": "number",
+            "title": "Delay Mean S"
+          },
+          "delay_percentiles_s": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Delay Percentiles S"
+          },
+          "jitter_s": {
+            "type": "number",
+            "title": "Jitter S"
+          },
+          "delay_change_mean_s": {
+            "type": "number",
+            "title": "Delay Change Mean S"
+          },
+          "capacity_mean_bps": {
+            "type": "number",
+            "title": "Capacity Mean Bps"
+          },
+          "spectral_efficiency_bps_per_hz": {
+            "type": "number",
+            "title": "Spectral Efficiency Bps Per Hz"
+          },
+          "sinr_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Sinr Percentiles Db"
+          },
+          "margin_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Margin Percentiles Db"
+          },
+          "modcod_fraction": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modcod Fraction"
+          },
+          "outage_count": {
+            "type": "integer",
+            "title": "Outage Count"
+          },
+          "outage_mean_s": {
+            "type": "number",
+            "title": "Outage Mean S"
+          },
+          "outage_max_s": {
+            "type": "number",
+            "title": "Outage Max S"
+          },
+          "mtbo_s": {
+            "type": "number",
+            "title": "Mtbo S"
+          },
+          "delivered_bits": {
+            "type": "number",
+            "title": "Delivered Bits"
+          },
+          "unmet_bits": {
+            "type": "number",
+            "title": "Unmet Bits"
+          },
+          "demand_satisfaction": {
+            "type": "number",
+            "title": "Demand Satisfaction"
+          },
+          "loss_rate": {
+            "type": "number",
+            "title": "Loss Rate"
+          },
+          "utilisation_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Mean"
+          },
+          "utilisation_peak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Peak"
+          },
+          "fairness_jain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fairness Jain"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available_fraction",
+          "demand_met_fraction",
+          "throughput_mean_bps",
+          "throughput_percentiles_bps",
+          "goodput_mean_bps",
+          "delay_mean_s",
+          "delay_percentiles_s",
+          "jitter_s",
+          "delay_change_mean_s",
+          "capacity_mean_bps",
+          "spectral_efficiency_bps_per_hz",
+          "sinr_percentiles_db",
+          "margin_percentiles_db",
+          "modcod_fraction",
+          "outage_count",
+          "outage_mean_s",
+          "outage_max_s",
+          "mtbo_s",
+          "delivered_bits",
+          "unmet_bits",
+          "demand_satisfaction",
+          "loss_rate",
+          "utilisation_mean",
+          "utilisation_peak",
+          "fairness_jain"
+        ],
+        "title": "KpiRecord",
+        "description": "Service KPIs of a terminal, a carrier or the run; percentiles are keyed ``p<q>`` (for example ``p95``).\n\nUndefined statistics are NaN and an outage-free MTBO is ``inf``; JSON writes them as the ``NaN`` and ``Infinity`` constants."
+      },
+      "KpiReport": {
+        "properties": {
+          "percentiles": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Percentiles"
+          },
+          "run": {
+            "$ref": "#/components/schemas/KpiRecord"
+          },
+          "carriers": {
+            "items": {
+              "$ref": "#/components/schemas/CarrierKpiRecord"
+            },
+            "type": "array",
+            "title": "Carriers"
+          },
+          "terminals": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalKpiRecord"
+            },
+            "type": "array",
+            "title": "Terminals"
+          },
+          "assets": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AssetReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "validation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ValidationReport-Output"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "percentiles",
+          "run",
+          "carriers",
+          "terminals"
+        ],
+        "title": "KpiReport"
+      },
+      "LinkClass": {
+        "type": "string",
+        "enum": [
+          "user_uplink",
+          "user_downlink",
+          "feeder_uplink",
+          "feeder_downlink",
+          "optical_feeder_uplink",
+          "optical_feeder_downlink",
+          "isl"
+        ],
+        "title": "LinkClass",
+        "description": "Hop class, set by the kinds of its transmitter and receiver; it selects the technology and impairments."
+      },
+      "LinkImpairment": {
+        "properties": {
+          "rain_db": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Rain Db",
+            "default": 0.0
+          },
+          "atmospheric_db": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Atmospheric Db",
+            "default": 0.0
+          },
+          "c_over_i_db": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "C Over I Db"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "LinkImpairment",
+        "description": "Fixed impairments of a link class: rain and atmospheric losses in dB, and a fixed C/I added to N+I (RF only)."
+      },
+      "ModcodTableSpec": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "required_sinr_db": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Required Sinr Db"
+          },
+          "bits_per_symbol": {
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0.0
+            },
+            "type": "array",
+            "title": "Bits Per Symbol"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "required_sinr_db",
+          "bits_per_symbol"
+        ],
+        "title": "ModcodTableSpec",
+        "description": "MODCOD thresholds with strictly increasing required SINR."
+      },
+      "Motion": {
+        "properties": {
+          "speed_mps": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Speed Mps"
+          },
+          "heading_deg": {
+            "type": "number",
+            "exclusiveMaximum": 360.0,
+            "minimum": 0.0,
+            "title": "Heading Deg"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "speed_mps",
+          "heading_deg"
+        ],
+        "title": "Motion",
+        "description": "Constant speed along a constant heading from the position at the run epoch."
+      },
+      "NodeInterference": {
+        "properties": {
+          "rx_db": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rx Db"
+          },
+          "tx_db": {
+            "anyOf": [
+              {
+                "type": "number",
+                "minimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Tx Db"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "title": "NodeInterference",
+        "description": "Plan interference delta of this entry's carrier at one path node, as SINR degradation in dB (ADR-E2EPS-028).\n\nIt is per carrier (the plan entry) and per link, so carriers, or the same carrier arriving from different\ndirections, can see different values at one node. ``rx_db`` applies to the hop arriving at the node, ``tx_db`` to\nthe hop leaving it. An absent side has no delta;\nthe first node has no receive side and the last no transmit side. Optical sides take none (checked against the\nscenario by the Network State Builder)."
+      },
+      "NodePath": {
+        "properties": {
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "minItems": 2,
+            "title": "Nodes"
+          },
+          "tx_power_w": {
+            "items": {
+              "type": "number",
+              "exclusiveMinimum": 0.0
+            },
+            "type": "array",
+            "title": "Tx Power W"
+          },
+          "interference": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/NodeInterference"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Interference"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "nodes",
+          "tx_power_w"
+        ],
+        "title": "NodePath",
+        "description": "Nodes in signal-flow order, so hop ``i`` goes from ``nodes[i]`` to ``nodes[i + 1]``.\n\n``tx_power_w[i]`` is the power the transmitter of hop ``i`` allocates to this carrier; ``interference``\nholds one ``NodeInterference`` per node for the whole entry interval (ADR-E2EPS-028)."
+      },
+      "NodeTrack": {
+        "properties": {
+          "node_id": {
+            "type": "string",
+            "title": "Node Id"
+          },
+          "kind": {
+            "type": "string",
+            "title": "Kind"
+          },
+          "subtype": {
+            "type": "string",
+            "title": "Subtype"
+          },
+          "lat_deg": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lat Deg"
+          },
+          "lon_deg": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lon Deg"
+          },
+          "alt_m": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Alt M"
+          },
+          "orbit": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrbitRing"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "node_id",
+          "kind",
+          "subtype",
+          "lat_deg",
+          "lon_deg",
+          "alt_m"
+        ],
+        "title": "NodeTrack"
+      },
+      "OpticalTerminal": {
+        "properties": {
+          "wavelength_nm": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Wavelength Nm"
+          },
+          "data_rate_bps": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Data Rate Bps"
+          },
+          "max_range_m": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Max Range M"
+          },
+          "tx_power_w": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Tx Power W"
+          },
+          "tx_gain_db": {
+            "type": "number",
+            "title": "Tx Gain Db"
+          },
+          "rx_gain_db": {
+            "type": "number",
+            "title": "Rx Gain Db"
+          },
+          "pointing_loss_db": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Pointing Loss Db",
+            "default": 0.0
+          },
+          "rx_sensitivity_dbm": {
+            "type": "number",
+            "title": "Rx Sensitivity Dbm"
+          },
+          "count": {
+            "type": "integer",
+            "minimum": 1.0,
+            "title": "Count",
+            "default": 1
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "wavelength_nm",
+          "data_rate_bps",
+          "max_range_m",
+          "tx_power_w",
+          "tx_gain_db",
+          "rx_gain_db",
+          "rx_sensitivity_dbm"
+        ],
+        "title": "OpticalTerminal",
+        "description": "Optical interface. A hop is up when the received power reaches ``rx_sensitivity_dbm``, and its data rate caps\nthe carrier (ADR-E2EPS-025). ``count`` is the number of simultaneous links."
+      },
+      "OrbitRing": {
+        "properties": {
+          "lat_deg": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lat Deg"
+          },
+          "lon_deg": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Lon Deg"
+          },
+          "alt_m": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Alt M"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "lat_deg",
+          "lon_deg",
+          "alt_m"
+        ],
+        "title": "OrbitRing"
+      },
+      "PathView": {
+        "properties": {
+          "beam_id": {
+            "type": "string",
+            "title": "Beam Id"
+          },
+          "nodes": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "hops": {
+            "items": {
+              "$ref": "#/components/schemas/HopView"
+            },
+            "type": "array",
+            "title": "Hops",
+            "default": []
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "beam_id",
+          "nodes"
+        ],
+        "title": "PathView"
+      },
+      "PayloadType": {
+        "type": "string",
+        "enum": [
+          "transparent",
+          "regenerative"
+        ],
+        "title": "PayloadType"
+      },
+      "Plan": {
+        "properties": {
+          "plan_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Plan Id"
+          },
+          "design_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Design Id"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/PlanEntry"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "plan_id",
+          "design_id",
+          "entries"
+        ],
+        "title": "Plan",
+        "description": "A time-tagged list of carrier assignments for one constellation design."
+      },
+      "PlanEntry": {
+        "properties": {
+          "carrier_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Carrier Id"
+          },
+          "start_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Start Utc"
+          },
+          "end_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "End Utc"
+          },
+          "terminals": {
+            "items": {
+              "$ref": "#/components/schemas/TerminalAssignment"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Terminals"
+          },
+          "beams": {
+            "items": {
+              "$ref": "#/components/schemas/BeamAssignment"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Beams"
+          },
+          "interference_mode": {
+            "$ref": "#/components/schemas/InterferenceMode",
+            "default": "delta_only"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "carrier_id",
+          "start_utc",
+          "end_utc",
+          "terminals",
+          "beams"
+        ],
+        "title": "PlanEntry",
+        "description": "Assignment of one carrier ID over ``[start_utc, end_utc)``; each terminal has one path in one of its beams."
+      },
+      "PlanView": {
+        "properties": {
+          "offsets_s": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Offsets S"
+          },
+          "nodes": {
+            "items": {
+              "$ref": "#/components/schemas/NodeTrack"
+            },
+            "type": "array",
+            "title": "Nodes"
+          },
+          "entries": {
+            "items": {
+              "$ref": "#/components/schemas/EntryView"
+            },
+            "type": "array",
+            "title": "Entries"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offsets_s",
+          "nodes",
+          "entries"
+        ],
+        "title": "PlanView"
+      },
+      "RejectedPlan": {
+        "properties": {
+          "detail": {
+            "type": "string",
+            "title": "Detail"
+          },
+          "validation": {
+            "$ref": "#/components/schemas/ValidationReport-Input"
+          }
+        },
+        "type": "object",
+        "required": [
+          "detail",
+          "validation"
+        ],
+        "title": "RejectedPlan"
+      },
+      "Resource": {
+        "type": "string",
+        "enum": [
+          "power",
+          "bandwidth",
+          "throughput"
+        ],
+        "title": "Resource",
+        "description": "Used amount of an interface: RF power in W, RF bandwidth in Hz, optical throughput in bit/s."
+      },
+      "RfAntenna": {
+        "properties": {
+          "antenna_type": {
+            "$ref": "#/components/schemas/AntennaType"
+          },
+          "band": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Band"
+          },
+          "tx_gain_dbi": {
+            "type": "number",
+            "title": "Tx Gain Dbi"
+          },
+          "gt_db_per_k": {
+            "type": "number",
+            "title": "Gt Db Per K"
+          },
+          "power_budget_w": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Power Budget W"
+          },
+          "scan_loss_exponent": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Scan Loss Exponent",
+            "default": 1.2
+          },
+          "max_scan_deg": {
+            "type": "number",
+            "exclusiveMaximum": 90.0,
+            "exclusiveMinimum": 0.0,
+            "title": "Max Scan Deg",
+            "default": 60.0
+          },
+          "available_bandwidth_hz": {
+            "anyOf": [
+              {
+                "type": "number",
+                "exclusiveMinimum": 0.0
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Available Bandwidth Hz"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "antenna_type",
+          "band",
+          "tx_gain_dbi",
+          "gt_db_per_k",
+          "power_budget_w"
+        ],
+        "title": "RfAntenna",
+        "description": "RF interface. A phased array loses ``-10 * scan_loss_exponent * log10(cos(scan))`` dB and cannot steer past\n``max_scan_deg``; a dish has no scan loss. ``available_bandwidth_hz`` is the spectrum the antenna can use, for\nbandwidth utilisation (ADR-E2EPS-030); without it only the used bandwidth is reported."
+      },
+      "Rule": {
+        "type": "string",
+        "enum": [
+          "unknown_carrier",
+          "unknown_node",
+          "not_user_terminal",
+          "hop_interface",
+          "terminal_carrier_overlap",
+          "no_entry_in_window",
+          "line_of_sight",
+          "min_elevation",
+          "scan_limit",
+          "power_budget",
+          "optical_terminal_count",
+          "optical_capacity"
+        ],
+        "title": "Rule"
+      },
+      "RunResponse": {
+        "properties": {
+          "kpis": {
+            "$ref": "#/components/schemas/KpiReport"
+          },
+          "series": {
+            "$ref": "#/components/schemas/RunSeries"
+          }
+        },
+        "type": "object",
+        "required": [
+          "kpis",
+          "series"
+        ],
+        "title": "RunResponse"
+      },
+      "RunSeries": {
+        "properties": {
+          "offsets_s": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array",
+            "title": "Offsets S"
+          },
+          "carriers": {
+            "items": {
+              "$ref": "#/components/schemas/CarrierStepSeries"
+            },
+            "type": "array",
+            "title": "Carriers"
+          },
+          "assets": {
+            "items": {
+              "$ref": "#/components/schemas/AssetStepSeries"
+            },
+            "type": "array",
+            "title": "Assets"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "offsets_s",
+          "carriers",
+          "assets"
+        ],
+        "title": "RunSeries"
+      },
+      "Satellite": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "loss_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Loss Rate",
+            "default": 0.0
+          },
+          "processing_delay_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Processing Delay S",
+            "default": 0.0
+          },
+          "kind": {
+            "type": "string",
+            "const": "satellite",
+            "title": "Kind",
+            "default": "satellite"
+          },
+          "orbit": {
+            "$ref": "#/components/schemas/CircularOrbit"
+          },
+          "payload": {
+            "$ref": "#/components/schemas/PayloadType"
+          },
+          "user_antenna": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RfAntenna"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "feeder_antenna": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RfAntenna"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "optical_terminal": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpticalTerminal"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "orbit",
+          "payload"
+        ],
+        "title": "Satellite",
+        "description": "User beams from ``user_antenna``, RF feeder from ``feeder_antenna``, ISL and optical feeder from\n``optical_terminal``."
+      },
+      "Scenario": {
+        "properties": {
+          "scenario_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Scenario Id"
+          },
+          "nodes": {
+            "items": {
+              "oneOf": [
+                {
+                  "$ref": "#/components/schemas/UserTerminal"
+                },
+                {
+                  "$ref": "#/components/schemas/Gateway"
+                },
+                {
+                  "$ref": "#/components/schemas/Satellite"
+                }
+              ],
+              "discriminator": {
+                "propertyName": "kind",
+                "mapping": {
+                  "gateway": "#/components/schemas/Gateway",
+                  "satellite": "#/components/schemas/Satellite",
+                  "user_terminal": "#/components/schemas/UserTerminal"
+                }
+              }
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Nodes"
+          },
+          "carriers": {
+            "items": {
+              "$ref": "#/components/schemas/Carrier"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Carriers"
+          },
+          "modcod_tables": {
+            "items": {
+              "$ref": "#/components/schemas/ModcodTableSpec"
+            },
+            "type": "array",
+            "minItems": 1,
+            "title": "Modcod Tables"
+          },
+          "impairments": {
+            "additionalProperties": {
+              "$ref": "#/components/schemas/LinkImpairment"
+            },
+            "propertyNames": {
+              "$ref": "#/components/schemas/LinkClass"
+            },
+            "type": "object",
+            "title": "Impairments"
+          },
+          "isl_grazing_altitude_m": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Isl Grazing Altitude M",
+            "default": 0.0
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario_id",
+          "nodes",
+          "carriers",
+          "modcod_tables"
+        ],
+        "title": "Scenario",
+        "description": "Minimal catalogue the E2EPS needs to evaluate a plan. Link classes not listed have no impairment.\n\n``isl_grazing_altitude_m`` raises the ellipsoid that inter-satellite links must clear (ADR-E2EPS-026, 027)."
+      },
+      "StudyRequest": {
+        "properties": {
+          "scenario": {
+            "$ref": "#/components/schemas/Scenario"
+          },
+          "plan": {
+            "$ref": "#/components/schemas/Plan"
+          },
+          "time_base": {
+            "$ref": "#/components/schemas/TimeBase"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "scenario",
+          "plan",
+          "time_base"
+        ],
+        "title": "StudyRequest"
+      },
+      "TerminalAssignment": {
+        "properties": {
+          "terminal_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Terminal Id"
+          },
+          "share": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Share"
+          },
+          "demand_bps": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Demand Bps"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terminal_id",
+          "share",
+          "demand_bps"
+        ],
+        "title": "TerminalAssignment",
+        "description": "A terminal served by the carrier, with its offered load for the entry interval.\n\n``share`` is the fraction of the carrier's airtime (time or bandwidth) reserved for it (ADR-E2EPS-023)."
+      },
+      "TerminalKpiRecord": {
+        "properties": {
+          "available_fraction": {
+            "type": "number",
+            "title": "Available Fraction"
+          },
+          "demand_met_fraction": {
+            "type": "number",
+            "title": "Demand Met Fraction"
+          },
+          "throughput_mean_bps": {
+            "type": "number",
+            "title": "Throughput Mean Bps"
+          },
+          "throughput_percentiles_bps": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Throughput Percentiles Bps"
+          },
+          "goodput_mean_bps": {
+            "type": "number",
+            "title": "Goodput Mean Bps"
+          },
+          "delay_mean_s": {
+            "type": "number",
+            "title": "Delay Mean S"
+          },
+          "delay_percentiles_s": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Delay Percentiles S"
+          },
+          "jitter_s": {
+            "type": "number",
+            "title": "Jitter S"
+          },
+          "delay_change_mean_s": {
+            "type": "number",
+            "title": "Delay Change Mean S"
+          },
+          "capacity_mean_bps": {
+            "type": "number",
+            "title": "Capacity Mean Bps"
+          },
+          "spectral_efficiency_bps_per_hz": {
+            "type": "number",
+            "title": "Spectral Efficiency Bps Per Hz"
+          },
+          "sinr_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Sinr Percentiles Db"
+          },
+          "margin_percentiles_db": {
+            "additionalProperties": {
+              "type": "number"
+            },
+            "type": "object",
+            "title": "Margin Percentiles Db"
+          },
+          "modcod_fraction": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "number"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Modcod Fraction"
+          },
+          "outage_count": {
+            "type": "integer",
+            "title": "Outage Count"
+          },
+          "outage_mean_s": {
+            "type": "number",
+            "title": "Outage Mean S"
+          },
+          "outage_max_s": {
+            "type": "number",
+            "title": "Outage Max S"
+          },
+          "mtbo_s": {
+            "type": "number",
+            "title": "Mtbo S"
+          },
+          "delivered_bits": {
+            "type": "number",
+            "title": "Delivered Bits"
+          },
+          "unmet_bits": {
+            "type": "number",
+            "title": "Unmet Bits"
+          },
+          "demand_satisfaction": {
+            "type": "number",
+            "title": "Demand Satisfaction"
+          },
+          "loss_rate": {
+            "type": "number",
+            "title": "Loss Rate"
+          },
+          "utilisation_mean": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Mean"
+          },
+          "utilisation_peak": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Utilisation Peak"
+          },
+          "fairness_jain": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Fairness Jain"
+          },
+          "carrier_id": {
+            "type": "string",
+            "title": "Carrier Id"
+          },
+          "terminal_id": {
+            "type": "string",
+            "title": "Terminal Id"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "available_fraction",
+          "demand_met_fraction",
+          "throughput_mean_bps",
+          "throughput_percentiles_bps",
+          "goodput_mean_bps",
+          "delay_mean_s",
+          "delay_percentiles_s",
+          "jitter_s",
+          "delay_change_mean_s",
+          "capacity_mean_bps",
+          "spectral_efficiency_bps_per_hz",
+          "sinr_percentiles_db",
+          "margin_percentiles_db",
+          "modcod_fraction",
+          "outage_count",
+          "outage_mean_s",
+          "outage_max_s",
+          "mtbo_s",
+          "delivered_bits",
+          "unmet_bits",
+          "demand_satisfaction",
+          "loss_rate",
+          "utilisation_mean",
+          "utilisation_peak",
+          "fairness_jain",
+          "carrier_id",
+          "terminal_id"
+        ],
+        "title": "TerminalKpiRecord"
+      },
+      "TerminalPath": {
+        "properties": {
+          "terminal_id": {
+            "type": "string",
+            "title": "Terminal Id"
+          },
+          "path": {
+            "$ref": "#/components/schemas/PathView"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terminal_id",
+          "path"
+        ],
+        "title": "TerminalPath"
+      },
+      "TerminalRoute": {
+        "properties": {
+          "terminal_id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Terminal Id"
+          },
+          "path": {
+            "$ref": "#/components/schemas/NodePath"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terminal_id",
+          "path"
+        ],
+        "title": "TerminalRoute",
+        "description": "The single path of one terminal; it starts (return) or ends (forward) at the terminal."
+      },
+      "TerminalStepSeries": {
+        "properties": {
+          "terminal_id": {
+            "type": "string",
+            "title": "Terminal Id"
+          },
+          "scheduled": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Scheduled"
+          },
+          "available": {
+            "items": {
+              "type": "boolean"
+            },
+            "type": "array",
+            "title": "Available"
+          },
+          "reason": {
+            "items": {
+              "type": "string"
+            },
+            "type": "array",
+            "title": "Reason"
+          },
+          "modcod_index": {
+            "items": {
+              "type": "integer"
+            },
+            "type": "array",
+            "title": "Modcod Index"
+          },
+          "demand_bps": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Demand Bps"
+          },
+          "throughput_bps": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Throughput Bps"
+          },
+          "goodput_bps": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Goodput Bps"
+          },
+          "sinr_db": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Sinr Db"
+          },
+          "margin_db": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Margin Db"
+          },
+          "delay_s": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Delay S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "terminal_id",
+          "scheduled",
+          "available",
+          "reason",
+          "modcod_index",
+          "demand_bps",
+          "throughput_bps",
+          "goodput_bps",
+          "sinr_db",
+          "margin_db",
+          "delay_s"
+        ],
+        "title": "TerminalStepSeries"
+      },
+      "TerminalSubtype": {
+        "type": "string",
+        "enum": [
+          "fixed_dish",
+          "fixed_phased_array",
+          "maritime_mobile"
+        ],
+        "title": "TerminalSubtype"
+      },
+      "Tier": {
+        "type": "integer",
+        "enum": [
+          0,
+          1,
+          2
+        ],
+        "title": "Tier"
+      },
+      "TimeBase": {
+        "properties": {
+          "epoch_utc": {
+            "type": "string",
+            "format": "date-time",
+            "title": "Epoch Utc"
+          },
+          "window_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Window S"
+          },
+          "step_s": {
+            "type": "number",
+            "exclusiveMinimum": 0.0,
+            "title": "Step S"
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "epoch_utc",
+          "window_s",
+          "step_s"
+        ],
+        "title": "TimeBase",
+        "description": "Run time base (ADR-E2EPS-018): step ``k`` is at ``epoch_utc + k * step_s`` for ``k * step_s < window_s``."
+      },
+      "UserTerminal": {
+        "properties": {
+          "id": {
+            "type": "string",
+            "minLength": 1,
+            "title": "Id"
+          },
+          "loss_rate": {
+            "type": "number",
+            "maximum": 1.0,
+            "minimum": 0.0,
+            "title": "Loss Rate",
+            "default": 0.0
+          },
+          "processing_delay_s": {
+            "type": "number",
+            "minimum": 0.0,
+            "title": "Processing Delay S",
+            "default": 0.0
+          },
+          "kind": {
+            "type": "string",
+            "const": "user_terminal",
+            "title": "Kind",
+            "default": "user_terminal"
+          },
+          "subtype": {
+            "$ref": "#/components/schemas/TerminalSubtype"
+          },
+          "position": {
+            "$ref": "#/components/schemas/GeodeticPosition"
+          },
+          "antenna": {
+            "$ref": "#/components/schemas/RfAntenna"
+          },
+          "min_elevation_deg": {
+            "type": "number",
+            "exclusiveMaximum": 90.0,
+            "minimum": 0.0,
+            "title": "Min Elevation Deg",
+            "default": 10.0
+          },
+          "motion": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/Motion"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "additionalProperties": false,
+        "type": "object",
+        "required": [
+          "id",
+          "subtype",
+          "position",
+          "antenna"
+        ],
+        "title": "UserTerminal",
+        "description": "One signal at a time (ADR-E2EPS-022). Maritime terminals move; fixed ones do not."
+      },
+      "ValidationError": {
+        "properties": {
+          "loc": {
+            "items": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "integer"
+                }
+              ]
+            },
+            "type": "array",
+            "title": "Location"
+          },
+          "msg": {
+            "type": "string",
+            "title": "Message"
+          },
+          "type": {
+            "type": "string",
+            "title": "Error Type"
+          }
+        },
+        "type": "object",
+        "required": [
+          "loc",
+          "msg",
+          "type"
+        ],
+        "title": "ValidationError"
+      },
+      "ValidationReport-Input": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "violations",
+          "counts"
+        ],
+        "title": "ValidationReport",
+        "description": "``valid`` is True when no tier 0 or tier 1 rule is broken; ``counts`` gives violations per rule."
+      },
+      "ValidationReport-Output": {
+        "properties": {
+          "valid": {
+            "type": "boolean",
+            "title": "Valid"
+          },
+          "violations": {
+            "items": {
+              "$ref": "#/components/schemas/Violation"
+            },
+            "type": "array",
+            "title": "Violations"
+          },
+          "counts": {
+            "additionalProperties": {
+              "type": "integer"
+            },
+            "type": "object",
+            "title": "Counts"
+          }
+        },
+        "type": "object",
+        "required": [
+          "valid",
+          "violations",
+          "counts"
+        ],
+        "title": "ValidationReport",
+        "description": "``valid`` is True when no tier 0 or tier 1 rule is broken; ``counts`` gives violations per rule."
+      },
+      "Violation": {
+        "properties": {
+          "tier": {
+            "$ref": "#/components/schemas/Tier"
+          },
+          "rule": {
+            "$ref": "#/components/schemas/Rule"
+          },
+          "element": {
+            "type": "string",
+            "title": "Element"
+          },
+          "message": {
+            "type": "string",
+            "title": "Message"
+          },
+          "entry_index": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Entry Index"
+          },
+          "first_step": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Step"
+          },
+          "step_count": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Step Count"
+          },
+          "measured": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Measured"
+          },
+          "limit": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Limit"
+          }
+        },
+        "type": "object",
+        "required": [
+          "tier",
+          "rule",
+          "element",
+          "message"
+        ],
+        "title": "Violation",
+        "description": "One element breaking one rule. Step fields are ``None`` for rules without steps."
+      }
+    }
+  }
+}

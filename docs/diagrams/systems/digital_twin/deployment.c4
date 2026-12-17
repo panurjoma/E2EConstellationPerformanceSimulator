@@ -1,14 +1,14 @@
 // Deployment (ADR-E2EPS-043): local as implemented, vendor-neutral cloud target, and an Azure example mapping.
 
 deployment {
-    environment local 'Local (implemented)' 'Developer workstation, no containers needed for the demo (make frontend-start).' {
-        node browser 'Web browser' 'http://localhost:5173' {
+    environment local 'Local (implemented)' 'Developer workstation, no containers needed for the demo (make frontend-dev).' {
+        node browser 'Web browser' 'http://127.0.0.1:5180; calls the API at http://127.0.0.1:8000 (CORS).' {
             instanceOf digital_twin.platform.frontend
         }
-        node vite 'Vite dev server (Node.js)' 'Serves the React bundle and frontend/public/examples; proxies /api to uvicorn.' {
+        node vite 'Vite dev server (Node.js)' 'Port 5180: serves the React bundle and frontend/public/examples.' {
             instanceOf digital_twin.data_platform.scenario_repository
         }
-        node uvicorn 'uvicorn process (Python 3.11, .venv)' 'FastAPI app: the E2EPS and every library it uses run in-process.' {
+        node uvicorn 'uvicorn process (Python 3.11, .venv)' 'Port 8000, FastAPI app: the E2EPS and every library it uses run in-process.' {
             instanceOf digital_twin.platform.api_gateway
             instanceOf digital_twin.platform.scenario_generator
             instanceOf digital_twin.e2eps

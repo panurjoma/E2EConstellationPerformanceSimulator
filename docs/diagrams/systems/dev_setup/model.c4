@@ -28,7 +28,7 @@ model {
         repo = container 'Git repository' 'src/e2eps, libs/e2eps-perf, frontend, docs (ADR, TDD, arc42, ICD, diagrams), Makefile. Atomic commits with the Copilot trailer.' {
             #Implemented
         }
-        make = container 'make and Docker' 'make e2eps-check, frontend-check, frontend-start, c4-validate/build/export, sysml-build; pinned Docker images.' {
+        make = container 'make and Docker' 'make e2eps-check, frontend-check, frontend-dev, c4-validate/build/export, sysml-build; pinned Docker images.' {
             #Implemented
         }
         envs = container 'Local environments' '.venv (Poetry, Python 3.11) and frontend/node_modules, untracked, inside the repo.' {
