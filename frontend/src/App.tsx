@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 
+import satelliteIcon from "./assets/satellite.svg";
 import { createApiClient, type ApiClient } from "./api/client";
 import { BuilderTab } from "./components/builder/BuilderTab";
 import { KpiTab } from "./components/KpiTab";
@@ -32,12 +33,14 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
   return (
     <div className="app">
       <header>
+        <img className="brand-logo" src={satelliteIcon} alt="" aria-hidden="true" />
         <h1>E2E Constellation Performance Simulator</h1>
         <span className="muted">API {apiUrl}</span>
       </header>
       <nav role="tablist">
         {TABS.map((item) => (
           <button key={item.id} type="button" role="tab" aria-selected={tab === item.id} onClick={() => setTab(item.id)}>
+            <img className="tab-icon" src={satelliteIcon} alt="" aria-hidden="true" />
             {item.label}
           </button>
         ))}

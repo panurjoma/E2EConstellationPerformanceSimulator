@@ -81,7 +81,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
 
-Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035).
+Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035). Branding: a satellite favicon, header logo and tab icons.
 - Tab **Study builder** (implemented, ADR-E2EPS-041), leftmost: edits a RAM deep copy of a reference study (a bundled example or the session study), with a debounced `/validate` after each edit; sections for the time base and carriers, plan entries with per-terminal routes (node dropdowns limited to valid kinds per position, a transmit power per hop), assets (add, remove, rename, subtype, RF and optical capabilities), the constellation (a Walker generator replacing every satellite, and per-satellite orbits) and raw JSON; **Apply** sends the draft to the shared session, **Download** saves the files, **Reset** returns to the reference.
 - Tab **Scenario and plan** (implemented, a viewer):
   - load the scenario, plan and time base JSON files, or a bundled example study (Constellation: 24 satellites and 4 carriers; Basic: the golden study);

@@ -219,6 +219,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 - [x] 15. Rerouting: an ordered node list per terminal with dropdowns filtered by valid node kinds (ends: gateways and terminals; inside: satellites and gateways), add or remove nodes, and a transmit power per hop.
 - [x] 16. Assets: RF antennas (power, bandwidth, gain, frequency limits) and optical terminals (data rate, count, power); add or remove gateways and terminals.
 - [x] 17. Constellation: a Walker generator (planes, satellites per plane, altitude, inclination, phasing, template payload) and per-satellite edits.
+- [x] 17b. **Branding** (requested by the user on PR 5): a satellite favicon (`frontend/public/favicon.svg`), a satellite logo in the header and a satellite icon on every tab.
 - [x] 18. Component tests, docs (ADR, TDD, README), handoff; open PR 5 and close #18 (update the issue text, which still says Plotly for the globe).
 
 ## Roadmap

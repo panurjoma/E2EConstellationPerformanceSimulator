@@ -17,6 +17,12 @@ describe("App", () => {
     expect(panel("KPI dashboards").hidden).toBe(false);
   });
 
+  it("shows the satellite logo in the header and on every tab", () => {
+    render(<App apiUrl="http://api" examplesBaseUrl="/" client={fakeClient()} fetchFn={exampleFetch} />);
+    expect(document.querySelector("header img.brand-logo")).toBeTruthy();
+    for (const tab of screen.getAllByRole("tab")) expect(tab.querySelector("img.tab-icon")).toBeTruthy();
+  });
+
   it("keeps the plan view settings when switching tabs", () => {
     render(<App apiUrl="http://api" examplesBaseUrl="/" client={fakeClient()} fetchFn={exampleFetch} />);
     const selector = screen.getAllByRole("combobox")[0] as HTMLSelectElement;
