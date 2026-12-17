@@ -126,7 +126,7 @@ export function PlanViewTab({ client, session, examplesBaseUrl, fetchFn }: PlanV
               <label>
                 <input type="checkbox" checked={showOrbits} onChange={(event) => setShowOrbits(event.target.checked)} /> Show orbits
               </label>
-              <span className="legend-note muted">RF: spread beam to a footprint · Optical: single laser line · Backup: dashed</span>
+              <span className="legend-note muted">RF: spread beam to a footprint · Optical: single laser line</span>
             </div>
             {mode === "globe" ? (
               <Globe3D {...sceneProps} textureUrl={`${examplesBaseUrl}textures/earth-blue-marble.jpg`} />

@@ -90,15 +90,14 @@ export function terminalTraces(offsetsS: number[], terminals: ScopedTerminal[], 
   }));
 }
 
-/** Timeline of the service reason per terminal and step, one marker trace per reason; the text holds the serving path. */
+/** Timeline of the service reason per terminal and step, one marker trace per reason. */
 export function servingTraces(offsetsS: number[], terminals: ScopedTerminal[]): Data[] {
   const reasons = [...new Set(terminals.flatMap((terminal) => terminal.series.reason))];
   return reasons.map((reason) => {
     const points = terminals.flatMap((terminal) =>
       terminal.series.reason.flatMap((value, step) => {
         if (value !== reason) return [];
-        const path = terminal.series.serving_path[step] ?? -1;
-        return [{ x: offsetsS[step] ?? step, y: terminalName(terminal), text: path < 0 ? "no serving path" : path === 0 ? "primary path" : `backup path ${path}` }];
+        return [{ x: offsetsS[step] ?? step, y: terminalName(terminal) }];
       }),
     );
     return {
@@ -107,8 +106,7 @@ export function servingTraces(offsetsS: number[], terminals: ScopedTerminal[]): 
       name: reason,
       x: points.map((point) => point.x),
       y: points.map((point) => point.y),
-      text: points.map((point) => point.text),
-      hovertemplate: `%{y} · %{x} s · ${reason} · %{text}<extra></extra>`,
+      hovertemplate: `%{y} · %{x} s · ${reason}<extra></extra>`,
       marker: { symbol: "square", size: 9, color: REASON_COLORS[reason] ?? OTHER_REASON_COLOR },
     };
   });

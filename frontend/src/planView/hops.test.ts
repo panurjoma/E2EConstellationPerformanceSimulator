@@ -15,7 +15,7 @@ describe("nodeKinds", () => {
 });
 
 describe("hopTechnology", () => {
-  const path: PathView = { beam_id: "b", rank: 0, nodes: ["gw1", "sat1", "sat2", "ut1"], hops: [{ tx: "gw1", rx: "sat1", technology: "optical" }] };
+  const path: PathView = { beam_id: "b", nodes: ["gw1", "sat1", "sat2", "ut1"], hops: [{ tx: "gw1", rx: "sat1", technology: "optical" }] };
 
   it("uses the backend technology when known", () => {
     expect(hopTechnology(path, 0, kinds)).toBe("optical");
@@ -32,25 +32,23 @@ describe("hopTechnology", () => {
 describe("hopSegments", () => {
   it("lists every hop of the active paths with its technology, link class and label", () => {
     const segments = hopSegments(ISL_VIEW, 0);
-    expect(segments.map((segment) => [segment.carrierId, segment.tx, segment.rx, segment.technology, segment.rank])).toEqual([
-      ["c1", "gw1", "sat1", "rf", 0],
-      ["c1", "sat1", "ut1", "rf", 0],
-      ["c1", "gw1", "sat1", "rf", 1],
-      ["c1", "sat1", "ut1", "rf", 1],
-      ["c1", "gw1", "sat1", "rf", 0],
-      ["c1", "sat1", "ut2", "rf", 0],
-      ["c3", "gw1", "sat1", "rf", 0],
-      ["c3", "sat1", "sat2", "optical", 0],
-      ["c3", "sat2", "ut1", "rf", 0],
+    expect(segments.map((segment) => [segment.carrierId, segment.terminalId, segment.tx, segment.rx, segment.technology])).toEqual([
+      ["c1", "ut1", "gw1", "sat1", "rf"],
+      ["c1", "ut1", "sat1", "ut1", "rf"],
+      ["c1", "ut2", "gw1", "sat1", "rf"],
+      ["c1", "ut2", "sat1", "ut2", "rf"],
+      ["c3", "ut1", "gw1", "sat1", "rf"],
+      ["c3", "ut1", "sat1", "sat2", "optical"],
+      ["c3", "ut1", "sat2", "ut1", "rf"],
     ]);
-    expect(segments[0]?.label).toBe("c1 ut1 b1 primary: gw1 → sat1 (feeder_uplink, RF)");
-    expect(segments[2]?.label).toBe("c1 ut1 b1 backup 1: gw1 → sat1 (rf, RF)");
-    expect(segments[7]).toMatchObject({ linkClass: "ISL", from: { lat: 0, lon: 10, altM: 1.05e6 }, to: { lat: 0, lon: 20, altM: 1.05e6 } });
-    expect(segments[7]?.label).toBe("c3 ut1 b3 primary: sat1 → sat2 (ISL, optical)");
+    expect(segments[0]?.label).toBe("c1 ut1 b1: gw1 → sat1 (feeder_uplink, RF)");
+    expect(segments[2]?.label).toBe("c1 ut2 b1: gw1 → sat1 (rf, RF)");
+    expect(segments[5]).toMatchObject({ linkClass: "ISL", from: { lat: 0, lon: 10, altM: 1.05e6 }, to: { lat: 0, lon: 20, altM: 1.05e6 } });
+    expect(segments[5]?.label).toBe("c3 ut1 b3: sat1 → sat2 (ISL, optical)");
   });
 
   it("skips paths with a node without position", () => {
-    expect(hopSegments(PLAN_VIEW, 1).map((segment) => segment.terminalId)).toEqual(["ut1", "ut1", "ut1", "ut1"]);
+    expect(hopSegments(PLAN_VIEW, 1).map((segment) => segment.terminalId)).toEqual(["ut1", "ut1"]);
   });
 });
 
@@ -72,7 +70,7 @@ describe("satellitesInUse and visibleSatellites", () => {
 });
 
 describe("rfBeam", () => {
-  const [uplink, downlink, , , , , , isl] = hopSegments(ISL_VIEW, 0);
+  const [uplink, downlink, , , , isl] = hopSegments(ISL_VIEW, 0);
 
   it("puts the apex at the satellite and the footprint around the ground end, either direction", () => {
     const up = rfBeam(uplink!, kinds, { samples: 4 });

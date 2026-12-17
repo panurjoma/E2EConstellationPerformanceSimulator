@@ -30,7 +30,7 @@ describe("linkRows", () => {
       ["sat1 → sat2", "ISL", "Optical", "1550 nm, 10 Gbps"],
       ["sat2 → ut1", "—", "RF", "—"],
     ]);
-    expect(rows[1]).toMatchObject({ entryIndex: 2, carrierId: "c3", terminalId: "ut1", beamId: "b3", role: "primary", txInterface: "optical" });
+    expect(rows[1]).toMatchObject({ entryIndex: 2, carrierId: "c3", terminalId: "ut1", beamId: "b3", txInterface: "optical" });
   });
 
   it("lists every carrier without a selection and shows hop errors as the link class", () => {
@@ -38,6 +38,6 @@ describe("linkRows", () => {
     expect(new Set(rows.map((row) => row.carrierId))).toEqual(new Set(["c1", "c2", "c3"]));
     expect(rows[0]).toMatchObject({ linkClass: "feeder_uplink", spectrum: "Ka", txInterface: "feeder (parabolic)", rxInterface: "feeder" });
     expect(rows[1]?.linkClass).toBe("sat1 has no user port");
-    expect(rows[2]?.role).toBe("backup 1");
+    expect(rows[2]).toMatchObject({ terminalId: "ut2", hop: "gw1 → sat1" });
   });
 });

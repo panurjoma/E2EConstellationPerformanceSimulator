@@ -56,15 +56,15 @@ describe("terminalTraces", () => {
 });
 
 describe("servingTraces", () => {
-  it("draws one marker trace per reason with the serving path as text", () => {
+  it("draws one marker trace per reason", () => {
     const traces = servingTraces(offsets, terminals);
     expect(traces.map((trace) => trace.name)).toEqual(["OK", "LOW_SINR", "NOT_SCHEDULED"]);
     expect(traces[0]).toMatchObject({
       x: [0, 0, 10, 0],
       y: ["ut1 (c1)", "ut2 (c1)", "ut2 (c1)", "ut2 (c2)"],
-      text: ["primary path", "primary path", "backup path 1", "primary path"],
       marker: { color: REASON_COLORS.OK },
     });
-    expect(traces[1]).toMatchObject({ text: ["no serving path", "no serving path"], marker: { color: "#e4572e" } });
+    expect(traces[1]).toMatchObject({ y: ["ut1 (c1)", "ut2 (c2)"], marker: { color: "#e4572e" } });
+    expect(traces[0]).not.toHaveProperty("text");
   });
 });

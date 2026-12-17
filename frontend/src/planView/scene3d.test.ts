@@ -30,7 +30,7 @@ describe("orbitPaths", () => {
   it("draws the ring of each selected satellite that has one", () => {
     const [ring, ...rest] = orbitPaths(ISL_VIEW, new Set(["sat1", "sat2"]));
     expect(rest).toEqual([]);
-    expect(ring).toMatchObject({ id: "orbit sat1", kind: "orbit", dashed: false, label: "sat1 orbit" });
+    expect(ring).toMatchObject({ id: "orbit sat1", kind: "orbit", label: "sat1 orbit" });
     expect(ring?.points[1]).toEqual([30, -170, altitudeFraction(1.06e6)]);
     expect(orbitPaths(ISL_VIEW, new Set(["sat2"]))).toEqual([]);
   });
@@ -40,7 +40,7 @@ describe("hopPaths", () => {
   it("draws an optical hop as one line at the satellite altitudes", () => {
     const optical = hopPaths(ISL_VIEW, { step: 0, selectedCarrier: null, carriers }).filter((path) => path.kind === "optical");
     expect(optical).toHaveLength(1);
-    expect(optical[0]).toMatchObject({ color: "rgba(243, 167, 18, 1)", dashed: false });
+    expect(optical[0]).toMatchObject({ color: "rgba(243, 167, 18, 1)" });
     expect(optical[0]?.points).toEqual([
       [0, 10, altitudeFraction(1.05e6)],
       [0, 20, altitudeFraction(1.05e6)],
@@ -56,11 +56,10 @@ describe("hopPaths", () => {
     expect(first.at(-1)?.points).toHaveLength(RF_RAYS + 1);
   });
 
-  it("dashes backups in the carrier colour when no carrier is selected", () => {
+  it("draws every carrier in its colour when no carrier is selected", () => {
     const paths = hopPaths(PLAN_VIEW, { step: 1, selectedCarrier: null, carriers });
-    const backup = paths.find((path) => path.label.includes("backup"));
-    expect(backup?.dashed).toBe(true);
-    expect(backup?.color).toBe("rgba(44, 165, 141, 0.45)");
+    expect(new Set(paths.map((path) => path.label.split(" ")[0]))).toEqual(new Set(["c1"]));
+    expect(paths[0]?.color).toBe("rgba(44, 165, 141, 0.45)");
     expect(CARRIER_COLORS[0]).toBe("#2ca58d");
   });
 

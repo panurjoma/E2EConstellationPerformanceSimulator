@@ -37,7 +37,6 @@ export function kpiCards(record: KpiRecord): KpiCard[] {
     card("Latency", "Jitter (p99 − p50)", formatMs(record.jitter_s, 2), `mean step change ${formatMs(record.delay_change_mean_s, 2)}`),
     card("Outages", "Outages", String(record.outage_count), `mean ${formatSeconds(record.outage_mean_s)} · max ${formatSeconds(record.outage_max_s)}`),
     card("Outages", "MTBO", formatSeconds(record.mtbo_s), "mean time between outages"),
-    card("Outages", "Path switches", String(record.path_switches), `on backup ${formatPercent(record.backup_fraction)}`),
     card(
       "Resources",
       "Airtime utilisation (mean)",

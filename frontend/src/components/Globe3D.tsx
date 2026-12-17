@@ -40,8 +40,6 @@ export function Globe3D({ view, step, selectedCarrier, carriers, satellites, sho
       .pathColor("color")
       .pathLabel("label")
       .pathStroke((path: object) => ((path as GlobePath).kind === "optical" ? OPTICAL_STROKE : null))
-      .pathDashLength((path: object) => ((path as GlobePath).dashed ? 0.04 : 1))
-      .pathDashGap((path: object) => ((path as GlobePath).dashed ? 0.03 : 0))
       .pathResolution(1)
       .pathTransitionDuration(0);
     globe.current = instance;

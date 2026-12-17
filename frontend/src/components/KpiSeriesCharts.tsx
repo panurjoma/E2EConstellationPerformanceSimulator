@@ -24,7 +24,7 @@ export function KpiSeriesCharts({ series, scope, markerOffsetS }: KpiSeriesChart
   const layouts = useMemo(
     () => ({
       rates: timeLayout({ title: "Throughput, goodput and demand", yTitle: "Mbps", markerOffsetS }),
-      serving: timeLayout({ title: "Service reason and serving path", yTitle: "", markerOffsetS }),
+      serving: timeLayout({ title: "Service reason", yTitle: "", markerOffsetS }),
       metrics: METRICS.map((metric) => timeLayout({ title: TERMINAL_METRICS[metric].title, yTitle: TERMINAL_METRICS[metric].yTitle, markerOffsetS })),
     }),
     [markerOffsetS],

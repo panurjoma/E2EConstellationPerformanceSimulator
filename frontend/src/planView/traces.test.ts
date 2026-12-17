@@ -55,34 +55,34 @@ describe("orbitTraces", () => {
 describe("hopTraces", () => {
   it("draws RF hops as filled wedges and optical hops as one thin line", () => {
     const traces = hopTraces(ISL_VIEW, { step: 0, selectedCarrier: null, carriers }) as Trace[];
-    const optical = traces.filter((trace) => trace.name === "c3 primary optical");
+    const optical = traces.filter((trace) => trace.name === "c3 optical");
     expect(optical).toHaveLength(1);
-    expect(optical[0]).toMatchObject({ lat: [0, 0], lon: [10, 20], line: { color: CARRIER_COLORS[2], width: 1.5, dash: "solid" } });
+    expect(optical[0]).toMatchObject({ lat: [0, 0], lon: [10, 20], line: { color: CARRIER_COLORS[2], width: 1.5 } });
     expect(optical[0]?.fill).toBeUndefined();
     const rf = traces[0]!;
-    expect(rf).toMatchObject({ name: "c1 primary RF", fill: "toself", fillcolor: "rgba(44, 165, 141, 0.25)", line: { width: 1, dash: "solid" } });
+    expect(rf).toMatchObject({ name: "c1 RF", fill: "toself", fillcolor: "rgba(44, 165, 141, 0.25)", line: { width: 1 } });
     expect((rf.lat as number[])[0]).toBe(0);
     expect((rf.lon as number[]).at(-1)).toBe(10);
   });
 
-  it("shows one legend entry per carrier, role and technology and dashes backups", () => {
-    const traces = hopTraces(PLAN_VIEW, { step: 0, selectedCarrier: null, carriers }) as Trace[];
+  it("shows one legend entry per carrier and technology", () => {
+    const traces = hopTraces(ISL_VIEW, { step: 0, selectedCarrier: null, carriers }) as Trace[];
     expect(traces.map((trace) => [trace.name, trace.showlegend])).toEqual([
-      ["c1 primary RF", true],
-      ["c1 primary RF", false],
-      ["c1 backup RF", true],
-      ["c1 backup RF", false],
-      ["c1 primary RF", false],
-      ["c1 primary RF", false],
+      ["c1 RF", true],
+      ["c1 RF", false],
+      ["c1 RF", false],
+      ["c1 RF", false],
+      ["c3 RF", true],
+      ["c3 optical", true],
+      ["c3 RF", false],
     ]);
-    expect(traces[2]?.line).toMatchObject({ dash: "dash" });
   });
 
   it("draws only the selected carrier, in red", () => {
     const traces = hopTraces(PLAN_VIEW, { step: 2, selectedCarrier: "c2", carriers }) as Trace[];
     expect(traces.map((trace) => [trace.name, trace.line.color])).toEqual([
-      ["c2 primary RF", SELECTED_CARRIER_COLOR],
-      ["c2 primary RF", SELECTED_CARRIER_COLOR],
+      ["c2 RF", SELECTED_CARRIER_COLOR],
+      ["c2 RF", SELECTED_CARRIER_COLOR],
     ]);
     expect(hopTraces(PLAN_VIEW, { step: 2, selectedCarrier: "c1", carriers })).toEqual([]);
   });

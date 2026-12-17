@@ -20,7 +20,7 @@ describe("kpiCards", () => {
     expect(byLabel("SINR")?.value).toBe("12.0 dB");
     expect(byLabel("Delay (mean)")?.value).toBe("12.0 ms");
     expect(byLabel("MTBO")?.value).toBe("—");
-    expect(byLabel("Path switches")?.detail).toBe("on backup 10.0 %");
+    expect(byLabel("Path switches")).toBeUndefined();
     expect(byLabel("Airtime utilisation (mean)")?.detail).toBe("peak 80.0 %");
     expect(new Set(cards.map((card) => card.group))).toEqual(new Set(KPI_GROUPS));
   });

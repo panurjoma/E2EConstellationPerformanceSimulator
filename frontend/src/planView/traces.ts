@@ -86,8 +86,8 @@ function technologyName(technology: LinkTechnology): string {
 
 /**
  * Hops of the paths active at ``step``: an optical hop is one thin laser line; an RF hop is a translucent wedge from the
- * satellite sub-point to its footprint around the ground end. Backups are dashed; with a selected carrier only its hops are
- * drawn, in red. One legend entry per carrier, role and technology.
+ * satellite sub-point to its footprint around the ground end. With a selected carrier only its hops are drawn, in red.
+ * One legend entry per carrier and technology.
  */
 export function hopTraces(
   view: PlanView,
@@ -100,11 +100,9 @@ export function hopTraces(
     if (color === null) {
       return [];
     }
-    const role = segment.rank === 0 ? "primary" : "backup";
-    const group = `${segment.carrierId} ${role} ${technologyName(segment.technology)}`;
+    const group = `${segment.carrierId} ${technologyName(segment.technology)}`;
     const showlegend = !legend.has(group);
     legend.add(group);
-    const dash = segment.rank === 0 ? "solid" : "dash";
     const common = {
       type: "scattergeo",
       mode: "lines",
@@ -120,7 +118,7 @@ export function hopTraces(
         lat: [segment.from.lat, segment.to.lat],
         lon: [segment.from.lon, segment.to.lon],
         text: [segment.label, segment.label],
-        line: { color, width: 1.5, dash },
+        line: { color, width: 1.5 },
       } as Data];
     }
     return [{
@@ -130,7 +128,7 @@ export function hopTraces(
       text: beam.wedge.map(() => segment.label),
       fill: "toself",
       fillcolor: withAlpha(color, 0.25),
-      line: { color, width: 1, dash },
+      line: { color, width: 1 },
     } as Data];
   });
 }
