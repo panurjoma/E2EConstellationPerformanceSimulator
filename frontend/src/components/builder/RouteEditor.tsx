@@ -1,7 +1,6 @@
 import type { JsonObject } from "../../api/types";
-import { type PathDraft, insertPathNode, nextPathNode, removePathNode, setPathNode } from "../../builder/entries";
+import { type PathDraft, insertPathNode, nextPathNode, pathNodeChoices, removePathNode, setPathNode } from "../../builder/entries";
 import type { FieldSpec } from "../../builder/fields";
-import { nodeIds } from "../../builder/nodes";
 import { FieldInput } from "./FieldGrid";
 
 const POWER: FieldSpec = { key: "tx_power_w", label: "Power (W)", type: "number" };
@@ -14,14 +13,13 @@ export interface RouteEditorProps {
   onPower: (hop: number, watts: number) => void;
 }
 
-/** Ordered node list of a terminal path, a transmit power per hop, and node insert and remove buttons. */
+/** Ordered node list of a terminal path (dropdowns limited to the node kinds valid at each position), a transmit power per hop, and node insert and remove buttons. */
 export function RouteEditor({ terminalId, path, scenario, onPath, onPower }: RouteEditorProps) {
-  const allIds = nodeIds(scenario);
   return (
     <ol className="route-editor" aria-label={`Path of ${terminalId}`}>
       {path.nodes.map((node, position) => {
         const hopPower = path.tx_power_w[position];
-        const choices = allIds.includes(node) ? allIds : [node, ...allIds];
+        const choices = pathNodeChoices(scenario, path, position);
         return (
           <li key={position}>
             <select aria-label={`${terminalId} node ${position + 1}`} value={node} onChange={(event) => onPath(setPathNode(path, position, event.target.value))}>

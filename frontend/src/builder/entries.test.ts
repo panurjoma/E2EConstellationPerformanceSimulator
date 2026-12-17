@@ -14,6 +14,7 @@ import {
   moveRoute,
   newEntry,
   nextPathNode,
+  pathNodeChoices,
   removeEntry,
   removePathNode,
   removeTerminal,
@@ -177,6 +178,13 @@ describe("path edits", () => {
     expect(removePathNode(path, 2)).toEqual({ nodes: ["gw1", "sat1"], tx_power_w: [80] });
     const short = { nodes: ["gw1", "ut1"], tx_power_w: [80] };
     expect(removePathNode(short, 0)).toBe(short);
+  });
+
+  it("offers ground nodes at the ends and satellites or gateways inside", () => {
+    expect(pathNodeChoices(SCENARIO, path, 0)).toEqual(["gw1", "ogs1", "ut1", "ut2", "ut3"]);
+    expect(pathNodeChoices(SCENARIO, path, 1)).toEqual(["sat1", "sat2", "gw1", "ogs1"]);
+    expect(pathNodeChoices(SCENARIO, { ...path, nodes: ["gw1", "ghost", "ut1"] }, 1)[0]).toBe("ghost");
+    expect(pathNodeChoices(SCENARIO, path, 7)).toEqual(["sat1", "sat2", "gw1", "ogs1"]);
   });
 
   it("proposes an unused node, preferring satellites", () => {

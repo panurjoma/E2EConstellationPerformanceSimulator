@@ -253,6 +253,17 @@ export function removePathNode(path: PathDraft, position: number): PathDraft {
   return withoutInterference({ ...path, nodes: removeAt(path.nodes, position), tx_power_w: removeAt(path.tx_power_w, hop) });
 }
 
+/**
+ * Node ids offered at ``position`` of ``path``: gateways and user terminals at the ends, satellites and gateways
+ * (ground relays) inside, since a hop between two ground nodes is not supported. The current node is always kept.
+ */
+export function pathNodeChoices(scenario: JsonObject, path: PathDraft, position: number): string[] {
+  const end = position === 0 || position === path.nodes.length - 1;
+  const ids = end ? [...nodeIds(scenario, "gateway"), ...nodeIds(scenario, "user_terminal")] : [...nodeIds(scenario, "satellite"), ...nodeIds(scenario, "gateway")];
+  const current = path.nodes[position];
+  return current === undefined || ids.includes(current) ? ids : [current, ...ids];
+}
+
 /** First node of the scenario not in the path, preferring satellites (the usual node to insert). */
 export function nextPathNode(scenario: JsonObject, path: PathDraft): string {
   const used = new Set(path.nodes);
