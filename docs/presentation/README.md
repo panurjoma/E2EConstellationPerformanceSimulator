@@ -1,7 +1,7 @@
 # Challenge Presentation
 
 [`e2eps-digital-twin-2026.html`](e2eps-digital-twin-2026.html) is the Digital Twin 2026 challenge presentation. It is
-one self-contained HTML file (ADR-E2EPS-047): open it in a browser, with no server or network needed.
+one self-contained, unbranded HTML file (ADR-E2EPS-047): open it in a browser, with no server or network needed.
 
 - Navigate with the arrow keys, the chapter list or the story map. Click a diagram to zoom it.
 - "Requirements and decisions" on each scene shows its business coverage, design benefit and trace to ADRs.
@@ -22,7 +22,7 @@ It has eight chapters:
 
 ## Rebuilding
 
-The deck is built with the internal SES presenter tool (`ses-design-presentation`) as the manual pack
+The deck is built with an internal presenter tool (`ses-design-presentation`) as the manual pack
 `e2eps-digital-twin-2026`, which lives in that tool. Run the steps in this repository unless noted:
 
 1. Export the diagrams with `make c4-export` and `make sysml-build`.
@@ -30,6 +30,7 @@ The deck is built with the internal SES presenter tool (`ses-design-presentation
 3. In the presenter tool, run these with `DEMAND=e2eps-digital-twin-2026`:
    - `npm run sync:manual`;
    - `npm run validate -- --live`;
-   - `npm run export`;
-   - `npm run test:browser`.
+   - `npm run export`, with the `brandLogo` setting left out of `sources.local.json`, so no logo is embedded;
+   - `node .local/cards/debrand.mjs dist/e2eps-digital-twin-2026.html`, which swaps the tool's font and palette for system fonts and a neutral navy and teal palette;
+   - `npm run test:browser`. Its export step rewrites the HTML, so run `debrand.mjs` again afterwards.
 4. Copy `dist/e2eps-digital-twin-2026.html` here.

@@ -11,7 +11,7 @@
 The challenge ends with a presentation of the solution. It covers the architecture, workflow, Digital Twin solution,
 implemented modules, assumptions, limitations, questions for Engineering, development setup, AI workflow and future
 improvements. The diagrams already exist as code: LikeC4 views and SysML PlantUML. The presentation should reuse them
-rather than redraw them, follow the SES brand, and open offline from the repository and the submission ZIP. The
+rather than redraw them, carry no company branding, and open offline from the repository and the submission ZIP. The
 internal presenter tool (`ses-design-presentation`) builds such decks from a "manual pack". A manual pack is a
 `demand.json` with the chapters and scenes, a business rationale per scene and one PNG per scene. The tool exports one
 self-contained HTML file. Its canonical-flow discovery targets LikeC4 1.59.4, while this repository pins 1.61.1.
@@ -39,7 +39,7 @@ self-contained HTML file. Its canonical-flow discovery targets LikeC4 1.59.4, wh
   - text cards rendered from the TDD and the handoff file: deliverables, module I/O, assumptions, limitations,
     questions, AI workflow and future improvements.
 - The images are downscaled to at most 3200 px and palette-quantised, so every image stays within the validator's
-  pixel limit and the export is about 12 MB. Images narrower than 1.8:1 are padded at the sides with their own
+  pixel limit and the export is about 11 MB. Images narrower than 1.8:1 are padded at the sides with their own
   background colour: the zoom view fits a diagram to its width, so taller images overflow it.
 - The open decisions in the evidence dialog are:
   - the P1 to P3 priorities, still to confirm;
@@ -47,6 +47,9 @@ self-contained HTML file. Its canonical-flow discovery targets LikeC4 1.59.4, wh
   - the Engineering inputs Q1 to Q5;
   - computed interference;
   - the demo scale.
+- The deck is unbranded (user request on PR #29). It has no logo: the tool's optional brand logo is left out of the
+  build. A post-export step replaces the tool's brand font and palette in the HTML with system fonts and a neutral
+  navy and teal palette, and the cards use the same palette.
 - The exported file is committed as `docs/presentation/e2eps-digital-twin-2026.html`, with a README that explains
   how to open and rebuild it. The pack itself stays in the presenter tool, uncommitted unless the user decides
   otherwise.
@@ -57,7 +60,7 @@ self-contained HTML file. Its canonical-flow discovery targets LikeC4 1.59.4, wh
 - The deck is a snapshot. After a diagram or a document changes, re-export the PNGs, rerun `sync:manual` and export
   again; `validate --live` fails when the snapshot is stale.
 - Cards are generated text, so they must be kept in line with the TDD by hand when the deck is rebuilt.
-- One binary file of about 12 MB is added to the git history.
+- One binary file of about 11 MB is added to the git history.
 
 ## Alternatives Not Selected
 

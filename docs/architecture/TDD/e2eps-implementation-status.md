@@ -167,7 +167,7 @@ Align the architecture documentation with the implementation, add SysML views, d
 Decisions confirmed by the user (2026-12-17):
 - keep the target views and add "as implemented" views, with elements tagged as implemented or target;
 - SysML as PlantUML diagrams in the SysML style (block definition, internal block and activity), rendered through a pinned Docker image by a `make` target;
-- the presentation is a self-contained HTML deck built with `/home/sesadm/arc/ses-design-presentation` (a manual pack, following its AGENTS.md and brand rules). Nothing is committed or pushed in that repo without asking; the exported HTML is copied to `docs/presentation/`;
+- the presentation is a self-contained HTML deck built with `/home/sesadm/arc/ses-design-presentation` (a manual pack, following its AGENTS.md; unbranded at the user's request). Nothing is committed or pushed in that repo without asking; the exported HTML is copied to `docs/presentation/`;
 - extras: the development setup and AI workflow with the prompts used, a `make` target for the submission ZIP with git history, and the questions for the Engineering teams.
 
 **PR 1: C4 refresh**
@@ -218,6 +218,7 @@ Done in PR 3 (2026-12-17): [`docs/development/README.md`](../../development/READ
   - future improvements.
 - [x] 11. Run validate, build, export and `test:browser` there, and copy the single HTML file to `docs/presentation/`; README and handoff. Open PR 4, which closes #24.
 - [x] 12. Added on PR 4 at the user's request: one-command local deployment `scripts/local-deploy.sh` (Linux, `make local-deploy`), `scripts/local-deploy.ps1` and `scripts/local-deploy.cmd` (Windows), which install `.venv`, `.tools/poetry` when Poetry is missing, and `frontend/node_modules`, then run both processes. CI job `local-deploy` smoke-tests them on Ubuntu and Windows (ADR-E2EPS-048). README fully refreshed (local deployment, scope, repo map, future improvements).
+- [x] 13. Added on PR 4: the presentation is unbranded (no logo, a neutral navy and teal palette, system fonts; ADR-E2EPS-047 updated). Local deployment scene and AI workflow card updated to 48 ADRs.
 
 ## Issue #18 scope (done, closed by #23)
 
