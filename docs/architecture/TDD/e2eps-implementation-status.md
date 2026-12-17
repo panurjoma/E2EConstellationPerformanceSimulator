@@ -5,17 +5,17 @@ Single source for picking up implementation work from a new session. It is updat
 | Field | Value |
 |---|---|
 | Last updated | 2026-12-17 |
-| Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
-| Active branch | `18-study-builder` (from `main` at `a2c1ee1`) |
-| Open PR | #23 (PR 5, Study builder tab, closes #18) |
-| Previous | #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active issue | #24 Architecture refresh (C4 and SysML), development setup and challenge presentation |
+| Active branch | `24-architecture-refresh` (from `main` at `8ecda0b`) |
+| Open PR | none (PR 1 of #24 not opened yet) |
+| Previous | #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
 1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) 040 (single path per terminal) and 041 (Study builder tab).
-2. Run `git fetch` and `gh pr list --state open`, then check out `18-study-editor` (or, once PR 4 is merged, a new PR 5 branch from `main`).
-3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
+2. Run `git fetch` and `gh pr list --state open`, then check out the active branch (or, once its PR is merged, a new branch from `main` for the next PR).
+3. Continue with the first unchecked item of **Issue #24 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
    ```sh
@@ -145,7 +145,44 @@ All seven items (evaluator, scenario catalogue, position provider, Network State
 
 Simple Constraint Validator merged in #17 (ADR-E2EPS-033). See the Done table and the validator details.
 
-## Issue #18 scope (binding checklist, in order)
+## Issue #24 scope (binding checklist, in order)
+
+Align the architecture documentation with the implementation, add SysML views, document the development setup and AI workflow, and produce the challenge presentation and submission package. No new simulation features. The source of truth is issue #24; this list mirrors it.
+
+Decisions confirmed by the user (2026-12-17):
+- keep the target views and add "as implemented" views, with elements tagged as implemented or target;
+- SysML as PlantUML diagrams in the SysML style (block definition, internal block and activity), rendered through a pinned Docker image by a `make` target;
+- the presentation is a self-contained HTML deck built with `/home/sesadm/arc/ses-design-presentation` (a manual pack, following its AGENTS.md and brand rules). Nothing is committed or pushed in that repo without asking; the exported HTML is copied to `docs/presentation/`;
+- extras: the development setup and AI workflow with the prompts used, a `make` target for the submission ZIP with git history, and the questions for the Engineering teams.
+
+**PR 1: C4 refresh**
+- [ ] 1. Tags `#Implemented` and `#Target` in the specification, applied to every element.
+- [ ] 2. E2EPS as-implemented components (C3): plan and scheduling, scenario adaptor, position provider, network state builder and link budget, interference deltas, evaluator, optical sharing, KPI aggregation, constraint validator, pipeline, CLI, API and the `e2eps-perf` library.
+- [ ] 3. The as-implemented run workflow (dynamic view) with the data exchanged at each step, and the demo use cases (build, validate, plan view, run).
+- [ ] 4. The Digital Twin solution architecture showing implemented and target parts; local deployment as two processes plus CI; a development setup view.
+- [ ] 5. `make c4-validate` and `make c4-build`; refresh the PNGs in `docs/diagrams/assets/`; ADR-042, TDD, arc42, README and handoff. Open PR 1.
+
+**PR 2: SysML views (PlantUML)**
+- [ ] 6. A block definition diagram of the E2EPS blocks and libraries, an internal block diagram with ports and data items, and an activity diagram of one run.
+- [ ] 7. A `make sysml-build` target (pinned PlantUML image) writing to `docs/diagrams/sysml/`; the docs CI job; ADR-043, TDD, README and handoff. Open PR 2.
+
+**PR 3: Development setup, AI workflow and submission package**
+- [ ] 8. A development setup and AI workflow document: tooling, Copilot CLI instructions and agents, the handoff loop, the ADR discipline and token minimisation; a curated prompt log.
+- [ ] 9. A `make submission-zip` target: a clean clone with git history, without untracked environments or build outputs; README and handoff. Open PR 3.
+
+**PR 4: Presentation**
+- [ ] 10. A manual pack in ses-design-presentation:
+  - problem and scope;
+  - the Digital Twin solution architecture;
+  - the E2EPS architecture and workflow;
+  - the implemented modules and the defence of their inputs and outputs;
+  - the demo;
+  - assumptions, limitations and questions for the Engineering teams;
+  - the development setup and AI workflow;
+  - future improvements.
+- [ ] 11. Run validate, build, export and `test:browser` there, and copy the single HTML file to `docs/presentation/`; README and handoff. Open PR 4, which closes #24.
+
+## Issue #18 scope (done, closed by #23)
 
 Local demo: a FastAPI backend and a React frontend, each in its own process; no Docker or Kubernetes yet. Scenario, plan and time base are selected from JSON files (no generator yet, #9). The source of truth is issue #18; this list mirrors it.
 
@@ -224,16 +261,15 @@ Decisions confirmed by the user (record in the ADRs named below):
 
 ## Roadmap
 
-1. **Frontend–backend demo:** issue #18 (closed by PR 5): API, plan view tab, KPI dashboard tab, fixes and the Study builder tab.
-2. **Results & Metrics Publisher** (#8).
-3. **Scenario Generator** (#9).
-4. **Rest of the demo frontend** (#10), for example the generator conversation and heatmaps.
+1. **Frontend–backend demo:** issue #18, closed by #23 (API, plan view tab, KPI dashboard tab, fixes and the Study builder tab).
+2. **Architecture refresh, development setup and challenge presentation:** issue #24 (active).
 
 ## Future improvements
 
 - **Run Manager**, with the step cache and parallel steps (moved out of the implementation plan by the user).
 - **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028. Until then only the plan deltas are accepted (`delta_only`, ADR-E2EPS-034).
 - **Full Constraint Validator:** spectrum, capability, EIRP and PFD rules (ADR-E2EPS-014).
+- **Results & Metrics Publisher**, **AI-assisted Scenario Generator** and the **rest of the demo frontend** (closed without implementation as #8, #9 and #10).
 - **Deployment:** Docker Compose or Kubernetes for the API and frontend; Orbit Model as a gRPC service (ADR-E2EPS-032).
 
 ## Open questions
