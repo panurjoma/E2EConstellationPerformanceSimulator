@@ -170,8 +170,8 @@ def test_hop_view_reports_unresolved_hops(scenario: Scenario, tx: str, rx: str, 
 def test_path_view_has_one_hop_per_node_pair_only_with_a_scenario(scenario: Scenario) -> None:
     nodes = ["gw1", "sat1", "ut1"]
 
-    assert path_view(beam_id="b1", rank=0, nodes=nodes).hops == []
-    hops = path_view(beam_id="b1", rank=1, nodes=nodes, scenario=scenario).hops
+    assert path_view(beam_id="b1", nodes=nodes).hops == []
+    hops = path_view(beam_id="b1", nodes=nodes, scenario=scenario).hops
     assert [(hop.tx, hop.rx, hop.link_class) for hop in hops] == [
         ("gw1", "sat1", "feeder_uplink"),
         ("sat1", "ut1", "user_downlink"),
@@ -194,16 +194,17 @@ def test_node_tracks_follow_the_provider(scenario: Scenario) -> None:
     assert tracks[1].alt_m == pytest.approx([1_000.0, 1_000.0])
 
 
-def test_entry_view_lists_paths_in_scheduled_order(plan: Plan, time_base: TimeBase) -> None:
+def test_entry_view_gives_each_terminal_its_scheduled_path(plan: Plan, time_base: TimeBase) -> None:
     schedule = schedule_plan(plan, time_base=time_base)[0]
 
     view = entry_view(schedule)
 
     assert (view.entry_index, view.carrier_id) == (schedule.entry_index, schedule.carrier_id)
     assert view.steps == schedule.steps.tolist()
-    terminal = view.terminals[0]
-    assert [path.nodes for path in terminal.paths] == [list(path.nodes) for path in schedule.terminals[0].paths]
-    assert [path.rank for path in terminal.paths] == sorted(path.rank for path in terminal.paths)
+    assert [terminal.terminal_id for terminal in view.terminals] == [terminal.terminal_id for terminal in schedule.terminals]
+    assert [(terminal.path.beam_id, terminal.path.nodes) for terminal in view.terminals] == [
+        (terminal.path.beam_id, list(terminal.path.nodes)) for terminal in schedule.terminals
+    ]
 
 
 def test_plan_view_of_the_golden_study(plan: Plan, scenario: Scenario, time_base: TimeBase) -> None:
@@ -217,5 +218,5 @@ def test_plan_view_of_the_golden_study(plan: Plan, scenario: Scenario, time_base
     assert all(altitude is not None and altitude > 500e3 for altitude in tracks["sat1"].alt_m)
     assert len(view.entries) == len(plan.entries)
     assert tracks["sat1"].orbit is not None and tracks["ut1"].orbit is None
-    first_path = view.entries[0].terminals[0].paths[0]
+    first_path = view.entries[0].terminals[0].path
     assert len(first_path.hops) == len(first_path.nodes) - 1

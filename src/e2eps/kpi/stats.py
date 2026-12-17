@@ -56,12 +56,6 @@ def outage_stats(*, available: ArrayLike, scheduled: ArrayLike, step_s: float) -
     return OutageStats(events=int(runs.size), mean_s=float(runs.mean()), max_s=float(runs.max()), mtbo_s=up_s / runs.size)
 
 
-def switch_count(serving: ArrayLike, *, served: ArrayLike) -> int:
-    """Changes of the serving index between consecutive served samples of a 1-D series; outages are skipped."""
-    indices = np.asarray(serving)[np.asarray(served, dtype=np.bool_)]
-    return int(np.count_nonzero(np.diff(indices)))
-
-
 def mean_abs_change(values: ArrayLike, *, valid: ArrayLike) -> float:
     """Mean absolute change between consecutive steps where both are valid, pooled over trailing axes."""
     data = np.asarray(values, dtype=np.float64)

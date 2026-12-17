@@ -9,18 +9,17 @@ from e2eps.plan.models import InterferenceMode, Plan, TimeBase
 from e2eps.position.hops import HopGeometry
 from e2eps.position.provider import keplerian_provider
 from e2eps.scenario.models import Scenario
-from e2eps.validation.geometry import _worst_deg, geometry_violations, link_geometry_violations, primary_links, step_violation
+from e2eps.validation.geometry import _worst_deg, entry_links, geometry_violations, link_geometry_violations, step_violation
 from e2eps.validation.violations import Rule, Tier
 
 GOLDEN = Path(__file__).parents[1] / "pipeline" / "golden"
 DEG = np.pi / 180
 
 
-def _path(*nodes: str, rank: int = 0) -> PathTopology:
+def _path(*nodes: str) -> PathTopology:
     hops = len(nodes) - 1
     return PathTopology(
         beam_id="b1",
-        rank=rank,
         nodes=nodes,
         tx_power_w=np.ones(hops),
         tx_delta_db=np.full(hops, np.nan),
@@ -39,23 +38,18 @@ def _geometry(*, elevation_deg: list[float], los: list[bool] | None = None, off_
     )
 
 
-def test_primary_links_dedupe_primary_hops_and_skip_backups() -> None:
+def test_entry_links_dedupe_shared_hops() -> None:
     schedule = EntrySchedule(
         carrier_id="c1",
         entry_index=0,
         steps=np.arange(2),
         terminals=(
-            TerminalSchedule(
-                terminal_id="ut1",
-                share=0.5,
-                demand_bps=1e6,
-                paths=(_path("gw1", "sat1", "ut1"), _path("ogs1", "sat2", "ut1", rank=1)),
-            ),
-            TerminalSchedule(terminal_id="ut2", share=0.5, demand_bps=1e6, paths=(_path("gw1", "sat1", "ut2"),)),
+            TerminalSchedule(terminal_id="ut1", share=0.5, demand_bps=1e6, path=_path("gw1", "sat1", "ut1")),
+            TerminalSchedule(terminal_id="ut2", share=0.5, demand_bps=1e6, path=_path("gw1", "sat1", "ut2")),
         ),
         interference_mode=InterferenceMode.DELTA_ONLY,
     )
-    assert primary_links(schedule) == (("gw1", "sat1"), ("sat1", "ut1"), ("sat1", "ut2"))
+    assert entry_links(schedule) == (("gw1", "sat1"), ("sat1", "ut1"), ("sat1", "ut2"))
 
 
 def test_worst_deg_takes_the_extreme_failing_value() -> None:

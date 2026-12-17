@@ -57,17 +57,18 @@ def test_run_series_has_one_value_per_step_for_every_carrier_terminal_and_asset(
         assert len(carrier.entry_index) == len(carrier.throughput_bps) == steps
         assert [terminal.terminal_id for terminal in carrier.terminals] == list(run.terminal_ids)
         for terminal in carrier.terminals:
-            assert len(terminal.reason) == len(terminal.sinr_db) == len(terminal.serving_path) == steps
+            assert len(terminal.reason) == len(terminal.sinr_db) == len(terminal.available) == steps
     assert all(len(asset.used) == steps for asset in series.assets)
 
 
-def test_run_series_shows_the_golden_backup_path_and_carrier_change(result: SimulationResult) -> None:
+def test_run_series_shows_the_golden_optical_outage_and_carrier_change(result: SimulationResult) -> None:
     carriers = {carrier.carrier_id: carrier for carrier in run_series(result).carriers}
     ut1 = next(terminal for terminal in carriers["c1"].terminals if terminal.terminal_id == "ut1")
     ut2_on_c2 = next(terminal for terminal in carriers["c2"].terminals if terminal.terminal_id == "ut2")
 
-    assert ut1.serving_path[:4] == [1, 1, 1, 1]
-    assert ut1.reason[0] == "OK" and ut1.sinr_db[0] is not None
+    assert ut1.available[:5] == [False, False, False, False, True]
+    assert ut1.reason[0] == "HOP_DOWN" and ut1.sinr_db[0] is None
+    assert ut1.reason[4] == "OK" and ut1.sinr_db[4] is not None
     assert ut2_on_c2.scheduled[0] is False and ut2_on_c2.reason[0] == "NOT_SCHEDULED"
     assert ut2_on_c2.sinr_db[0] is None
     assert ut2_on_c2.scheduled[-1] is True

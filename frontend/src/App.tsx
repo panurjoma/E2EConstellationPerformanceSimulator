@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 
 import { createApiClient, type ApiClient } from "./api/client";
 import { KpiTab } from "./components/KpiTab";
@@ -23,6 +23,10 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
   const [tab, setTab] = useState<TabId>("plan");
   const api = useMemo(() => client ?? createApiClient({ baseUrl: apiUrl }), [client, apiUrl]);
   const session = useStudySession();
+  // Both tabs stay mounted so their view state survives a switch; Plotly and the globe resize to the shown tab.
+  useEffect(() => {
+    window.dispatchEvent(new Event("resize"));
+  }, [tab]);
   return (
     <div className="app">
       <header>
@@ -37,11 +41,12 @@ export function App({ apiUrl, examplesBaseUrl, client, fetchFn }: AppProps) {
         ))}
       </nav>
       <main>
-        {tab === "plan" ? (
+        <div role="tabpanel" aria-label="Scenario and plan" hidden={tab !== "plan"}>
           <PlanViewTab client={api} session={session} examplesBaseUrl={examplesBaseUrl} fetchFn={fetchFn} />
-        ) : (
+        </div>
+        <div role="tabpanel" aria-label="KPI dashboards" hidden={tab !== "kpis"}>
           <KpiTab client={api} session={session} />
-        )}
+        </div>
       </main>
     </div>
   );

@@ -34,7 +34,7 @@ export function LinksTable({ rows, activeEntryIndices }: LinksTableProps) {
             <td>{row.carrierId}</td>
             <td>{row.terminalId}</td>
             <td>
-              {row.beamId} {row.role}
+              {row.beamId}
             </td>
             <td>{row.hop}</td>
             <td>{row.linkClass}</td>

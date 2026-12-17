@@ -9,7 +9,6 @@ from e2eps.kpi.stats import (
     outage_runs,
     outage_stats,
     ratio,
-    switch_count,
 )
 
 
@@ -47,13 +46,6 @@ def test_unscheduled_steps_end_an_outage_and_are_not_up_time() -> None:
 
 def test_outage_stats_without_outages() -> None:
     assert outage_stats(available=[True, True], scheduled=[True, True], step_s=1.0) == (0, 0.0, 0.0, float("inf"))
-
-
-def test_switch_count_skips_outages() -> None:
-    serving = [0, 0, -1, 0, 1, 1, -1, 0]
-    served = [s >= 0 for s in serving]
-
-    assert switch_count(serving, served=served) == 2
 
 
 def test_mean_abs_change_uses_consecutive_valid_pairs() -> None:

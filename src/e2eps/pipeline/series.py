@@ -1,8 +1,7 @@
 """JSON-ready per-step series of a simulation result for plotting (issue #18).
 
-Arrays become lists; NaN and infinities become ``None`` so the output is strict JSON. ``serving_path`` indexes the
-terminal's scheduled paths (beams in plan order, then primary and backups), -1 when unserved; ``entry_index`` is the
-active plan entry of the carrier, -1 when idle.
+Arrays become lists; NaN and infinities become ``None`` so the output is strict JSON. ``entry_index`` is the active
+plan entry of the carrier, -1 when idle.
 """
 
 import numpy as np
@@ -23,7 +22,6 @@ class TerminalStepSeries(_Frozen):
     scheduled: list[bool]
     available: list[bool]
     reason: list[str]
-    serving_path: list[int]
     modcod_index: list[int]
     demand_bps: list[float | None]
     throughput_bps: list[float | None]
@@ -79,7 +77,6 @@ def terminal_step_series(run: CarrierRun, *, column: int) -> TerminalStepSeries:
         scheduled=_bool_list(run.scheduled[:, column]),
         available=_bool_list(performance.available[:, column]),
         reason=[ReasonCode(code).name for code in _int_list(performance.reason[:, column])],
-        serving_path=_int_list(performance.serving_path[:, column]),
         modcod_index=_int_list(performance.modcod_index[:, column]),
         demand_bps=finite_list(run.demand_bps[:, column]),
         throughput_bps=finite_list(performance.throughput_bps[:, column]),

@@ -24,7 +24,6 @@ def _performance(*, steps: int, terminals: int, value: float) -> TerminalPerform
     floats = np.full(shape, value)
     ints = np.zeros(shape, dtype=np.int64)
     return TerminalPerformance(
-        serving_path=ints,
         capacity_bps=floats,
         airtime_fraction=floats,
         throughput_bps=floats,
@@ -87,7 +86,7 @@ def test_run_performance_scatters_entries_and_fills_the_rest(blocks: list[EntryB
     assert run.throughput_bps.tolist() == [[1.0, 1.0, 0.0], [1.0, 1.0, 0.0], [0.0, 0.0, 0.0], [2.0, 0.0, 2.0]]
     assert run.reason[2].tolist() == [int(ReasonCode.NOT_SCHEDULED)] * 3
     assert run.reason[3].tolist() == [int(ReasonCode.OK), int(ReasonCode.NOT_SCHEDULED), int(ReasonCode.OK)]
-    assert run.serving_path[2].tolist() == [-1, -1, -1]
+    assert run.modcod_index[2].tolist() == [-1, -1, -1]
     assert np.isnan(run.delay_s[2]).all()
     assert not run.available[2].any()
     assert run.modcod_index.dtype == np.int64

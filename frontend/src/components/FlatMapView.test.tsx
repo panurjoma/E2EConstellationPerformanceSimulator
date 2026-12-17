@@ -17,7 +17,7 @@ describe("FlatMapView", () => {
     render(<FlatMapView {...props} showOrbits />);
     const { names, layout } = drawn();
     expect(names[0]).toBe("Orbits");
-    expect(names).toContain("c3 primary optical");
+    expect(names).toContain("c3 optical");
     expect(names.slice(-3)).toEqual(["Satellites", "Gateways", "User terminals"]);
     expect(layout.geo.projection.type).toBe("equirectangular");
     expect(layout.geo.projection.scale).toBeGreaterThan(1);

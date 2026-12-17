@@ -13,6 +13,7 @@ from e2eps.plan.models import (
     TerminalRoute,
     TimeBase,
     _check_shared_links,
+    _check_single_beam,
     seconds_since,
 )
 
@@ -36,8 +37,8 @@ def entry_data(**overrides: Any) -> dict[str, Any]:
             {
                 "beam_id": "b1",
                 "routes": [
-                    {"terminal_id": "t1", "paths": [forward_path("t1")]},
-                    {"terminal_id": "t2", "paths": [forward_path("t2")]},
+                    {"terminal_id": "t1", "path": forward_path("t1")},
+                    {"terminal_id": "t2", "path": forward_path("t2")},
                 ],
             }
         ],
@@ -79,10 +80,30 @@ def test_invalid_paths_are_rejected(kwargs: dict[str, Any], message: str) -> Non
 
 
 def test_route_paths_must_start_or_end_at_their_terminal() -> None:
-    TerminalRoute(terminal_id="t1", paths=(NodePath(nodes=("t1", "sat1", "gw1"), tx_power_w=(2.0, 20.0)),))
+    TerminalRoute(terminal_id="t1", path=NodePath(nodes=("t1", "sat1", "gw1"), tx_power_w=(2.0, 20.0)))
 
     with pytest.raises(ValidationError, match="must start or end at it"):
-        TerminalRoute(terminal_id="t1", paths=(NodePath(nodes=("gw1", "t1", "sat1"), tx_power_w=(2.0, 20.0)),))
+        TerminalRoute(terminal_id="t1", path=NodePath(nodes=("gw1", "t1", "sat1"), tx_power_w=(2.0, 20.0)))
+
+
+def test_route_takes_a_single_path_not_a_list() -> None:
+    with pytest.raises(ValidationError, match="Extra inputs"):
+        TerminalRoute.model_validate({"terminal_id": "t1", "path": forward_path("t1"), "paths": [forward_path("t1")]})
+
+
+def _beam(beam_id: str, *terminals: str) -> BeamAssignment:
+    return BeamAssignment.model_validate(
+        {"beam_id": beam_id, "routes": [{"terminal_id": terminal, "path": forward_path(terminal)} for terminal in terminals]}
+    )
+
+
+def test_check_single_beam_accepts_terminals_in_distinct_beams() -> None:
+    _check_single_beam((_beam("b1", "t1"), _beam("b2", "t2")))
+
+
+def test_check_single_beam_rejects_a_terminal_in_two_beams() -> None:
+    with pytest.raises(ValueError, match="terminal t2 is routed in beams b1 and b2"):
+        _check_single_beam((_beam("b1", "t1", "t2"), _beam("b2", "t2")))
 
 
 def _two_terminals(share: float = 0.4) -> list[dict[str, Any]]:
@@ -98,11 +119,11 @@ def _two_terminals(share: float = 0.4) -> list[dict[str, Any]]:
         ({"terminals": _two_terminals(share=0.5)}, "sum to at most 1"),
         ({"beams": [entry_data()["beams"][0]] * 2}, "beam_id must be unique"),
         (
-            {"beams": [{"beam_id": "b1", "routes": [{"terminal_id": "t1", "paths": [forward_path("t1")]}] * 2}]},
+            {"beams": [{"beam_id": "b1", "routes": [{"terminal_id": "t1", "path": forward_path("t1")}] * 2}]},
             "routes a terminal twice",
         ),
         (
-            {"beams": [{"beam_id": "b1", "routes": [{"terminal_id": "t1", "paths": [forward_path("t1")]}]}]},
+            {"beams": [{"beam_id": "b1", "routes": [{"terminal_id": "t1", "path": forward_path("t1")}]}]},
             "every terminal needs a route",
         ),
         (
@@ -111,13 +132,22 @@ def _two_terminals(share: float = 0.4) -> list[dict[str, Any]]:
                     {
                         "beam_id": "b1",
                         "routes": [
-                            {"terminal_id": "t1", "paths": [forward_path("t1")]},
-                            {"terminal_id": "t2", "paths": [forward_path("t2", gw_power=40.0)]},
+                            {"terminal_id": "t1", "path": forward_path("t1")},
+                            {"terminal_id": "t2", "path": forward_path("t2", gw_power=40.0)},
                         ],
                     }
                 ]
             },
             "link gw1->sat1 has different tx_power_w",
+        ),
+        (
+            {
+                "beams": [
+                    entry_data()["beams"][0],
+                    {"beam_id": "b2", "routes": [{"terminal_id": "t1", "path": forward_path("t1", sat="sat2")}]},
+                ]
+            },
+            "terminal t1 is routed in beams b1 and b2",
         ),
         ({"interference_mode": "computed"}, "interference_mode computed is not supported yet"),
         ({"interference_mode": "computed_plus_delta"}, "interference_mode computed_plus_delta is not supported yet"),
@@ -134,7 +164,7 @@ def test_delta_only_entry_with_deltas_is_valid() -> None:
     entry = PlanEntry.model_validate(
         entry_data(
             terminals=[{"terminal_id": "t1", "share": 1.0, "demand_bps": 1}],
-            beams=[{"beam_id": "b1", "routes": [{"terminal_id": "t1", "paths": [path]}]}],
+            beams=[{"beam_id": "b1", "routes": [{"terminal_id": "t1", "path": path}]}],
             interference_mode="delta_only",
         )
     )
@@ -156,8 +186,8 @@ def _beam_with_deltas(t1_sides: list[dict[str, float]], t2_sides: list[dict[str,
         {
             "beam_id": "b1",
             "routes": [
-                {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": t1_sides}]},
-                {"terminal_id": "t2", "paths": [{**forward_path("t2"), "interference": t2_sides}]},
+                {"terminal_id": "t1", "path": {**forward_path("t1"), "interference": t1_sides}},
+                {"terminal_id": "t2", "path": {**forward_path("t2"), "interference": t2_sides}},
             ],
         }
     )
@@ -174,8 +204,8 @@ def test_entry_rejects_a_shared_link_with_deltas_on_one_path_only() -> None:
     beam = {
         "beam_id": "b1",
         "routes": [
-            {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}]},
-            {"terminal_id": "t2", "paths": [forward_path("t2")]},
+            {"terminal_id": "t1", "path": {**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}},
+            {"terminal_id": "t2", "path": forward_path("t2")},
         ],
     }
 
@@ -187,8 +217,8 @@ def test_entry_rejects_a_shared_link_with_different_deltas() -> None:
     beam = {
         "beam_id": "b1",
         "routes": [
-            {"terminal_id": "t1", "paths": [{**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}]},
-            {"terminal_id": "t2", "paths": [{**forward_path("t2"), "interference": [{}, {}, {}]}]},
+            {"terminal_id": "t1", "path": {**forward_path("t1"), "interference": [{"tx_db": 1.0}, {}, {}]}},
+            {"terminal_id": "t2", "path": {**forward_path("t2"), "interference": [{}, {}, {}]}},
         ],
     }
 
@@ -202,7 +232,7 @@ def test_carriers_take_their_own_deltas_at_the_same_node() -> None:
         return entry_data(
             carrier_id=carrier_id,
             terminals=[{"terminal_id": "t1", "share": 1.0, "demand_bps": 1}],
-            beams=[{"beam_id": "b1", "routes": [{"terminal_id": "t1", "paths": [path]}]}],
+            beams=[{"beam_id": "b1", "routes": [{"terminal_id": "t1", "path": path}]}],
             interference_mode="delta_only",
         )
 

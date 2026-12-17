@@ -79,21 +79,20 @@ export interface HopView {
 
 export interface PathView {
   beam_id: string;
-  rank: number;
   nodes: string[];
   hops?: HopView[];
 }
 
-export interface TerminalPaths {
+export interface TerminalPath {
   terminal_id: string;
-  paths: PathView[];
+  path: PathView;
 }
 
 export interface EntryView {
   entry_index: number;
   carrier_id: string;
   steps: number[];
-  terminals: TerminalPaths[];
+  terminals: TerminalPath[];
 }
 
 export interface PlanView {
@@ -127,8 +126,6 @@ export interface KpiRecord {
   outage_mean_s: Metric;
   outage_max_s: Metric;
   mtbo_s: Metric;
-  path_switches: number;
-  backup_fraction: Metric;
   delivered_bits: Metric;
   unmet_bits: Metric;
   demand_satisfaction: Metric;
@@ -185,7 +182,6 @@ export interface TerminalStepSeries {
   scheduled: boolean[];
   available: boolean[];
   reason: string[];
-  serving_path: number[];
   modcod_index: number[];
   demand_bps: Metric[];
   throughput_bps: Metric[];

@@ -28,34 +28,30 @@ export const PLAN_VIEW: PlanView = {
       terminals: [
         {
           terminal_id: "ut1",
-          paths: [
-            {
-              beam_id: "b1",
-              rank: 0,
-              nodes: ["gw1", "sat1", "ut1"],
-              hops: [
-                {
-                  tx: "gw1",
-                  rx: "sat1",
-                  link_class: "feeder_uplink",
-                  technology: "rf",
-                  tx_interface: { port: "feeder", technology: "rf", antenna_type: "parabolic", band: "Ka" },
-                  rx_interface: { port: "feeder", technology: "rf", antenna_type: null, band: "Ka" },
-                },
-                { tx: "sat1", rx: "ut1", error: "sat1 has no user port" },
-              ],
-            },
-            { beam_id: "b1", rank: 1, nodes: ["gw1", "sat1", "ut1"] },
-          ],
+          path: {
+            beam_id: "b1",
+            nodes: ["gw1", "sat1", "ut1"],
+            hops: [
+              {
+                tx: "gw1",
+                rx: "sat1",
+                link_class: "feeder_uplink",
+                technology: "rf",
+                tx_interface: { port: "feeder", technology: "rf", antenna_type: "parabolic", band: "Ka" },
+                rx_interface: { port: "feeder", technology: "rf", antenna_type: null, band: "Ka" },
+              },
+              { tx: "sat1", rx: "ut1", error: "sat1 has no user port" },
+            ],
+          },
         },
-        { terminal_id: "ut2", paths: [{ beam_id: "b1", rank: 0, nodes: ["gw1", "sat1", "ut2"] }] },
+        { terminal_id: "ut2", path: { beam_id: "b1", nodes: ["gw1", "sat1", "ut2"] } },
       ],
     },
     {
       entry_index: 1,
       carrier_id: "c2",
       steps: [1, 2],
-      terminals: [{ terminal_id: "ut2", paths: [{ beam_id: "b2", rank: 0, nodes: ["gw1", "sat1", "ut2"] }] }],
+      terminals: [{ terminal_id: "ut2", path: { beam_id: "b2", nodes: ["gw1", "sat1", "ut2"] } }],
     },
   ],
 };
@@ -76,24 +72,21 @@ export const ISL_VIEW: PlanView = {
       terminals: [
         {
           terminal_id: "ut1",
-          paths: [
-            {
-              beam_id: "b3",
-              rank: 0,
-              nodes: ["gw1", "sat1", "sat2", "ut1"],
-              hops: [
-                { tx: "gw1", rx: "sat1" },
-                {
-                  tx: "sat1",
-                  rx: "sat2",
-                  link_class: "ISL",
-                  technology: "optical",
-                  tx_interface: { port: "optical", technology: "optical", wavelength_nm: 1550, data_rate_bps: 1e10 },
-                  rx_interface: { port: "optical", technology: "optical", wavelength_nm: 1550 },
-                },
-              ],
-            },
-          ],
+          path: {
+            beam_id: "b3",
+            nodes: ["gw1", "sat1", "sat2", "ut1"],
+            hops: [
+              { tx: "gw1", rx: "sat1" },
+              {
+                tx: "sat1",
+                rx: "sat2",
+                link_class: "ISL",
+                technology: "optical",
+                tx_interface: { port: "optical", technology: "optical", wavelength_nm: 1550, data_rate_bps: 1e10 },
+                rx_interface: { port: "optical", technology: "optical", wavelength_nm: 1550 },
+              },
+            ],
+          },
         },
       ],
     },
@@ -176,8 +169,6 @@ export function kpiRecord(overrides: Partial<KpiRecord> = {}): KpiRecord {
     outage_mean_s: 0,
     outage_max_s: 0,
     mtbo_s: null,
-    path_switches: 1,
-    backup_fraction: 0.1,
     delivered_bits: 4.5e9,
     unmet_bits: 0,
     demand_satisfaction: 1,
@@ -194,7 +185,6 @@ export function terminalSeries(overrides: Partial<TerminalStepSeries> & { termin
     scheduled: [true, true, false],
     available: [true, false, false],
     reason: ["OK", "LOW_SINR", "NOT_SCHEDULED"],
-    serving_path: [0, -1, -1],
     modcod_index: [2, -1, -1],
     demand_bps: [100e6, 100e6, 0],
     throughput_bps: [100e6, 0, null],
@@ -242,7 +232,7 @@ export const RUN_RESULT: RunResult = {
         goodput_bps: [198e6, 99e6, null],
         terminals: [
           terminalSeries({ terminal_id: "ut1" }),
-          terminalSeries({ terminal_id: "ut2", reason: ["OK", "OK", "NOT_SCHEDULED"], serving_path: [0, 1, -1], available: [true, true, false] }),
+          terminalSeries({ terminal_id: "ut2", reason: ["OK", "OK", "NOT_SCHEDULED"], available: [true, true, false] }),
         ],
       },
       {

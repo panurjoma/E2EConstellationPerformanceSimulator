@@ -5,8 +5,9 @@ import { type GeoPoint, positionAt } from "./frame";
 import { breakAtAntimeridian } from "./geo";
 import { hopSegments, nodeKinds, rfBeam, withAlpha } from "./hops";
 
-export const CARRIER_COLORS = ["#e4572e", "#29335c", "#f3a712", "#669bbc", "#a8c686", "#8e44ad", "#17becf", "#d62728"];
-export const FADED_OPACITY = 0.2;
+// No red in the palette: red marks the selected carrier.
+export const CARRIER_COLORS = ["#2ca58d", "#29335c", "#f3a712", "#669bbc", "#a8c686", "#8e44ad", "#17becf", "#b8b8ff"];
+export const SELECTED_CARRIER_COLOR = "#ff2d2d";
 
 const KIND_STYLE: Record<NodeTrack["kind"], { name: string; symbol: string; color: string; size: number }> = {
   satellite: { name: "Satellites", symbol: "diamond", color: "#1f77b4", size: 9 },
@@ -17,6 +18,14 @@ const KIND_STYLE: Record<NodeTrack["kind"], { name: string; symbol: string; colo
 export function carrierColor(carrierId: string, carriers: string[]): string {
   const index = Math.max(carriers.indexOf(carrierId), 0);
   return CARRIER_COLORS[index % CARRIER_COLORS.length] as string;
+}
+
+/** Colour of a carrier's hops: its own with no selection, red when it is the selected carrier, null (hidden) otherwise. */
+export function hopColor(carrierId: string, { selectedCarrier, carriers }: { selectedCarrier: string | null; carriers: string[] }): string | null {
+  if (selectedCarrier === null) {
+    return carrierColor(carrierId, carriers);
+  }
+  return carrierId === selectedCarrier ? SELECTED_CARRIER_COLOR : null;
 }
 
 /** One marker trace per node kind with the positions at ``step``; only the given ``satellites`` when set. */
@@ -77,8 +86,8 @@ function technologyName(technology: LinkTechnology): string {
 
 /**
  * Hops of the paths active at ``step``: an optical hop is one thin laser line; an RF hop is a translucent wedge from the
- * satellite sub-point to its footprint around the ground end. Backups are dashed; unselected carriers are faded. One legend
- * entry per carrier, role and technology.
+ * satellite sub-point to its footprint around the ground end. With a selected carrier only its hops are drawn, in red.
+ * One legend entry per carrier and technology.
  */
 export function hopTraces(
   view: PlanView,
@@ -86,13 +95,14 @@ export function hopTraces(
 ): Data[] {
   const kinds = nodeKinds(view);
   const legend = new Set<string>();
-  return hopSegments(view, step).map((segment) => {
-    const role = segment.rank === 0 ? "primary" : "backup";
-    const group = `${segment.carrierId} ${role} ${technologyName(segment.technology)}`;
+  return hopSegments(view, step).flatMap((segment): Data[] => {
+    const color = hopColor(segment.carrierId, { selectedCarrier, carriers });
+    if (color === null) {
+      return [];
+    }
+    const group = `${segment.carrierId} ${technologyName(segment.technology)}`;
     const showlegend = !legend.has(group);
     legend.add(group);
-    const color = carrierColor(segment.carrierId, carriers);
-    const dash = segment.rank === 0 ? "solid" : "dash";
     const common = {
       type: "scattergeo",
       mode: "lines",
@@ -100,27 +110,26 @@ export function hopTraces(
       legendgroup: group,
       showlegend,
       hoverinfo: "text",
-      opacity: selectedCarrier === null || selectedCarrier === segment.carrierId ? 1 : FADED_OPACITY,
     };
     const beam = rfBeam(segment, kinds);
     if (!beam) {
-      return {
+      return [{
         ...common,
         lat: [segment.from.lat, segment.to.lat],
         lon: [segment.from.lon, segment.to.lon],
         text: [segment.label, segment.label],
-        line: { color, width: 1.5, dash },
-      } as Data;
+        line: { color, width: 1.5 },
+      } as Data];
     }
-    return {
+    return [{
       ...common,
       lat: beam.wedge.map((point) => point.lat),
       lon: beam.wedge.map((point) => point.lon),
       text: beam.wedge.map(() => segment.label),
       fill: "toself",
       fillcolor: withAlpha(color, 0.25),
-      line: { color, width: 1, dash },
-    } as Data;
+      line: { color, width: 1 },
+    } as Data];
   });
 }
 

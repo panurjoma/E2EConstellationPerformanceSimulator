@@ -1,6 +1,7 @@
 import type { Data, Layout, Shape } from "plotly.js-dist-min";
 
 import type { Metric } from "../api/types";
+import { seriesColor } from "./palette";
 import type { RateSeries, ScopedTerminal } from "./scope";
 
 export const REASON_COLORS: Record<string, string> = {
@@ -65,6 +66,33 @@ export function rateTraces(offsetsS: number[], rates: RateSeries): Data[] {
   ];
 }
 
+/**
+ * Rates of several scopes overlaid, one colour per scope: throughput solid, goodput dotted and demand dashed. A single
+ * scope keeps the plain throughput, goodput and demand lines.
+ */
+export function scopeRateTraces(offsetsS: number[], scopes: { label: string; rates: RateSeries }[]): Data[] {
+  if (scopes.length === 1) {
+    return rateTraces(offsetsS, (scopes[0] as { rates: RateSeries }).rates);
+  }
+  return scopes.flatMap(({ label, rates }, index) => {
+    const color = seriesColor(index);
+    const line = (name: string, values: Metric[], style: Record<string, unknown>): Data => ({
+      type: "scatter",
+      mode: "lines",
+      name: `${label} ${name}`,
+      legendgroup: label,
+      x: offsetsS,
+      y: scaledSeries(values, 1e6),
+      line: { color, ...style },
+    });
+    return [
+      line("throughput", rates.throughput, { width: 2 }),
+      line("goodput", rates.goodput, { width: 1, dash: "dot" }),
+      line("demand", rates.demand, { width: 1, dash: "dash" }),
+    ];
+  });
+}
+
 export type TerminalMetric = "sinr_db" | "margin_db" | "delay_s";
 
 export const TERMINAL_METRICS: Record<TerminalMetric, { title: string; yTitle: string; factor: number }> = {
@@ -90,15 +118,14 @@ export function terminalTraces(offsetsS: number[], terminals: ScopedTerminal[], 
   }));
 }
 
-/** Timeline of the service reason per terminal and step, one marker trace per reason; the text holds the serving path. */
+/** Timeline of the service reason per terminal and step, one marker trace per reason. */
 export function servingTraces(offsetsS: number[], terminals: ScopedTerminal[]): Data[] {
   const reasons = [...new Set(terminals.flatMap((terminal) => terminal.series.reason))];
   return reasons.map((reason) => {
     const points = terminals.flatMap((terminal) =>
       terminal.series.reason.flatMap((value, step) => {
         if (value !== reason) return [];
-        const path = terminal.series.serving_path[step] ?? -1;
-        return [{ x: offsetsS[step] ?? step, y: terminalName(terminal), text: path < 0 ? "no serving path" : path === 0 ? "primary path" : `backup path ${path}` }];
+        return [{ x: offsetsS[step] ?? step, y: terminalName(terminal) }];
       }),
     );
     return {
@@ -107,8 +134,7 @@ export function servingTraces(offsetsS: number[], terminals: ScopedTerminal[]): 
       name: reason,
       x: points.map((point) => point.x),
       y: points.map((point) => point.y),
-      text: points.map((point) => point.text),
-      hovertemplate: `%{y} · %{x} s · ${reason} · %{text}<extra></extra>`,
+      hovertemplate: `%{y} · %{x} s · ${reason}<extra></extra>`,
       marker: { symbol: "square", size: 9, color: REASON_COLORS[reason] ?? OTHER_REASON_COLOR },
     };
   });

@@ -50,8 +50,6 @@ class KpiRecord(BaseModel):
     outage_mean_s: float
     outage_max_s: float
     mtbo_s: float
-    path_switches: int
-    backup_fraction: float
     delivered_bits: float
     unmet_bits: float
     demand_satisfaction: float

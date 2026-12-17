@@ -19,19 +19,17 @@
           "routes": [
             {
               "terminal_id": "ut_casablanca",
-              "paths": [
-                {
-                  "nodes": [
-                    "gw_madeira",
-                    "sat21",
-                    "ut_casablanca"
-                  ],
-                  "tx_power_w": [
-                    80.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "gw_madeira",
+                  "sat21",
+                  "ut_casablanca"
+                ],
+                "tx_power_w": [
+                  80.0,
+                  30.0
+                ]
+              }
             }
           ]
         }
@@ -54,19 +52,17 @@
           "routes": [
             {
               "terminal_id": "ut_munich",
-              "paths": [
-                {
-                  "nodes": [
-                    "ut_munich",
-                    "sat31",
-                    "gw_rome"
-                  ],
-                  "tx_power_w": [
-                    3.0,
-                    100.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ut_munich",
+                  "sat31",
+                  "gw_rome"
+                ],
+                "tx_power_w": [
+                  3.0,
+                  100.0
+                ]
+              }
             }
           ]
         }
@@ -89,19 +85,17 @@
           "routes": [
             {
               "terminal_id": "ut_dakar",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs_tenerife",
-                    "sat21",
-                    "ut_dakar"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs_tenerife",
+                  "sat21",
+                  "ut_dakar"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  30.0
+                ]
+              }
             }
           ]
         }
@@ -124,21 +118,19 @@
           "routes": [
             {
               "terminal_id": "ut_berlin",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs_tenerife",
-                    "sat21",
-                    "sat31",
-                    "ut_berlin"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    1.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs_tenerife",
+                  "sat21",
+                  "sat31",
+                  "ut_berlin"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  1.0,
+                  30.0
+                ]
+              }
             }
           ]
         }
@@ -166,35 +158,31 @@
           "routes": [
             {
               "terminal_id": "ut_lisbon",
-              "paths": [
-                {
-                  "nodes": [
-                    "gw_madeira",
-                    "sat21",
-                    "ut_lisbon"
-                  ],
-                  "tx_power_w": [
-                    80.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "gw_madeira",
+                  "sat21",
+                  "ut_lisbon"
+                ],
+                "tx_power_w": [
+                  80.0,
+                  30.0
+                ]
+              }
             },
             {
               "terminal_id": "ut_casablanca",
-              "paths": [
-                {
-                  "nodes": [
-                    "gw_madeira",
-                    "sat21",
-                    "ut_casablanca"
-                  ],
-                  "tx_power_w": [
-                    80.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "gw_madeira",
+                  "sat21",
+                  "ut_casablanca"
+                ],
+                "tx_power_w": [
+                  80.0,
+                  30.0
+                ]
+              }
             }
           ]
         }
@@ -222,35 +210,31 @@
           "routes": [
             {
               "terminal_id": "ut_atlantic",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs_tenerife",
-                    "sat21",
-                    "ut_atlantic"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs_tenerife",
+                  "sat21",
+                  "ut_atlantic"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  30.0
+                ]
+              }
             },
             {
               "terminal_id": "ut_dakar",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs_tenerife",
-                    "sat21",
-                    "ut_dakar"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs_tenerife",
+                  "sat21",
+                  "ut_dakar"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  30.0
+                ]
+              }
             }
           ]
         }
@@ -273,19 +257,17 @@
           "routes": [
             {
               "terminal_id": "ut_atlantic",
-              "paths": [
-                {
-                  "nodes": [
-                    "ogs_tenerife",
-                    "sat21",
-                    "ut_atlantic"
-                  ],
-                  "tx_power_w": [
-                    1.0,
-                    30.0
-                  ]
-                }
-              ]
+              "path": {
+                "nodes": [
+                  "ogs_tenerife",
+                  "sat21",
+                  "ut_atlantic"
+                ],
+                "tx_power_w": [
+                  1.0,
+                  30.0
+                ]
+              }
             }
           ]
         }

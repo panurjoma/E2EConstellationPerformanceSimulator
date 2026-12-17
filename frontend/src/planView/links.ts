@@ -6,7 +6,6 @@ export interface LinkRow {
   carrierId: string;
   terminalId: string;
   beamId: string;
-  role: string;
   hop: string;
   linkClass: string;
   technology: string;
@@ -40,17 +39,15 @@ export function linkRows(view: PlanView, { carrierId }: { carrierId: string | nu
   return view.entries
     .filter((entry) => carrierId === null || entry.carrier_id === carrierId)
     .flatMap((entry) =>
-      entry.terminals.flatMap((terminal) =>
-        terminal.paths.flatMap((path) =>
-          path.nodes.slice(1).map((rx, index) => {
+      entry.terminals.flatMap(({ terminal_id: terminalId, path }) =>
+        path.nodes.slice(1).map((rx, index) => {
             const hop = path.hops?.[index];
             const technology = hopTechnology(path, index, kinds);
             return {
               entryIndex: entry.entry_index,
               carrierId: entry.carrier_id,
-              terminalId: terminal.terminal_id,
+              terminalId,
               beamId: path.beam_id,
-              role: path.rank === 0 ? "primary" : `backup ${path.rank}`,
               hop: `${path.nodes[index] as string} → ${rx}`,
               linkClass: hop?.error ?? hop?.link_class ?? "—",
               technology: technology === "rf" ? "RF" : "Optical",
@@ -59,7 +56,6 @@ export function linkRows(view: PlanView, { carrierId }: { carrierId: string | nu
               rxInterface: interfaceLabel(hop?.rx_interface),
             };
           }),
-        ),
       ),
     );
 }

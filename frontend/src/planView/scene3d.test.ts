@@ -30,7 +30,7 @@ describe("orbitPaths", () => {
   it("draws the ring of each selected satellite that has one", () => {
     const [ring, ...rest] = orbitPaths(ISL_VIEW, new Set(["sat1", "sat2"]));
     expect(rest).toEqual([]);
-    expect(ring).toMatchObject({ id: "orbit sat1", kind: "orbit", dashed: false, label: "sat1 orbit" });
+    expect(ring).toMatchObject({ id: "orbit sat1", kind: "orbit", label: "sat1 orbit" });
     expect(ring?.points[1]).toEqual([30, -170, altitudeFraction(1.06e6)]);
     expect(orbitPaths(ISL_VIEW, new Set(["sat2"]))).toEqual([]);
   });
@@ -40,7 +40,7 @@ describe("hopPaths", () => {
   it("draws an optical hop as one line at the satellite altitudes", () => {
     const optical = hopPaths(ISL_VIEW, { step: 0, selectedCarrier: null, carriers }).filter((path) => path.kind === "optical");
     expect(optical).toHaveLength(1);
-    expect(optical[0]).toMatchObject({ color: "rgba(243, 167, 18, 1)", dashed: false });
+    expect(optical[0]).toMatchObject({ color: "rgba(243, 167, 18, 1)" });
     expect(optical[0]?.points).toEqual([
       [0, 10, altitudeFraction(1.05e6)],
       [0, 20, altitudeFraction(1.05e6)],
@@ -56,22 +56,21 @@ describe("hopPaths", () => {
     expect(first.at(-1)?.points).toHaveLength(RF_RAYS + 1);
   });
 
-  it("dashes backups and fades the carriers that are not selected", () => {
-    const paths = hopPaths(PLAN_VIEW, { step: 1, selectedCarrier: "c2", carriers });
-    const backup = paths.find((path) => path.label.includes("backup"));
-    expect(backup?.dashed).toBe(true);
-    expect(backup?.color).toBe("rgba(228, 87, 46, 0.1)");
-    const footprint = paths.find((path) => path.kind === "footprint" && path.label.includes("primary"));
-    expect(footprint?.color).toBe("rgba(228, 87, 46, 0.2)");
-    const optical = hopPaths(ISL_VIEW, { step: 0, selectedCarrier: "c1", carriers }).find((path) => path.kind === "optical");
-    expect(optical?.color).toBe("rgba(243, 167, 18, 0.2)");
-    expect(CARRIER_COLORS[0]).toBe("#e4572e");
+  it("draws every carrier in its colour when no carrier is selected", () => {
+    const paths = hopPaths(PLAN_VIEW, { step: 1, selectedCarrier: null, carriers });
+    expect(new Set(paths.map((path) => path.label.split(" ")[0]))).toEqual(new Set(["c1"]));
+    expect(paths[0]?.color).toBe("rgba(44, 165, 141, 0.45)");
+    expect(CARRIER_COLORS[0]).toBe("#2ca58d");
   });
 
-  it("keeps highlighted RF beams brighter", () => {
-    const [ray] = hopPaths(PLAN_VIEW, { step: 0, selectedCarrier: "c1", carriers });
-    expect(ray?.color).toBe("rgba(228, 87, 46, 0.45)");
-    const footprint = hopPaths(PLAN_VIEW, { step: 0, selectedCarrier: "c1", carriers }).find((path) => path.kind === "footprint");
-    expect(footprint?.color).toBe("rgba(228, 87, 46, 0.9)");
+  it("draws only the selected carrier, in red", () => {
+    const paths = hopPaths(PLAN_VIEW, { step: 0, selectedCarrier: "c1", carriers });
+    expect(paths.length).toBeGreaterThan(0);
+    expect(paths.every((path) => path.label.startsWith("c1 "))).toBe(true);
+    expect(paths[0]?.color).toBe("rgba(255, 45, 45, 0.45)");
+    expect(paths.find((path) => path.kind === "footprint")?.color).toBe("rgba(255, 45, 45, 0.9)");
+    const optical = hopPaths(ISL_VIEW, { step: 0, selectedCarrier: "c3", carriers }).find((path) => path.kind === "optical");
+    expect(optical?.color).toBe("rgba(255, 45, 45, 1)");
+    expect(hopPaths(ISL_VIEW, { step: 0, selectedCarrier: "c9", carriers })).toEqual([]);
   });
 });

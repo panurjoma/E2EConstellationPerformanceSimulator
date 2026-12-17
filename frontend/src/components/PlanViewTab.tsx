@@ -47,7 +47,10 @@ export function PlanViewTab({ client, session, examplesBaseUrl, fetchFn }: PlanV
   const configs = useMemo(() => (study ? scenarioCarriers(study.scenario) : []), [study]);
   const planes = useMemo(() => (study ? orbitalPlanes(study.scenario) : []), [study]);
   const links = useMemo(() => (view ? linkRows(view, { carrierId: selectedCarrier }) : []), [view, selectedCarrier]);
-  const satellites = useMemo(() => (view ? visibleSatellites(view, { step, filter: satelliteFilter }) : new Set<string>()), [view, step, satelliteFilter]);
+  const satellites = useMemo(
+    () => (view ? visibleSatellites(view, { step, filter: satelliteFilter, carrierId: selectedCarrier }) : new Set<string>()),
+    [view, step, satelliteFilter, selectedCarrier],
+  );
   const activeIndices = useMemo(() => new Set(view ? activeEntries(view, step).map((entry) => entry.entry_index) : []), [view, step]);
 
   const replaceParts = (next: typeof parts) => {
@@ -123,7 +126,7 @@ export function PlanViewTab({ client, session, examplesBaseUrl, fetchFn }: PlanV
               <label>
                 <input type="checkbox" checked={showOrbits} onChange={(event) => setShowOrbits(event.target.checked)} /> Show orbits
               </label>
-              <span className="legend-note muted">RF: spread beam to a footprint · Optical: single laser line · Backup: dashed</span>
+              <span className="legend-note muted">RF: spread beam to a footprint · Optical: single laser line</span>
             </div>
             {mode === "globe" ? (
               <Globe3D {...sceneProps} textureUrl={`${examplesBaseUrl}textures/earth-blue-marble.jpg`} />

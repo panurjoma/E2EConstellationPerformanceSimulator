@@ -1,7 +1,7 @@
 """Schedule a validated plan onto simulation steps as numpy topology arrays for the evaluator.
 
 Radio values (carrier, noise, interference power) are added later by the Network State Builder; this adaptor only
-resolves which entry, beams and paths are active at each step, their per-hop topology and the power each node
+resolves which entry, beams and terminal paths are active at each step, their per-hop topology and the power each node
 allocates to carriers (the coupling of ADR-E2EPS-016).
 """
 
@@ -20,14 +20,13 @@ LOGGER = logging.getLogger(__name__)
 
 @dataclass(frozen=True, eq=False)
 class PathTopology:
-    """One path in serving priority order; arrays have shape (hops,).
+    """The path of one terminal in its beam; arrays have shape (hops,).
 
     ``tx_delta_db[i]`` and ``rx_delta_db[i]`` are the plan deltas at the transmit side of ``nodes[i]`` and the receive
     side of ``nodes[i + 1]``; NaN where the plan gives none (ADR-E2EPS-028).
     """
 
     beam_id: str
-    rank: int
     nodes: tuple[str, ...]
     tx_power_w: FloatArray
     tx_delta_db: FloatArray
@@ -36,12 +35,12 @@ class PathTopology:
 
 @dataclass(frozen=True, eq=False)
 class TerminalSchedule:
-    """A terminal of a carrier with its paths: beams in plan order, then primary and backups within a beam."""
+    """A terminal of a carrier with its single path."""
 
     terminal_id: str
     share: float
     demand_bps: float
-    paths: tuple[PathTopology, ...]
+    path: PathTopology
 
 
 @dataclass(frozen=True, eq=False)
@@ -79,11 +78,10 @@ def plan_deltas_db(path: NodePath) -> tuple[FloatArray, FloatArray]:
     return values[:, 0].copy(), values[:, 1].copy()
 
 
-def _path_topology(path: NodePath, *, beam_id: str, rank: int) -> PathTopology:
+def _path_topology(path: NodePath, *, beam_id: str) -> PathTopology:
     tx_delta, rx_delta = plan_deltas_db(path)
     return PathTopology(
         beam_id=beam_id,
-        rank=rank,
         nodes=path.nodes,
         tx_power_w=np.array(path.tx_power_w, dtype=np.float64),
         tx_delta_db=tx_delta,
@@ -97,12 +95,11 @@ def _terminal_schedule(entry: PlanEntry, *, terminal_id: str) -> TerminalSchedul
         terminal_id=terminal_id,
         share=assignment.share,
         demand_bps=assignment.demand_bps,
-        paths=tuple(
-            _path_topology(path, beam_id=beam.beam_id, rank=rank)
+        path=next(
+            _path_topology(route.path, beam_id=beam.beam_id)
             for beam in entry.beams
             for route in beam.routes
             if route.terminal_id == terminal_id
-            for rank, path in enumerate(route.paths)
         ),
     )
 
@@ -143,25 +140,24 @@ def carrier_step_index(schedules: Sequence[EntrySchedule], *, carrier_id: str, s
     return index
 
 
-def primary_link_power(schedule: EntrySchedule) -> dict[tuple[str, str], float]:
-    """Transmit power of every (transmitter, receiver) link on a primary path; a link shared by terminals counts once."""
+def link_power(schedule: EntrySchedule) -> dict[tuple[str, str], float]:
+    """Transmit power of every (transmitter, receiver) link of the entry; a link shared by terminals counts once."""
     power: dict[tuple[str, str], float] = {}
     for terminal in schedule.terminals:
-        for path in terminal.paths:
-            if path.rank == 0:
-                for transmitter, receiver, watts in zip(path.nodes[:-1], path.nodes[1:], path.tx_power_w, strict=True):
-                    power[(transmitter, receiver)] = float(watts)
+        path = terminal.path
+        for transmitter, receiver, watts in zip(path.nodes[:-1], path.nodes[1:], path.tx_power_w, strict=True):
+            power[(transmitter, receiver)] = float(watts)
     return power
 
 
 def node_power_w(schedules: Sequence[EntrySchedule], *, step_count: int) -> dict[str, FloatArray]:
     """Power each transmitting node allocates to carriers at each step, shape (steps,), summed over carriers.
 
-    Overlapping beams transmit at once, so every beam's primary path counts; backups only replace a failed primary.
-    Gateways carrying several feeder signals and satellites serving several beams are coupled through this sum.
+    Every terminal path of every beam counts. Gateways carrying several feeder signals and satellites serving several
+    beams are coupled through this sum.
     """
     total: dict[str, FloatArray] = {}
     for schedule in schedules:
-        for (transmitter, _), watts in primary_link_power(schedule).items():
+        for (transmitter, _), watts in link_power(schedule).items():
             total.setdefault(transmitter, np.zeros(step_count))[schedule.steps] += watts
     return total

@@ -28,7 +28,7 @@ def _no_entry_violation(plan: Plan) -> Violation:
 def validate_plan(
     plan: Plan, scenario: Scenario, time_base: TimeBase, *, position_provider: PositionProvider | None = None
 ) -> ValidationReport:
-    """Check references (tier 0), then primary-path geometry and optical terminal count (tier 1), and RF power and
+    """Check references (tier 0), then path geometry and optical terminal count (tier 1), and RF power and
     optical capacity budgets (tier 2), over the run."""
     violations = reference_violations(plan, scenario=scenario)
     schedules = schedule_plan(plan, time_base=time_base)

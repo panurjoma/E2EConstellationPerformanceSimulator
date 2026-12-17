@@ -3,7 +3,7 @@ import type { NodeTrack, PlanView } from "../api/types";
 import { positionAt } from "./frame";
 import { EARTH_RADIUS_KM, type LatLon } from "./geo";
 import { hopSegments, nodeKinds, rfBeam, withAlpha } from "./hops";
-import { carrierColor, FADED_OPACITY } from "./traces";
+import { hopColor } from "./traces";
 
 export const RF_RAYS = 12;
 const ORBIT_COLOR = "rgba(160, 190, 230, 0.35)";
@@ -28,7 +28,6 @@ export interface GlobePath {
   kind: GlobePathKind;
   points: [number, number, number][];
   color: string;
-  dashed: boolean;
   label: string;
 }
 
@@ -61,7 +60,7 @@ export function orbitPaths(view: PlanView, satellites: Set<string>): GlobePath[]
       orbit.lon_deg[index] as number,
       altitudeFraction(orbit.alt_m[index] as number),
     ]);
-    return [{ id: `orbit ${track.node_id}`, kind: "orbit", points, color: ORBIT_COLOR, dashed: false, label: `${track.node_id} orbit` }];
+    return [{ id: `orbit ${track.node_id}`, kind: "orbit", points, color: ORBIT_COLOR, label: `${track.node_id} orbit` }];
   });
 }
 
@@ -69,7 +68,8 @@ const surface = (point: LatLon): [number, number, number] => [point.lat, point.l
 
 /**
  * Hops of the paths active at ``step``: optical hops as one laser line, RF hops as a spread beam (rays from the satellite
- * to the footprint around the ground end, plus the footprint). Backups are dashed; unselected carriers are faded.
+ * to the footprint around the ground end, plus the footprint). With a selected carrier only its hops
+ * are drawn, in red.
  */
 export function hopPaths(
   view: PlanView,
@@ -77,27 +77,27 @@ export function hopPaths(
 ): GlobePath[] {
   const kinds = nodeKinds(view);
   return hopSegments(view, step).flatMap((segment, index) => {
-    const highlighted = selectedCarrier === null || selectedCarrier === segment.carrierId;
-    const base = carrierColor(segment.carrierId, carriers);
-    const dashed = segment.rank > 0;
+    const base = hopColor(segment.carrierId, { selectedCarrier, carriers });
+    if (base === null) {
+      return [];
+    }
     const id = `hop ${index}`;
     const beam = rfBeam(segment, kinds, { samples: RF_RAYS });
     if (!beam) {
-      const color = withAlpha(base, highlighted ? 1 : FADED_OPACITY);
+      const color = withAlpha(base, 1);
       const ends = [segment.from, segment.to].map((point): [number, number, number] => [point.lat, point.lon, altitudeFraction(point.altM)]);
-      return [{ id, kind: "optical", points: ends, color, dashed, label: segment.label }];
+      return [{ id, kind: "optical", points: ends, color, label: segment.label }];
     }
     const apex: [number, number, number] = [beam.apex.lat, beam.apex.lon, altitudeFraction(beam.apex.altM)];
-    const rayColor = withAlpha(base, highlighted ? 0.45 : FADED_OPACITY / 2);
+    const rayColor = withAlpha(base, 0.45);
     const rays = beam.footprint.slice(0, -1).map(
-      (point, ray): GlobePath => ({ id: `${id} ray ${ray}`, kind: "rf_ray", points: [apex, surface(point)], color: rayColor, dashed, label: segment.label }),
+      (point, ray): GlobePath => ({ id: `${id} ray ${ray}`, kind: "rf_ray", points: [apex, surface(point)], color: rayColor, label: segment.label }),
     );
     const footprint: GlobePath = {
       id: `${id} footprint`,
       kind: "footprint",
       points: beam.footprint.map(surface),
-      color: withAlpha(base, highlighted ? 0.9 : FADED_OPACITY),
-      dashed,
+      color: withAlpha(base, 0.9),
       label: segment.label,
     };
     return [...rays, footprint];

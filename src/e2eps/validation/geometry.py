@@ -1,9 +1,8 @@
-"""Tier 1: geometry of every hop of every primary path at its scheduled steps (ADR-E2EPS-014, 033).
+"""Tier 1: geometry of every hop of every plan path at its scheduled steps (ADR-E2EPS-014, 033).
 
 Rules: line of sight; elevation of the ground end at or above its ``min_elevation_deg``; off-axis angle within
 ``max_scan_deg`` at each phased-array end of an RF hop. They are the geometric conditions of the Network State Builder,
-so a plan that passes has no hop down for geometric reasons on its primary paths. Backups are not checked: they exist
-to cover a failed primary.
+so a plan that passes has no hop down for geometric reasons on its paths.
 """
 
 from collections.abc import Sequence
@@ -23,11 +22,9 @@ from e2eps_perf.sinr import BoolArray
 from e2eps_perf.units import FloatArray
 
 
-def primary_links(schedule: EntrySchedule) -> tuple[tuple[str, str], ...]:
-    """Distinct (transmitter, receiver) links of the entry's primary paths, in order of first appearance."""
-    links = (
-        link for terminal in schedule.terminals for path in terminal.paths if path.rank == 0 for link in pairwise(path.nodes)
-    )
+def entry_links(schedule: EntrySchedule) -> tuple[tuple[str, str], ...]:
+    """Distinct (transmitter, receiver) links of the entry's terminal paths, in order of first appearance."""
+    links = (link for terminal in schedule.terminals for link in pairwise(terminal.path.nodes))
     return tuple(dict.fromkeys(links))
 
 
@@ -118,11 +115,11 @@ def link_geometry_violations(
 def geometry_violations(
     schedules: Sequence[EntrySchedule], *, scenario: Scenario, provider: PositionProvider, offsets_s: FloatArray
 ) -> list[Violation]:
-    """Tier 1 violations of every primary link of every entry, over the entry's steps."""
+    """Tier 1 violations of every link of every entry, over the entry's steps."""
     violations = []
     for schedule in schedules:
         offsets = offsets_s[schedule.steps]
-        for tx, rx in primary_links(schedule):
+        for tx, rx in entry_links(schedule):
             geometry = path_geometry(provider((tx, rx), offsets_s=offsets), grazing_altitude_m=scenario.isl_grazing_altitude_m)
             violations += link_geometry_violations(
                 tx, rx, scenario=scenario, geometry=geometry, steps=schedule.steps, entry_index=schedule.entry_index

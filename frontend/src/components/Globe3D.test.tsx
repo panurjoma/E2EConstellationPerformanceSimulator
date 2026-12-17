@@ -36,19 +36,14 @@ describe("Globe3D", () => {
     expect(kinds).toEqual(new Set(["orbit", "rf_ray", "footprint", "optical"]));
   });
 
-  it("draws optical lines thicker and dashes backups", () => {
+  it("draws optical lines thicker than RF rays", () => {
     render(<Globe3D {...props} showOrbits={false} />);
     const paths = pathsOf();
     expect(paths.some((path) => path.kind === "orbit")).toBe(false);
     const optical = paths.find((path) => path.kind === "optical");
-    const backup = paths.find((path) => path.dashed)!;
-    const solid = paths.find((path) => !path.dashed && path.kind === "rf_ray");
+    const solid = paths.find((path) => path.kind === "rf_ray");
     expect(accessor("pathStroke")(optical)).toBe(3);
     expect(accessor("pathStroke")(solid)).toBeNull();
-    expect(accessor("pathDashLength")(backup)).toBe(0.04);
-    expect(accessor("pathDashGap")(backup)).toBe(0.03);
-    expect(accessor("pathDashLength")(solid)).toBe(1);
-    expect(accessor("pathDashGap")(solid)).toBe(0);
     const point = [1, 2, 3];
     expect([accessor("pathPointLat")(point), accessor("pathPointLng")(point), accessor("pathPointAlt")(point)]).toEqual([1, 2, 3]);
   });

@@ -18,6 +18,22 @@ export function percentileSummary(percentiles: Percentiles, render: (value: numb
   return keys.length === 0 ? "" : `${keys.join(" / ")}: ${keys.map((key) => render(percentiles[key] ?? null)).join(" / ")}`;
 }
 
+export interface ComparisonRow {
+  group: KpiGroup;
+  label: string;
+  values: string[];
+}
+
+/** The headline KPIs of several records side by side: one row per KPI, one value per record. */
+export function comparisonRows(records: KpiRecord[]): ComparisonRow[] {
+  const cards = records.map(kpiCards);
+  return (cards[0] ?? []).map((card, index) => ({
+    group: card.group,
+    label: card.label,
+    values: cards.map((items) => items[index]?.value ?? ""),
+  }));
+}
+
 /** Headline KPI cards of one record (run, carrier or terminal), grouped for the dashboard. */
 export function kpiCards(record: KpiRecord): KpiCard[] {
   const card = (group: KpiGroup, label: string, value: string, detail = ""): KpiCard => ({ group, label, value, detail });
@@ -37,7 +53,6 @@ export function kpiCards(record: KpiRecord): KpiCard[] {
     card("Latency", "Jitter (p99 − p50)", formatMs(record.jitter_s, 2), `mean step change ${formatMs(record.delay_change_mean_s, 2)}`),
     card("Outages", "Outages", String(record.outage_count), `mean ${formatSeconds(record.outage_mean_s)} · max ${formatSeconds(record.outage_max_s)}`),
     card("Outages", "MTBO", formatSeconds(record.mtbo_s), "mean time between outages"),
-    card("Outages", "Path switches", String(record.path_switches), `on backup ${formatPercent(record.backup_fraction)}`),
     card(
       "Resources",
       "Airtime utilisation (mean)",

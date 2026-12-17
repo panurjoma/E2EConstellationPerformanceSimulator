@@ -1,4 +1,4 @@
-"""Golden end-to-end run: a two-satellite pass over four ground nodes that passes the Constraint Validator (backup path
+"""Golden end-to-end run: a two-satellite pass over four ground nodes that passes the Constraint Validator (outage
 while the optical feeder is out of range, power-limited user antenna flagged by tier 2, terminal moving from one carrier
 to another). Regenerate the snapshot with ``E2EPS_UPDATE_GOLDEN=1``."""
 
@@ -67,11 +67,10 @@ def test_golden_kpi_report_matches_snapshot(result: SimulationResult) -> None:
 def test_golden_run_invariants(result: SimulationResult) -> None:
     for carrier in result.carriers:
         performance = carrier.performance
-        served = performance.serving_path >= 0
+        served = performance.available
         assert (performance.throughput_bps <= carrier.demand_bps + 1e-6).all()
         assert (performance.goodput_bps <= performance.throughput_bps + 1e-6).all()
         assert (performance.throughput_bps[~served] == 0).all()
-        assert (performance.available == served).all()
         assert not served[~carrier.scheduled].any()
         airtime = performance.airtime_fraction.sum(axis=1)
         assert (airtime <= 1 + 1e-9).all()
@@ -79,7 +78,7 @@ def test_golden_run_invariants(result: SimulationResult) -> None:
     assert 0 <= kpis.run.available_fraction <= 1
     assert kpis.run.delivered_bits + kpis.run.unmet_bits > 0
     terminals = {(record.carrier_id, record.terminal_id): record for record in kpis.terminals}
-    assert terminals[("c1", "ut1")].backup_fraction > 0
+    assert 0 < terminals[("c1", "ut1")].available_fraction < 1
     assert terminals[("c2", "ut2")].available_fraction == 1
     assert kpis.validation is not None and kpis.validation.valid
     assert kpis.validation.counts == {"power_budget": 1}

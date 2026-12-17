@@ -35,11 +35,10 @@ TX, RX = Direction.TX, Direction.RX
 POWER, BANDWIDTH, THROUGHPUT = Resource.POWER, Resource.BANDWIDTH, Resource.THROUGHPUT
 
 
-def _path(*nodes: str, power: tuple[float, ...], rank: int = 0) -> PathTopology:
+def _path(*nodes: str, power: tuple[float, ...]) -> PathTopology:
     hops = len(nodes) - 1
     return PathTopology(
         beam_id="b1",
-        rank=rank,
         nodes=nodes,
         tx_power_w=np.array(power),
         tx_delta_db=np.full(hops, np.nan),
@@ -47,28 +46,27 @@ def _path(*nodes: str, power: tuple[float, ...], rank: int = 0) -> PathTopology:
     )
 
 
-def _schedule(carrier_id: str, *terminals: tuple[str, tuple[PathTopology, ...]], steps: list[int]) -> EntrySchedule:
+def _schedule(carrier_id: str, *terminals: tuple[str, PathTopology], steps: list[int]) -> EntrySchedule:
     return EntrySchedule(
         carrier_id=carrier_id,
         entry_index=0,
         steps=np.array(steps),
-        terminals=tuple(TerminalSchedule(terminal_id=t, share=1.0, demand_bps=1e6, paths=paths) for t, paths in terminals),
+        terminals=tuple(TerminalSchedule(terminal_id=t, share=1.0, demand_bps=1e6, path=path) for t, path in terminals),
         interference_mode=InterferenceMode.DELTA_ONLY,
     )
 
 
-def _performance(*, serving: list[list[int]], throughput: list[list[float]]) -> TerminalPerformance:
-    shape = np.shape(serving)
+def _performance(*, available: list[list[bool]], throughput: list[list[float]]) -> TerminalPerformance:
+    shape = np.shape(available)
     zeros = np.zeros(shape)
     return TerminalPerformance(
-        serving_path=np.array(serving),
         capacity_bps=zeros,
         airtime_fraction=zeros,
         throughput_bps=np.array(throughput),
         loss_rate=zeros,
         goodput_bps=zeros,
         delay_s=zeros,
-        available=np.array(serving) >= 0,
+        available=np.array(available),
         reason=np.zeros(shape, dtype=np.int64),
         sinr_db=zeros,
         margin_db=zeros,
@@ -87,22 +85,22 @@ def reuse_scenario(raw_scenario: dict[str, Any]) -> Scenario:
 
 @pytest.fixture
 def schedules() -> list[EntrySchedule]:
-    """c1 reaches ut1 and ut2 through sat1 at steps 1-2 (ut1 has a sat2 backup); c2 reaches ut1 from ogs1 at 2-3."""
+    """c1 reaches ut1 and ut2 through sat1 at steps 1-2; c2 reaches ut1 from ogs1 at 2-3."""
     rf = _schedule(
         "c1",
-        ("ut1", (_path("gw1", "sat1", "ut1", power=(50.0, 10.0)), _path("gw1", "sat2", "ut1", power=(70.0, 5.0), rank=1))),
-        ("ut2", (_path("gw1", "sat1", "ut2", power=(50.0, 20.0)),)),
+        ("ut1", _path("gw1", "sat1", "ut1", power=(50.0, 10.0))),
+        ("ut2", _path("gw1", "sat1", "ut2", power=(50.0, 20.0))),
         steps=[1, 2],
     )
-    optical = _schedule("c2", ("ut1", (_path("ogs1", "sat1", "ut1", power=(1.0, 30.0)),)), steps=[2, 3])
+    optical = _schedule("c2", ("ut1", _path("ogs1", "sat1", "ut1", power=(1.0, 30.0))), steps=[2, 3])
     return [rf, optical]
 
 
 @pytest.fixture
 def performances() -> list[TerminalPerformance]:
     return [
-        _performance(serving=[[0, 0], [1, 0]], throughput=[[1e9, 2e9], [3e9, 4e9]]),
-        _performance(serving=[[0], [-1]], throughput=[[4e9], [0.0]]),
+        _performance(available=[[True, True], [True, True]], throughput=[[1e9, 2e9], [3e9, 4e9]]),
+        _performance(available=[[True], [False]], throughput=[[4e9], [0.0]]),
     ]
 
 
@@ -167,7 +165,7 @@ def _used(
     return usage[_key(scenario, node, port=port, direction=direction, resource=resource)].used.tolist()
 
 
-def test_rf_usage_from_primary_paths_counting_each_carrier_once(reuse_scenario: Scenario, schedules: list[EntrySchedule]) -> None:
+def test_rf_usage_from_plan_paths_counting_each_carrier_once(reuse_scenario: Scenario, schedules: list[EntrySchedule]) -> None:
     usage = _empty_usage(reuse_scenario, step_count=STEPS)
     _rf_usage(usage, schedules, scenario=reuse_scenario, step_count=STEPS)
 
@@ -195,7 +193,7 @@ def test_empty_optical_usage_lists_each_plan_link_against_its_data_rate(
     assert all(series.capacity == 10e9 and not series.used.any() for series in usage.values())
 
 
-def test_optical_usage_follows_the_serving_path(
+def test_optical_usage_follows_the_carried_throughput(
     scenario: Scenario, schedules: list[EntrySchedule], performances: list[TerminalPerformance]
 ) -> None:
     usage: dict[AssetKey, UsageSeries] = {}

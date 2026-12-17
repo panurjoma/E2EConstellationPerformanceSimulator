@@ -4,17 +4,17 @@ Single source for picking up implementation work from a new session. It is updat
 
 | Field | Value |
 |---|---|
-| Last updated | 2026-12-16 |
+| Last updated | 2026-12-17 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
-| Active branch | `18-kpi-dashboards` (from `main` at `629ecec`) |
-| Open PR | #21 (PR 3, KPI dashboards tab and optical link capacity sharing) |
-| Previous | #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
+| Active branch | `18-study-editor` (from `main` at `5e8ae9e`) |
+| Open PR | #22 (PR 4, fixes: single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select) |
+| Previous | #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
 ## Resume here
 
-1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view) and 038 (KPI dashboards and shared session).
-2. Run `git fetch` and `gh pr list --state open`, then check out `18-kpi-dashboards` (or, once PR 3 is merged, a new PR 4 branch from `main`).
+1. Read this file, then ADR-E2EPS-020 (demo frontend), 031 (pipeline), 032 (in-process positions), 033 (validator), 034 (delta-only interference), 035 (demo API), 036 (demo frontend), 037 (3D constellation plan view), 038 (KPI dashboards and shared session), 039 (optical link capacity sharing) and 040 (single path per terminal).
+2. Run `git fetch` and `gh pr list --state open`, then check out `18-study-editor` (or, once PR 4 is merged, a new PR 5 branch from `main`).
 3. Continue with the first unchecked item of **Issue #18 scope** below. Do not work outside that list without asking the user. Tick the item, and update this file, in the same commit that completes it.
 4. Validate locally with the repo-local `.venv` (create it once with `make e2eps-install`):
 
@@ -203,13 +203,26 @@ Decisions confirmed by the user (record in the ADRs named below):
 - [x] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
 - [x] 10b. **Optical link capacity sharing** (ADR-E2EPS-039, requested on PR 3): `e2eps_perf.transport` cut, `pipeline/optical.py` applied after carrier contention, per-link optical asset usage, validator rules `optical_terminal_count` (tier 1) and `optical_capacity` (tier 2, renamed "budget"); golden KPI snapshot regenerated (assets only).
 
-**PR 4: live editing** (moved out of PR 2 by the user)
-- [ ] 11. **Live editing:** edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
-- [ ] 12. Component tests, docs, handoff; open PR 4 and close #18.
+**PR 4: fixes** (requested by the user on 2026-12-17, ADR-E2EPS-040; replaces the former live-editing PR)
+- [x] 11a. **Single path per terminal:** `TerminalRoute.path` is one `NodePath` and a terminal is in at most one beam per entry; backups, `serving_path`, `backup_fraction`, `path_switches` and path rank removed from the backend, API and frontend; examples and golden files rewritten (the `e2eps_perf` library is unchanged).
+- [x] 11b. **Selected carrier** drawn in red, the others hidden, on the globe and flat map.
+- [x] 11c. **Tabs stay mounted**, so tab 1 keeps its view state.
+- [x] 11d. **KPI multi-select:** several carriers or terminals overlaid (`kpi/palette.ts`, `scopeRateTraces`, `modcodComparisonTraces`) with a comparison table (`KpiComparison`); several asset interfaces overlaid (`components/MultiSelect.tsx`).
+- [x] 11e. **Bandwidth:** `available_bandwidth_hz` in the constellation example; used MHz plotted where no capacity is declared.
+- [x] 11f. ADR-040, TDD, README, handoff; open PR 4.
+
+**PR 5: Study builder tab** (leftmost tab; replaces live editing in tab 1, which stays a viewer)
+- [ ] 12. Start from a reference study (an example or the loaded files) and edit a RAM deep copy; **Apply** sends it to the shared session, **Download** saves the JSON files; reset to the reference.
+- [ ] 13. A debounced `/validate` after each edit, with the violations shown in the builder.
+- [ ] 14. Carriers (add or remove, bandwidth, frequency, roll-off, MODCOD table), plan entries (interval, terminals, share, demand) and the time base.
+- [ ] 15. Rerouting: an ordered node list per terminal with dropdowns filtered by valid node kinds, add or remove nodes, and a transmit power per hop.
+- [ ] 16. Assets: RF antennas (power, bandwidth, gain, frequency limits) and optical terminals (data rate, count, power); add or remove gateways and terminals.
+- [ ] 17. Constellation: a Walker generator (planes, satellites per plane, altitude, inclination, phasing, template payload) and per-satellite edits.
+- [ ] 18. Component tests, docs (ADR, TDD, README), handoff; open PR 5 and close #18 (update the issue text, which still says Plotly for the globe).
 
 ## Roadmap
 
-1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab, live editing.
+1. **Frontend–backend demo:** issue #18 (in progress): API, plan view tab, KPI dashboard tab, fixes and the Study builder tab.
 2. **Results & Metrics Publisher** (#8).
 3. **Scenario Generator** (#9).
 4. **Rest of the demo frontend** (#10), for example the generator conversation and heatmaps.
@@ -225,6 +238,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 
 - Orbit Model: answered, in-process for the demo (ADR-E2EPS-032).
 - Scenario model fields and the realistic range table for generated values (#9).
+- PR 5: whether the KPI tab also needs an availability-over-time curve (raised, not confirmed).
 
 ## Conventions to remember
 

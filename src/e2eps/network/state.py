@@ -26,7 +26,7 @@ from e2eps.link.budget import (
     scan_loss_db,
     wavelength_m,
 )
-from e2eps.plan.adaptor import EntrySchedule, PathTopology, primary_link_power
+from e2eps.plan.adaptor import EntrySchedule, PathTopology, link_power
 from e2eps.plan.models import InterferenceMode
 from e2eps.position.hops import HopGeometry, path_geometry
 from e2eps.position.provider import PositionProvider
@@ -77,11 +77,11 @@ def interface_key(transmitter: str, *, link_class: LinkClass) -> InterfaceKey:
 def rf_power_w(schedules: Sequence[EntrySchedule], *, scenario: Scenario, step_count: int) -> dict[InterfaceKey, FloatArray]:
     """Power each RF transmitting interface allocates to carriers at each step, shape (steps,).
 
-    Primary paths of every beam count (``primary_link_power``); a link shared by terminals counts once per carrier.
+    Every terminal path of every beam counts (``link_power``); a link shared by terminals counts once per carrier.
     """
     total: dict[InterfaceKey, FloatArray] = {}
     for schedule in schedules:
-        for (transmitter, receiver), watts in primary_link_power(schedule).items():
+        for (transmitter, receiver), watts in link_power(schedule).items():
             link = hop_link(scenario.node(transmitter), scenario.node(receiver))
             if link.technology is LinkTechnology.RF:
                 key = interface_key(transmitter, link_class=link.link_class)
@@ -206,18 +206,17 @@ def path_power_scale(
 ) -> FloatArray:
     """Budget scale of each hop's transmitter at the given steps, shape (steps, hops); optical hops are unscaled.
 
-    A backup path's own power counts when its transmitter allocates less on primary paths.
+    ``rf_power`` is the power every RF interface allocates (``rf_power_w``), which includes this path's own hops.
     """
     step_index = np.asarray(steps, dtype=np.int64)
     columns = []
     links = path_links(path.nodes, scenario=scenario)
-    for transmitter, link, watts in zip(path.nodes[:-1], links, path.tx_power_w, strict=True):
+    for transmitter, link in zip(path.nodes[:-1], links, strict=True):
         if not isinstance(link.tx_interface, RfAntenna):
             columns.append(np.ones(step_index.size))
             continue
         key = interface_key(transmitter, link_class=link.link_class)
-        allocated = rf_power[key][step_index] if key in rf_power else np.zeros(step_index.size)
-        columns.append(power_scale(allocated_w=np.maximum(allocated, watts), budget_w=link.tx_interface.power_budget_w))
+        columns.append(power_scale(allocated_w=rf_power[key][step_index], budget_w=link.tx_interface.power_budget_w))
     return np.stack(columns, axis=-1)
 
 
@@ -290,23 +289,20 @@ def build_entry_inputs(
     provider: PositionProvider,
     offsets_s: FloatArray,
     rf_power: dict[InterfaceKey, FloatArray],
-) -> tuple[tuple[PathInputs, ...], ...]:
-    """``PathInputs`` of every path of every terminal of an entry, over the entry's steps, in schedule order."""
+) -> tuple[PathInputs, ...]:
+    """``PathInputs`` of the path of every terminal of an entry, over the entry's steps, in schedule order."""
     offsets = offsets_s[schedule.steps]
     return tuple(
-        tuple(
-            build_path_inputs(
-                path,
-                scenario=scenario,
-                carrier_id=schedule.carrier_id,
-                geometry=path_geometry(
-                    provider(path.nodes, offsets_s=offsets), grazing_altitude_m=scenario.isl_grazing_altitude_m
-                ),
-                power_scale=path_power_scale(path, scenario=scenario, rf_power=rf_power, steps=schedule.steps),
-                offered_bps=terminal.demand_bps,
-                interference_mode=schedule.interference_mode,
-            )
-            for path in terminal.paths
+        build_path_inputs(
+            terminal.path,
+            scenario=scenario,
+            carrier_id=schedule.carrier_id,
+            geometry=path_geometry(
+                provider(terminal.path.nodes, offsets_s=offsets), grazing_altitude_m=scenario.isl_grazing_altitude_m
+            ),
+            power_scale=path_power_scale(terminal.path, scenario=scenario, rf_power=rf_power, steps=schedule.steps),
+            offered_bps=terminal.demand_bps,
+            interference_mode=schedule.interference_mode,
         )
         for terminal in schedule.terminals
     )

@@ -35,14 +35,12 @@ DEG = np.pi / 180
 def _path(
     *nodes: str,
     power: tuple[float, ...],
-    rank: int = 0,
     tx_delta: tuple[float, ...] | None = None,
     rx_delta: tuple[float, ...] | None = None,
 ) -> PathTopology:
     missing = (np.nan,) * (len(nodes) - 1)
     return PathTopology(
         beam_id="b1",
-        rank=rank,
         nodes=nodes,
         tx_power_w=np.array(power),
         tx_delta_db=np.array(tx_delta or missing),
@@ -50,13 +48,13 @@ def _path(
     )
 
 
-def _schedule(*terminals: tuple[str, tuple[PathTopology, ...]], steps: list[int]) -> EntrySchedule:
+def _schedule(*terminals: tuple[str, PathTopology], steps: list[int]) -> EntrySchedule:
     return EntrySchedule(
         carrier_id="c1",
         entry_index=0,
         steps=np.array(steps),
         terminals=tuple(
-            TerminalSchedule(terminal_id=terminal, share=0.5, demand_bps=5e6, paths=paths) for terminal, paths in terminals
+            TerminalSchedule(terminal_id=terminal, share=0.5, demand_bps=5e6, path=path) for terminal, path in terminals
         ),
         interference_mode=InterferenceMode.COMPUTED,
     )
@@ -79,13 +77,13 @@ def test_interface_key_separates_user_and_feeder_antennas() -> None:
     assert interface_key("sat1", link_class=LinkClass.FEEDER_DOWNLINK) == ("sat1", "feeder")
 
 
-def test_rf_power_sums_primary_rf_links_per_interface(scenario: Scenario) -> None:
+def test_rf_power_sums_rf_links_per_interface(scenario: Scenario) -> None:
     schedule = _schedule(
-        ("ut1", (_path("gw1", "sat1", "ut1", power=(50.0, 10.0)), _path("gw1", "sat2", "ut1", power=(70.0, 5.0), rank=1))),
-        ("ut2", (_path("gw1", "sat1", "ut2", power=(50.0, 20.0)),)),
+        ("ut1", _path("gw1", "sat1", "ut1", power=(50.0, 10.0))),
+        ("ut2", _path("gw1", "sat1", "ut2", power=(50.0, 20.0))),
         steps=[1, 2],
     )
-    optical = _schedule(("ut1", (_path("ogs1", "sat1", "ut1", power=(1.0, 30.0)),)), steps=[2])
+    optical = _schedule(("ut1", _path("ogs1", "sat1", "ut1", power=(1.0, 30.0))), steps=[2])
 
     power = rf_power_w([schedule, optical], scenario=scenario, step_count=4)
 
@@ -192,16 +190,16 @@ def test_hop_state_rejects_mixed_interfaces(scenario: Scenario) -> None:
         )
 
 
-def test_path_power_scale_per_hop_and_for_backups(scenario: Scenario) -> None:
-    primary = _path("gw1", "sat1", "ut1", power=(400.0, 100.0))
-    backup = _path("ogs1", "sat2", "ut1", power=(1.0, 300.0), rank=1)
+def test_path_power_scale_per_hop_leaving_optical_hops_unscaled(scenario: Scenario) -> None:
+    rf_path = _path("gw1", "sat1", "ut1", power=(400.0, 100.0))
+    optical_path = _path("ogs1", "sat1", "ut1", power=(1.0, 100.0))
     rf_power = {("gw1", "feeder"): np.array([0.0, 400.0, 1_000.0]), ("sat1", "user"): np.array([0.0, 100.0, 400.0])}
 
-    assert path_power_scale(primary, scenario=scenario, rf_power=rf_power, steps=[1, 2]) == pytest.approx(
+    assert path_power_scale(rf_path, scenario=scenario, rf_power=rf_power, steps=[1, 2]) == pytest.approx(
         np.array([[1.0, 1.0], [0.5, 0.5]])
     )
-    assert path_power_scale(backup, scenario=scenario, rf_power=rf_power, steps=[1, 2]) == pytest.approx(
-        np.array([[1.0, 200.0 / 300.0], [1.0, 200.0 / 300.0]])
+    assert path_power_scale(optical_path, scenario=scenario, rf_power=rf_power, steps=[1, 2]) == pytest.approx(
+        np.array([[1.0, 1.0], [1.0, 0.5]])
     )
 
 
@@ -258,8 +256,8 @@ def test_build_entry_inputs_with_the_keplerian_provider(scenario: Scenario) -> N
     offsets = step_offsets_s(window_s=86_400.0, step_s=60.0)
     steps = list(range(offsets.size))
     schedule = _schedule(
-        ("ut1", (_path("gw1", "sat1", "ut1", power=(50.0, 10.0)), _path("gw1", "sat2", "ut1", power=(50.0, 10.0), rank=1))),
-        ("ut2", (_path("gw1", "sat1", "ut2", power=(50.0, 10.0)),)),
+        ("ut1", _path("gw1", "sat1", "ut1", power=(50.0, 10.0))),
+        ("ut2", _path("gw1", "sat2", "ut2", power=(50.0, 10.0))),
         steps=steps,
     )
     provider = keplerian_provider(scenario, epoch_utc=datetime(2026, 12, 15, tzinfo=UTC))
@@ -271,10 +269,10 @@ def test_build_entry_inputs_with_the_keplerian_provider(scenario: Scenario) -> N
         offsets_s=offsets,
         rf_power=rf_power_w([schedule], scenario=scenario, step_count=offsets.size),
     )
-    result = evaluate_path(inputs[0][0], settings=link_settings("c1", scenario=scenario))
+    result = evaluate_path(inputs[0], settings=link_settings("c1", scenario=scenario))
 
-    assert [len(paths) for paths in inputs] == [2, 1]
-    assert inputs[0][0].carrier_w.shape == (offsets.size, 2)
+    assert len(inputs) == 2
+    assert inputs[0].carrier_w.shape == (offsets.size, 2)
     assert 0 < result.available.mean() < 0.2
     assert (result.sinr_db[result.available] > 0).all()
 
