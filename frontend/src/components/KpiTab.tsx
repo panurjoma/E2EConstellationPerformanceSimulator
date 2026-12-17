@@ -2,14 +2,16 @@ import { useMemo, useState } from "react";
 
 import type { ApiClient } from "../api/client";
 import { stepTimeUtc } from "../planView/format";
-import { RUN_SCOPE, type Scope, scopeCarrier, scopeKey, scopeLabel, scopeOptions, scopeRecord } from "../kpi/scope";
+import { keptScopes, RUN_SCOPE, type Scope, scopeCarrier, scopeKey, scopeLabel, scopeOptions, scopeRecord, toggleScope } from "../kpi/scope";
 import type { StudySession } from "../study/useStudySession";
 import { AssetCharts } from "./AssetCharts";
 import { callApi } from "./callApi";
 import { KpiCards } from "./KpiCards";
+import { KpiComparison } from "./KpiComparison";
 import { KpiSeriesCharts } from "./KpiSeriesCharts";
 import { KpiTables } from "./KpiTables";
 import { ModcodChart } from "./ModcodChart";
+import { MultiSelect } from "./MultiSelect";
 import { StepControl } from "./StepControl";
 import { ValidationPanel } from "./ValidationPanel";
 
@@ -18,17 +20,41 @@ export interface KpiTabProps {
   session: StudySession;
 }
 
-/** Runs the shared study and shows its KPIs for the run, a carrier or a terminal, following the shared step. */
+/**
+ * Runs the shared study and shows its KPIs for the run or any selection of carriers and terminals, following the shared
+ * step. Several scopes are compared side by side and overlaid on the charts.
+ */
 export function KpiTab({ client, session }: KpiTabProps) {
   const { study, playback, dispatchPlayback } = session;
   const { run, report } = session.session;
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [scope, setScope] = useState<Scope>(RUN_SCOPE);
+  const [selection, setSelection] = useState<Scope[]>([RUN_SCOPE]);
 
   const options = useMemo(() => (run ? scopeOptions(run.kpis) : []), [run]);
-  const current = options.some((option) => option.key === scopeKey(scope)) ? scope : RUN_SCOPE;
-  const record = run ? scopeRecord(run.kpis, current) : null;
+  const scopes = useMemo(() => keptScopes(selection, options), [selection, options]);
+  const selected = useMemo(
+    () =>
+      run
+        ? scopes.flatMap((scope) => {
+            const record = scopeRecord(run.kpis, scope);
+            return record ? [{ scope, record, title: scopeLabel(scope) }] : [];
+          })
+        : [],
+    [run, scopes],
+  );
+  const only = selected.length === 1 ? selected[0] : undefined;
+  const modcodScopes = useMemo(
+    () => selected.map((item) => ({ name: item.title, fractions: item.record.modcod_fraction, carrierId: scopeCarrier(item.scope) })),
+    [selected],
+  );
+  const onScope = (scope: Scope) => setSelection(toggleScope(scopes, scope));
+  const onScopeKeys = (keys: string[]) => {
+    const current = scopes.map(scopeKey);
+    const changed = [...keys.filter((key) => !current.includes(key)), ...current.filter((key) => !keys.includes(key))][0];
+    const option = options.find((item) => item.key === changed);
+    if (option) onScope(option.scope);
+  };
   const offsets = run?.series.offsets_s ?? [];
   const markerOffsetS = offsets[playback.step] ?? null;
   const epochUtc = typeof study?.time_base.epoch_utc === "string" ? study.time_base.epoch_utc : "";
@@ -54,16 +80,12 @@ export function KpiTab({ client, session }: KpiTabProps) {
         </button>
         {busy && <span className="muted">Running…</span>}
         {run && (
-          <label>
-            Scope{" "}
-            <select value={scopeKey(current)} onChange={(event) => setScope(options.find((option) => option.key === event.target.value)?.scope ?? RUN_SCOPE)}>
-              {options.map((option) => (
-                <option key={option.key} value={option.key}>
-                  {option.label}
-                </option>
-              ))}
-            </select>
-          </label>
+          <MultiSelect
+            label="Scope"
+            options={options.map((option) => ({ value: option.key, label: option.label }))}
+            selected={scopes.map(scopeKey)}
+            onChange={onScopeKeys}
+          />
         )}
       </div>
       {error && (
@@ -73,7 +95,7 @@ export function KpiTab({ client, session }: KpiTabProps) {
       )}
       {!run && report && !report.valid && <ValidationPanel report={report} />}
       {!run && !error && <p className="muted">Run the study to compute its KPIs.</p>}
-      {run && record && (
+      {run && selected.length > 0 && (
         <>
           {run.kpis.validation && <ValidationPanel report={run.kpis.validation} />}
           <StepControl
@@ -84,11 +106,15 @@ export function KpiTab({ client, session }: KpiTabProps) {
             dispatch={dispatchPlayback}
           />
           <div className="kpi-layout">
-            <KpiCards record={record} title={scopeLabel(current)} />
-            <ModcodChart fractions={record.modcod_fraction} scenario={study.scenario} carrierId={scopeCarrier(current)} />
+            {only ? (
+              <KpiCards record={only.record} title={only.title} />
+            ) : (
+              <KpiComparison titles={selected.map((item) => item.title)} records={selected.map((item) => item.record)} />
+            )}
+            <ModcodChart scopes={modcodScopes} scenario={study.scenario} />
           </div>
-          <KpiSeriesCharts series={run.series} scope={current} markerOffsetS={markerOffsetS} />
-          <KpiTables report={run.kpis} selected={current} onSelect={setScope} />
+          <KpiSeriesCharts series={run.series} scopes={scopes} markerOffsetS={markerOffsetS} />
+          <KpiTables report={run.kpis} selected={scopes} onSelect={onScope} />
           {run.kpis.assets && <AssetCharts assets={run.kpis.assets} series={run.series} markerOffsetS={markerOffsetS} />}
         </>
       )}

@@ -1,7 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { RUN_RESULT } from "../test/fixtures";
-import { RUN_SCOPE, scopeCarrier, scopeKey, scopeLabel, scopeOptions, scopeRates, scopeRecord, scopeTerminals, sumSeries } from "./scope";
+import {
+  keptScopes,
+  RUN_SCOPE,
+  scopeCarrier,
+  scopeKey,
+  scopeLabel,
+  scopeOptions,
+  scopeRates,
+  scopeRecord,
+  scopeTerminals,
+  selectionTerminals,
+  sumSeries,
+  toggleScope,
+} from "./scope";
 
 const { kpis, series } = RUN_RESULT;
 const C1 = { kind: "carrier", carrierId: "c1" } as const;
@@ -68,5 +81,34 @@ describe("scopeCarrier", () => {
   it("is the carrier of the scope, none for the run", () => {
     expect(scopeCarrier(RUN_SCOPE)).toBeNull();
     expect(scopeCarrier(UT2_C1)).toBe("c1");
+  });
+});
+
+describe("keptScopes", () => {
+  it("keeps the scopes still in the options and falls back to the whole run", () => {
+    const options = scopeOptions(kpis);
+    expect(keptScopes([C1, { kind: "carrier", carrierId: "gone" }], options)).toEqual([C1]);
+    expect(keptScopes([{ kind: "carrier", carrierId: "gone" }], options)).toEqual([RUN_SCOPE]);
+  });
+});
+
+describe("toggleScope", () => {
+  it("replaces the default whole run, then adds and removes scopes", () => {
+    expect(toggleScope([RUN_SCOPE], C1)).toEqual([C1]);
+    expect(toggleScope([C1], UT2_C1)).toEqual([C1, UT2_C1]);
+    expect(toggleScope([C1, UT2_C1], C1)).toEqual([UT2_C1]);
+    expect(toggleScope([C1], RUN_SCOPE)).toEqual([C1, RUN_SCOPE]);
+  });
+
+  it("falls back to the whole run when the last scope is removed", () => {
+    expect(toggleScope([C1], C1)).toEqual([RUN_SCOPE]);
+    expect(toggleScope([RUN_SCOPE], RUN_SCOPE)).toEqual([RUN_SCOPE]);
+  });
+});
+
+describe("selectionTerminals", () => {
+  it("lists the terminals of every scope once, in selection order", () => {
+    const ids = selectionTerminals(series, [UT2_C1, C1, { kind: "carrier", carrierId: "c2" }]).map((item) => `${item.carrierId}/${item.series.terminal_id}`);
+    expect(ids).toEqual(["c1/ut2", "c1/ut1", "c2/ut2"]);
   });
 });

@@ -68,9 +68,25 @@ describe("KpiTab", () => {
 
   it("selects a terminal from the scope selector", async () => {
     await runStudy();
-    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "terminal:c2:ut2" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Scope" })).getByLabelText("Terminal ut2 on c2"));
     expect(within(screen.getByLabelText("KPI cards")).getByText("Terminal ut2 on c2")).toBeTruthy();
     expect((chart("SINR per terminal")[1] as { name: string }[]).map((trace) => trace.name)).toEqual(["ut2 (c2)"]);
+  });
+
+  it("compares several scopes side by side and overlays them on the charts", async () => {
+    await runStudy();
+    const tables = () => screen.getByRole("table", { name: "Carrier KPIs" });
+    fireEvent.click(within(tables()).getByText("c1"));
+    fireEvent.click(within(tables()).getByText("c2"));
+    expect(screen.queryByLabelText("KPI cards")).toBeNull();
+    const comparison = screen.getByRole("table", { name: "KPI comparison table" });
+    expect(within(comparison).getAllByRole("columnheader").map((cell) => cell.textContent)).toEqual(["KPI", "Carrier c1", "Carrier c2"]);
+    expect(within(within(comparison).getByText("Availability").closest("tr")!).getAllByRole("cell").map((cell) => cell.textContent)).toEqual(["100.0 %", "50.0 %"]);
+    expect((chart("Throughput chart")[1] as { name: string }[]).map((trace) => trace.name)).toContain("Carrier c2 throughput");
+    expect((chart("SINR per terminal")[1] as { name: string }[]).map((trace) => trace.name)).toEqual(["ut1 (c1)", "ut2 (c1)", "ut2 (c2)"]);
+    expect(screen.getByText("Scope: 2 of 6 selected")).toBeTruthy();
+    fireEvent.click(within(screen.getByRole("group", { name: "Scope" })).getByLabelText("Carrier c1"));
+    expect(within(screen.getByLabelText("KPI cards")).getByText("Carrier c2")).toBeTruthy();
   });
 
   it("marks the shared step on the charts", async () => {
@@ -99,7 +115,7 @@ describe("KpiTab", () => {
     let result = RUN_RESULT;
     const client = fakeClient({ run: () => Promise.resolve(result) });
     await runStudy(client);
-    fireEvent.change(screen.getByLabelText("Scope"), { target: { value: "carrier:c2" } });
+    fireEvent.click(within(screen.getByRole("group", { name: "Scope" })).getByLabelText("Carrier c2"));
     result = { ...RUN_RESULT, kpis: { ...RUN_RESULT.kpis, carriers: RUN_RESULT.kpis.carriers.slice(0, 1) } };
     fireEvent.click(screen.getByText("Run again"));
     expect(await within(screen.getByLabelText("KPI cards")).findByText("Whole run")).toBeTruthy();

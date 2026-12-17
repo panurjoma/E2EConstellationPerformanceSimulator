@@ -1,6 +1,7 @@
 import type { Data, Layout } from "plotly.js-dist-min";
 
 import type { AssetResource, AssetStepSeries, AssetUsageRecord, Metric } from "../api/types";
+import { seriesColor } from "./palette";
 import { formatBps } from "./format";
 
 export const RESOURCES: readonly AssetResource[] = ["power", "bandwidth", "throughput"];
@@ -16,8 +17,6 @@ export const DISPLAY_UNITS: Record<AssetResource, { unit: string; scale: number 
 
 /** Charts show utilisation against capacity, or the used amount when an interface has no capacity. */
 export type Measure = "utilisation" | "used";
-
-const SERIES_COLORS = ["#669bbc", "#f3a712", "#2ca58d", "#b8b8ff", "#a8c686", "#8e44ad", "#17becf", "#e4572e"];
 
 function hasCapacity(item: { capacity: Metric }): boolean {
   return item.capacity !== null && item.capacity > 0;
@@ -136,7 +135,7 @@ export function heatmapLayout(layout: Partial<Layout>): Partial<Layout> {
 /** Used amount of each interface over the steps, in its display unit, with its capacity as a dashed line of the same colour. */
 export function interfaceTraces(series: AssetStepSeries[], offsetsS: number[]): Data[] {
   return series.flatMap((item, index) => {
-    const color = SERIES_COLORS[index % SERIES_COLORS.length] as string;
+    const color = seriesColor(index);
     const label = interfaceLabel(item);
     const used: Data = {
       type: "scatter",

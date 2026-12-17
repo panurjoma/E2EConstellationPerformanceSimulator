@@ -1,6 +1,7 @@
 import type { Data, Layout, Shape } from "plotly.js-dist-min";
 
 import type { Metric } from "../api/types";
+import { seriesColor } from "./palette";
 import type { RateSeries, ScopedTerminal } from "./scope";
 
 export const REASON_COLORS: Record<string, string> = {
@@ -63,6 +64,33 @@ export function rateTraces(offsetsS: number[], rates: RateSeries): Data[] {
     line("Goodput", rates.goodput, { color: "#a8c686", width: 2 }),
     line("Demand", rates.demand, { color: "#e6edf3", width: 1, dash: "dash" }),
   ];
+}
+
+/**
+ * Rates of several scopes overlaid, one colour per scope: throughput solid, goodput dotted and demand dashed. A single
+ * scope keeps the plain throughput, goodput and demand lines.
+ */
+export function scopeRateTraces(offsetsS: number[], scopes: { label: string; rates: RateSeries }[]): Data[] {
+  if (scopes.length === 1) {
+    return rateTraces(offsetsS, (scopes[0] as { rates: RateSeries }).rates);
+  }
+  return scopes.flatMap(({ label, rates }, index) => {
+    const color = seriesColor(index);
+    const line = (name: string, values: Metric[], style: Record<string, unknown>): Data => ({
+      type: "scatter",
+      mode: "lines",
+      name: `${label} ${name}`,
+      legendgroup: label,
+      x: offsetsS,
+      y: scaledSeries(values, 1e6),
+      line: { color, ...style },
+    });
+    return [
+      line("throughput", rates.throughput, { width: 2 }),
+      line("goodput", rates.goodput, { width: 1, dash: "dot" }),
+      line("demand", rates.demand, { width: 1, dash: "dash" }),
+    ];
+  });
 }
 
 export type TerminalMetric = "sinr_db" | "margin_db" | "delay_s";

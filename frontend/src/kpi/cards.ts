@@ -18,6 +18,22 @@ export function percentileSummary(percentiles: Percentiles, render: (value: numb
   return keys.length === 0 ? "" : `${keys.join(" / ")}: ${keys.map((key) => render(percentiles[key] ?? null)).join(" / ")}`;
 }
 
+export interface ComparisonRow {
+  group: KpiGroup;
+  label: string;
+  values: string[];
+}
+
+/** The headline KPIs of several records side by side: one row per KPI, one value per record. */
+export function comparisonRows(records: KpiRecord[]): ComparisonRow[] {
+  const cards = records.map(kpiCards);
+  return (cards[0] ?? []).map((card, index) => ({
+    group: card.group,
+    label: card.label,
+    values: cards.map((items) => items[index]?.value ?? ""),
+  }));
+}
+
 /** Headline KPI cards of one record (run, carrier or terminal), grouped for the dashboard. */
 export function kpiCards(record: KpiRecord): KpiCard[] {
   const card = (group: KpiGroup, label: string, value: string, detail = ""): KpiCard => ({ group, label, value, detail });

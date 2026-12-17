@@ -89,6 +89,39 @@ export function scopeRates(series: RunSeries, scope: Scope): RateSeries {
   };
 }
 
+/** Scopes of ``selection`` still among ``options``, the whole run when none is. */
+export function keptScopes(selection: Scope[], options: ScopeOption[]): Scope[] {
+  const keys = new Set(options.map((option) => option.key));
+  const kept = selection.filter((scope) => keys.has(scopeKey(scope)));
+  return kept.length > 0 ? kept : [RUN_SCOPE];
+}
+
+/**
+ * Adds ``scope`` to the selection or removes it. Picking a scope while only the default whole run is selected replaces
+ * it; removing the last scope falls back to the whole run.
+ */
+export function toggleScope(selection: Scope[], scope: Scope): Scope[] {
+  const key = scopeKey(scope);
+  if (selection.length === 1 && scopeKey(selection[0] as Scope) === "run" && key !== "run") {
+    return [scope];
+  }
+  const next = selection.some((item) => scopeKey(item) === key) ? selection.filter((item) => scopeKey(item) !== key) : [...selection, scope];
+  return next.length > 0 ? next : [RUN_SCOPE];
+}
+
+/** Terminal series covered by any of the scopes, each once, in selection order. */
+export function selectionTerminals(series: RunSeries, scopes: Scope[]): ScopedTerminal[] {
+  const seen = new Set<string>();
+  return scopes
+    .flatMap((scope) => scopeTerminals(series, scope))
+    .filter((terminal) => {
+      const key = `${terminal.carrierId}/${terminal.series.terminal_id}`;
+      if (seen.has(key)) return false;
+      seen.add(key);
+      return true;
+    });
+}
+
 /** Carrier whose MODCOD table applies to the scope, null for the whole run (several tables may apply). */
 export function scopeCarrier(scope: Scope): string | null {
   return scope.kind === "run" ? null : scope.carrierId;

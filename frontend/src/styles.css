@@ -224,6 +224,14 @@ button:disabled {
 .kpi-tables tr.active td {
   background: #29335c;
 }
+.kpi-comparison table {
+  width: 100%;
+}
+.kpi-comparison th[scope="row"] {
+  text-align: left;
+  font-weight: normal;
+  color: #8193ad;
+}
 @media (max-width: 60rem) {
   .kpi-layout {
     grid-template-columns: minmax(0, 1fr);

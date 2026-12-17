@@ -1,26 +1,37 @@
 import { useMemo } from "react";
 
 import type { JsonObject, Metric } from "../api/types";
-import { MODCOD_LAYOUT, modcodLabels, modcodTraces } from "../kpi/modcod";
+import { MODCOD_LAYOUT, modcodComparisonTraces, modcodLabels } from "../kpi/modcod";
 import { TIME_CHART_HEIGHT } from "../kpi/traces";
 import { PlotlyChart } from "./PlotlyChart";
 
-export interface ModcodChartProps {
+export interface ModcodScope {
+  name: string;
   fractions: Metric[] | null;
-  scenario: JsonObject | null;
   carrierId: string | null;
 }
 
-/** MODCOD distribution of a carrier or terminal; the run mixes MODCOD tables, so it asks for a carrier. */
-export function ModcodChart({ fractions, scenario, carrierId }: ModcodChartProps) {
-  const data = useMemo(() => {
-    if (!fractions) return null;
-    return modcodTraces(fractions, scenario && carrierId ? modcodLabels(scenario, carrierId) : []);
-  }, [fractions, scenario, carrierId]);
+export interface ModcodChartProps {
+  scopes: ModcodScope[];
+  scenario: JsonObject | null;
+}
+
+/** MODCOD distribution of the selected carriers or terminals, grouped per MODCOD; the run mixes tables, so it has none. */
+export function ModcodChart({ scopes, scenario }: ModcodChartProps) {
+  const data = useMemo(
+    () =>
+      modcodComparisonTraces(
+        scopes.map((scope) => ({
+          name: scope.name,
+          fractions: scope.fractions,
+          labels: scenario && scope.carrierId ? modcodLabels(scenario, scope.carrierId) : [],
+        })),
+      ),
+    [scopes, scenario],
+  );
   return (
     <section className="panel modcod" aria-label="MODCOD distribution">
       {data ? <PlotlyChart data={data} layout={MODCOD_LAYOUT} label="MODCOD chart" height={TIME_CHART_HEIGHT} /> : <p className="muted">Select a carrier or terminal to see its MODCOD distribution.</p>}
     </section>
   );
 }
-

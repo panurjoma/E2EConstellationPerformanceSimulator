@@ -4,7 +4,7 @@ import { type Scope, scopeKey } from "../kpi/scope";
 
 export interface KpiTablesProps {
   report: KpiReport;
-  selected: Scope;
+  selected: Scope[];
   onSelect: (scope: Scope) => void;
 }
 
@@ -17,8 +17,8 @@ const COLUMNS: { label: string; value: (record: KpiRecord) => string }[] = [
   { label: "Outages", value: (record) => String(record.outage_count) },
 ];
 
-function Row({ id, record, scope, selected, onSelect }: { id: string[]; record: KpiRecord; scope: Scope; selected: Scope; onSelect: (scope: Scope) => void }) {
-  const active = scopeKey(scope) === scopeKey(selected);
+function Row({ id, record, scope, selected, onSelect }: { id: string[]; record: KpiRecord; scope: Scope; selected: Scope[]; onSelect: (scope: Scope) => void }) {
+  const active = selected.some((item) => scopeKey(item) === scopeKey(scope));
   return (
     <tr className={active ? "active" : undefined} onClick={() => onSelect(scope)} aria-selected={active}>
       {id.map((cell, index) => (
@@ -31,7 +31,7 @@ function Row({ id, record, scope, selected, onSelect }: { id: string[]; record: 
   );
 }
 
-/** Carrier and terminal KPI tables; a click on a row selects that scope. */
+/** Carrier and terminal KPI tables; a click on a row adds that scope to the selection or removes it. */
 export function KpiTables({ report, selected, onSelect }: KpiTablesProps) {
   const header = (ids: string[]) => (
     <thead>

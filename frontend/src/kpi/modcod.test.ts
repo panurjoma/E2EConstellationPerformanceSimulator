@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 
-import { modcodLabels, modcodTraces } from "./modcod";
+import { modcodComparisonTraces, modcodLabels, modcodTraces } from "./modcod";
+import { seriesColor } from "./palette";
 
 const SCENARIO = {
   carriers: [{ id: "c1", modcod_table_id: "t" }, { id: "c2", modcod_table_id: "missing" }],
@@ -25,5 +26,31 @@ describe("modcodTraces", () => {
 
   it("falls back to indices when the labels do not match", () => {
     expect(modcodTraces([1, null], ["a"])[0]).toMatchObject({ x: ["MODCOD 0", "MODCOD 1"], y: [100, null] });
+  });
+});
+
+describe("modcodComparisonTraces", () => {
+  it("is null when no scope has a distribution", () => {
+    expect(modcodComparisonTraces([{ name: "Whole run", fractions: null, labels: [] }])).toBeNull();
+  });
+
+  it("keeps a single scope as one plain bar trace", () => {
+    expect(modcodComparisonTraces([{ name: "c1", fractions: [0.5, 0.5], labels: ["a", "b"] }])).toEqual(modcodTraces([0.5, 0.5], ["a", "b"]));
+  });
+
+  it("names and colours one trace per scope, with shared labels only when every table matches", () => {
+    const same = modcodComparisonTraces([
+      { name: "c1", fractions: [1, 0], labels: ["a", "b"] },
+      { name: "ut1", fractions: [0, 1], labels: [] },
+    ]) as { name: string; x: string[]; marker: { color: string } }[];
+    expect(same.map((trace) => [trace.name, trace.x, trace.marker.color])).toEqual([
+      ["c1", ["a", "b"], seriesColor(0)],
+      ["ut1", ["a", "b"], seriesColor(1)],
+    ]);
+    const mixed = modcodComparisonTraces([
+      { name: "c1", fractions: [1, 0], labels: ["a", "b"] },
+      { name: "c2", fractions: [0, 1], labels: ["x", "y"] },
+    ]) as { x: string[] }[];
+    expect(mixed[0]?.x).toEqual(["MODCOD 0", "MODCOD 1"]);
   });
 });
