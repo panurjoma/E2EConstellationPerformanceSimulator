@@ -1,15 +1,30 @@
 // Cross-system and external elements. Use these identifiers from system models.
 
 model {
-    systems_engineer = person 'Systems Engineer' 'Defines constellation requirements and consumes capacity and availability results.'
-    rf_engineer = person 'RF Engineer' 'Provides link budget inputs and reviews link performance results.'
-    network_engineer = person 'Network Engineer' 'Provides network and gateway configuration and consumes throughput and latency results.'
+    systems_engineer = person 'Systems Engineer' 'Designs the constellation, builds studies and reads capacity and availability results.'
+    rf_engineer = person 'RF Engineer' 'Provides link budget inputs (antennas, power, spectrum) and reviews link performance.'
+    network_engineer = person 'Network Engineer' 'Provides carrier plans and paths, and reviews throughput and latency.'
+    developer = person 'Developer' 'Builds the Digital Twin with Copilot CLI, make and Docker.'
 
-    ai_provider = externalSystem 'AI Provider' 'Interchangeable AI assistant session (Copilot first; Claude or OpenAI later) used by the Scenario Generator.' {
-        #External
+    ai_provider = externalSystem 'AI Provider' 'GitHub Copilot (model claude-sonnet-5.5) reached through the Copilot SDK runtime. Interchangeable later (ADR-E2EPS-042).' {
+        #External, #Implemented
     }
-
-    production_tm = externalSystem 'Production Telemetry' 'Historical telemetry (TM) of the operational constellation. Future source for calibrating the emulators.' {
-        #External
+    production_tm = externalSystem 'Production Telemetry' 'Telemetry (TM) of the operational constellation and ground network: link quality, power, traffic.' {
+        #External, #Target
+    }
+    flight_dynamics = externalSystem 'Flight Dynamics' 'Operational orbit determination: TLE and OEM ephemeris, planned manoeuvres.' {
+        #External, #Target
+    }
+    network_management = externalSystem 'Network Management / Resource Planner' 'Operational system that allocates carriers, beams, frequencies, power and paths. Source of real plans to replay.' {
+        #External, #Target
+    }
+    spectrum_db = externalSystem 'Spectrum & Regulatory Database' 'ITU filings, frequency allocations, PFD and EPFD masks, coordination agreements.' {
+        #External, #Target
+    }
+    weather_data = externalSystem 'Weather & Propagation Data' 'Rain, cloud and water-vapour fields (forecast and historical) and ITU-R maps.' {
+        #External, #Target
+    }
+    identity_provider = externalSystem 'Identity Provider' 'Single sign-on and roles for the cloud deployment.' {
+        #External, #Target
     }
 }

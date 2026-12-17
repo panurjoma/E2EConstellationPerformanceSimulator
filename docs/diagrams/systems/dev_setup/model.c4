@@ -1,0 +1,74 @@
+// Development setup used to build the E2EPS (ADR-E2EPS-043): AI-assisted workflow, context, memory, MCP servers, local tooling and CI.
+
+model {
+    dev_setup = system 'Development setup' 'How the E2EPS was built: the developer steers GitHub Copilot CLI, which works from context files and memory, uses MCP servers, and delivers through GitHub with an independent AI reviewer.' {
+        #Implemented
+
+        copilot_cli = container 'GitHub Copilot CLI' 'Terminal agent (Claude models): plans in plan mode, edits, tests, commits atomically, opens PRs. Reads the handoff file first in every session.' {
+            #Implemented
+        }
+        agents = container 'Custom agents' '.github/agents: constellation-expert (first on every prompt: satcom, architecture, orbital dynamics), docs-keeper (ADR, TDD, diagrams, README), reviewer (physics, tests, docs before commit). WORKFLOW.md says when.' {
+            #Implemented
+        }
+        context_files = container 'Context files' 'Loaded or read on demand: .github/copilot-instructions.md (scope, conventions, git rules), personal instructions (~/.copilot), handoff e2eps-implementation-status.md, ADRs, TDD with assumptions, ICD.' {
+            #Implemented
+        }
+        problem_statement = container 'Problem statement' 'docs/challenge: Digital Twin 2026 technical challenge (requirements, deliverables). Source of every requirement; summarised in the TDD and in memory.' {
+            #Implemented
+        }
+        memory = container 'Memory' 'Copilot Memory (durable facts and conventions, user and repository scope); session state: plan.md, todos, checkpoints of compacted history, session store for past sessions.' {
+            #Implemented
+        }
+        mcp_github = container 'GitHub MCP server and gh CLI' 'Issues, branches, pull requests, CI check runs, merges.' {
+            #Implemented
+        }
+        mcp_playwright = container 'Playwright MCP server' 'Drives a browser against the local workbench: navigation, clicks, screenshots and console logs to test the UI.' {
+            #Implemented
+        }
+        repo = container 'Git repository' 'src/e2eps, libs/e2eps-perf, frontend, docs (ADR, TDD, arc42, ICD, diagrams), Makefile. Atomic commits with the Copilot trailer.' {
+            #Implemented
+        }
+        make = container 'make and Docker' 'make e2eps-check, frontend-check, frontend-start, c4-validate/build/export, sysml-build; pinned Docker images.' {
+            #Implemented
+        }
+        envs = container 'Local environments' '.venv (Poetry, Python 3.11) and frontend/node_modules, untracked, inside the repo.' {
+            #Implemented
+        }
+        github = container 'GitHub' 'Issues (one goal each), pull requests (one open at a time), Actions: ci.yml (lint, types, tests, image), docs.yml (C4, SysML).' {
+            #Implemented
+        }
+        codex_reviewer = container 'ChatGPT Codex connector' 'GitHub app (chatgpt-codex-connector bot): reviews every Copilot pull request independently and comments on bugs; findings are fixed before merge.' {
+            #Implemented
+            #External
+        }
+    }
+
+    developer -[dev]-> dev_setup.copilot_cli 'Prompts and answers to its questions; approves plans and merges'
+    dev_setup.copilot_cli -[dev]-> ai_provider 'Model calls (Claude Opus/Sonnet)'
+    dev_setup.copilot_cli -[dev]-> dev_setup.context_files 'Reads rules and handoff; updates handoff, ADR, TDD'
+    dev_setup.copilot_cli -[dev]-> dev_setup.problem_statement 'Requirements'
+    dev_setup.copilot_cli -[dev]-> dev_setup.memory 'Recalls and stores facts; checkpoints'
+    dev_setup.copilot_cli -[dev]-> dev_setup.agents 'Delegates expert, docs and review work'
+    dev_setup.agents -[dev]-> dev_setup.context_files 'Same rules and design docs'
+    dev_setup.copilot_cli -[dev]-> dev_setup.repo 'Edits code and docs, commits'
+    dev_setup.copilot_cli -[dev]-> dev_setup.make 'Runs checks and diagram builds'
+    dev_setup.make -[dev]-> dev_setup.envs 'Uses'
+    dev_setup.copilot_cli -[dev]-> dev_setup.mcp_playwright 'UI tests on localhost:5173'
+    dev_setup.copilot_cli -[dev]-> dev_setup.mcp_github 'Issue and PR operations'
+    dev_setup.mcp_github -[dev]-> dev_setup.github 'REST API'
+    dev_setup.repo -[dev]-> dev_setup.github 'Push'
+    dev_setup.github -[dev]-> dev_setup.codex_reviewer 'Pull request opened or updated'
+    dev_setup.codex_reviewer -[dev]-> dev_setup.github 'Review comments'
+    developer -[dev]-> dev_setup.github 'Reviews and merges'
+}
+
+views {
+    view dev_setup_view of dev_setup {
+        title '18. Development setup and AI workflow'
+        description 'Developer steers Copilot CLI; context files, problem statement and memory give it the project state; MCP servers reach GitHub and the browser; Codex reviews every PR.'
+
+        include *, developer
+        global style status
+        autoLayout LeftRight
+    }
+}

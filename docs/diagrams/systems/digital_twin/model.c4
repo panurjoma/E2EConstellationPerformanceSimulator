@@ -1,211 +1,276 @@
-// Digital Twin containers (L2). The E2EPS is one container of the Digital Twin.
-// Libraries are in-process dependencies, not runtime services.
+// Digital Twin: six subsystems and a shared study contract (ADR-E2EPS-043).
+// Each element is tagged #Implemented, #Partial (a simplified stand-in today) or #Target (design only).
+// Relationship kinds: solid lines are implemented, dashed lines are target (see specification.c4).
 
 model {
-    digital_twin = system 'Digital Twin' 'End-to-end simulation and emulation of the Rivada 600 space, ground and user assets. Contains the E2EPS.' {
-        #Proposed
+    digital_twin = system 'Digital Twin' 'End-to-end simulation of the Rivada 600 space, ground and user assets: capacity, user throughput, availability and latency.' {
 
-        // Platform
-        frontend = container 'Frontend' 'Local React demo UI (ADR-E2EPS-020): visual scenario (constellation, carriers and paths, endpoints), page per carrier and step-by-step time replay, scenario generator chat, scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode (A or B) and plan selection, emulator configuration tab, run control and observability dashboards.' {
-            #Platform
-            technology 'Web UI'
-        }
-        scenario_generator = container 'Scenario Generator' 'AI-assisted wrapper over an AI provider session. Asks only significant design questions (altitude, number of satellites, payload type, terminal count, distribution and types), generates the node path of each carrier, proposes impairments and link models, builds simple payload and antenna models within validated ranges and returns a scenario. Demo scope (ADR-E2EPS-020).' {
-            #Platform
-            technology 'Python, Copilot SDK'
-        }
-        api_gateway = container 'API Gateway' 'Thin entry point for the frontend: one REST/WebSocket API, validation, translation to internal components, live telemetry streaming.' {
-            #Platform
-            technology 'FastAPI'
-        }
-        scenario_manager = container 'Scenario & Config Manager' 'Defines and versions scenarios: constellation design, demand, SLA targets per terminal class, gateway and terminal placement, link types, configuration plan, emulator profiles (delay, loss, jitter per link type and segment), faults and run parameters.' {
-            #Platform
-            technology 'Python service'
-        }
-        orchestrator = container 'Orchestrator' 'Accepts run requests, queues and schedules them, drives models in order, selects simulation or emulation mode, keeps the shared simulation clock and applies fault events. Holds no data.' {
-            #Platform
-            technology 'Python service'
-        }
-        mission_planner = container 'Mission Planner & Allocation' 'Design-only. Generates candidate mission plans (time-tagged beam, frequency, power and gateway assignments) from design, demand and SLAs. Merges scheduling and network-control allocation. Used in plan-sweep mode.' {
-            #Platform
-            #Proposed
-            technology 'Python library + service'
-        }
-        emulator_calibrator = container 'Emulator Calibration' 'Design-only, future. Derives emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting the most recent data more, and proposes them to the Scenario & Config Manager.' {
-            #Platform
-            #Proposed
-            technology 'Python library + service'
-        }
-        data_store = container 'Data & Results Store' 'Stores scenarios, cached ephemeris, intermediate state and KPI time series. Serves queries and replays.' {
-            #Platform
-            technology 'DB + Parquet files'
-        }
-        event_bus = container 'Event Bus' 'Run lifecycle, fault and KPI-ready events, plus high-rate time-step state streams.' {
-            #Platform
-            technology 'Redis Streams'
+        study_contract = container 'Study Contract' 'Shared JSON schema (pydantic): scenario (asset catalogue, constellation, carriers, spectrum, MODCOD tables), plan (entries, beams, terminal paths, hop power, interference deltas) and time base. Today in src/e2eps/scenario and src/e2eps/plan.' {
+            #Implemented, #Library
+            technology 'Python, pydantic'
         }
 
-        // Models
-        orbit_model = container 'Orbit & Constellation Model' 'Orbit propagation, satellite ephemeris, visibility and handover geometry. Compute-heavy, vectorised and cached.' {
-            #Model
-            #SpaceSegment
-            technology 'Python (numpy)'
-        }
-        space_model = container 'Space Segment Model' 'Payload, antenna beams, inter-satellite links, onboard switching and capacity limits. Owns the space link adapter.' {
-            #Model
-            #SpaceSegment
-            technology 'Python'
-        }
-        ground_model = container 'Ground Segment Model' 'Gateways and ground stations, feeder links, cloud and core network. Owns the ground link adapter.' {
-            #Model
-            #GroundSegment
-            technology 'Python'
-        }
-        user_model = container 'User Segment & Traffic Model' 'Terminal types, geographic demand, traffic profiles and QoS classes. Owns the user link adapter.' {
-            #Model
-            #UserSegment
-            technology 'Python'
-        }
-        e2eps = container 'E2EPS' 'End-to-End Performance Simulator. Composes the segment models per time step using the libraries and produces capacity, throughput, latency and availability KPIs.' {
-            #Model
-            #Proposed
-            technology 'Python'
+        // 1. Workbench and platform: user access, study lifecycle and execution control.
+        platform = subsystem 'Workbench & Platform' 'User access, study editing, execution control and dashboards.' {
+            #Partial
 
-            run_manager = component 'Run Manager' 'Accepts the job, loads and validates the static study configuration (frequencies, polarisations, link config, SLAs, plan), owns run lifecycle and fans the window out into independent time-step tasks.'
-            conditions_injector = component 'Step Conditions Injector' 'Per step: active faults plus sampled delay, loss, jitter and attenuation per link, seeded per step for reproducibility.'
-            constraint_validator = component 'Constraint Validator' 'Hard constraints. Pre-run (reject early with reasons): static plan checks plus line of sight, elevation and hop visibility over the plan window. Per step (flag, not abort): shared power budget, EIRP, PFD, out-of-band and payload limits.'
-            network_state_builder = component 'Network State Builder' 'Per step and carrier hop: positions and geometry (Orbit Model), antenna gain with scan loss and pointing, XPD, Doppler, impairments, shared power per asset and C and N per hop (RF/Link Library). Reuses a hop result already computed for the same inputs (memoised by input hash).'
-            interference_evaluator = component 'Interference Evaluator' 'Computes aggregate interference per carrier hop from other carriers plan data and geometry (spectral overlap, adjacent, cross-pol, inter-beam, adjacent satellites). Accepts a plan dB delta per step, added or overriding.'
-            path_resolver = component 'Path Binder' 'Binds each carrier planned path (ordered ground and space nodes, shared by its terminals) onto the network graph, checks continuity and node and link availability, and passes the exact configuration on. Uses a backup path only if the plan lists one. Does not choose paths.'
-            performance_sla_evaluator = component 'Performance & SLA Evaluator' 'C/(N+I), transparent or regenerative combination per payload, MODCOD selection and link margin, then capacity, throughput, delay and availability per carrier (OR over its overlapping beams), link, terminal class and region, with the SLA verdict.'
-            results_publisher = component 'Results & Metrics Publisher' 'Reduces independent step results into KPIs, emits per-link and per-geographic-cell metrics for heatmaps and dashboards, writes provenance and publishes step state.'
-            interference_library = component 'Interference Library' 'Pure functions: spectral overlap, antenna discrimination, polarisation isolation and aggregation. Used only by the E2EPS.' {
-                #Library
+            frontend = container 'Frontend (workbench)' 'Study builder with the scenario assistant panel, Scenario and plan view (3D globe, links, constellation) and KPI dashboards. frontend/src.' {
+                #Implemented
+                technology 'React, Vite, TypeScript, globe.gl, Plotly'
             }
-            perf_library = component 'Performance Primitives Library' 'Separate package e2eps-perf (ADR-E2EPS-019). Pure numpy functions: SINR and transparent or regenerative combination, MODCOD, link margin, throughput, capacity, delay, availability (OR over beams of a carrier ID) and a simple shared-channel contention model. Used only by the E2EPS.' {
-                #Library
+            api_gateway = container 'API Gateway' 'Today: local FastAPI demo API (/validate, /plan-view, /run, /assistant, /assistant/stream), synchronous, no auth. Target: run submission and status, result queries, live telemetry, auth.' {
+                #Partial
+                technology 'Python, FastAPI, uvicorn'
+            }
+            scenario_generator = container 'Scenario Generator (assistant)' 'Copilot SDK agent: one persistent session, read-only repo tools plus validate_study, streams its progress, proposes a whole study. src/e2eps/assistant.' {
+                #Implemented
+                technology 'Python, Copilot SDK'
+            }
+            scenario_manager = container 'Scenario & Config Manager' 'Versions scenarios and plans, owns the asset catalogue references and validates on save. Stand-in today: the Study builder draft and the bundled example studies.' {
+                #Target
+            }
+            orchestrator = container 'Orchestrator' 'Queues study runs, drives mode A (one plan) or mode B (plan sweep), keeps the run clock and applies faults. Holds no data.' {
+                #Target
+            }
+            observability = container 'Observability' 'KPI dashboards, per-link and per-area heatmaps, run monitoring. Today: the KPI dashboards tab of the frontend.' {
+                #Partial
             }
         }
 
-        observability = container 'Observability & Dashboards' 'Design-only. Heatmaps and dashboards of constellation performance per link and per geographic area, embedded in the Frontend.' {
-            #Platform
-            technology 'TBD'
+        // 2. Physical models: where the assets are and what they can do.
+        physical_models = subsystem 'Physical Models' 'Orbits, asset capabilities, propagation and the shared link and interference physics.' {
+            #Partial
+
+            orbit_model = container 'Orbit & Constellation Model' 'Today: in-process WGS-84 circular orbits rotated with GMST, rhumb-line motion of mobile terminals, line of sight and elevation (src/e2eps/geometry). Target: SGP4/OEM from Flight Dynamics, J2, cached ephemeris.' {
+                #Partial
+                technology 'Python, numpy'
+            }
+            space_model = container 'Space Segment Model' 'Satellite payload (transparent or regenerative), user and feeder antennas, ISL terminals, power budgets and scan limits. Today: capability data in the scenario catalogue.' {
+                #Partial
+            }
+            ground_model = container 'Ground Segment Model' 'Gateways and optical ground stations: antennas, G/T, power, feeder capacity. Today: capability data in the scenario catalogue.' {
+                #Partial
+            }
+            user_model = container 'User Segment & Traffic Model' 'Terminal types (fixed, maritime, aero), antennas, motion and demand per carrier. Today: scenario catalogue and plan demand; no traffic profiles.' {
+                #Partial
+            }
+            propagation_model = container 'Propagation & Atmosphere Model' 'Rain (ITU-R P.618), gases (P.676), clouds (P.840) and scintillation: attenuation time series per link from weather data.' {
+                #Target
+            }
+            link_library = container 'RF/Link Library' 'Link budget physics: EIRP, free-space loss, G/T, C/N0 and Es/N0, phased-array scan loss, power scaling; optical hop up or down. src/e2eps/link.' {
+                #Implemented, #Library
+                technology 'Python, numpy'
+            }
+            interference_library = container 'Interference Library' 'Spectral overlap, antenna discrimination, polarisation isolation, aggregation of interferers.' {
+                #Target, #Library
+            }
         }
 
-        // Emulation
-        gateway_emulator = container 'Gateway/Network Emulator' 'Design-only. Emulates gateway-side and core-network delay, loss and jitter before the E2EPS. Instantiated per link, with the link type (RF, laser, optical) taken from the scenario.' {
-            #Emulation
-            #GroundSegment
-            technology 'TBD'
-        }
-        terminal_emulator = container 'Terminal Emulator' 'Design-only. Emulates terminal-side delay, loss and jitter before the E2EPS. Instantiated per link, with the link type taken from the scenario.' {
-            #Emulation
-            #UserSegment
-            technology 'TBD'
-        }
-        spacecraft_emulator = container 'Spacecraft Segment Emulator' 'Design-only. Emulates spacecraft delay, loss and jitter (payload processing, ISL) in mode B. Instantiated per link, with the link type (RF, laser, optical) taken from the scenario.' {
-            #Emulation
-            #SpaceSegment
-            technology 'TBD'
-        }
-        demand_emulator = container 'Demand & Traffic Emulator' 'Design-only. Generates demand and traffic profiles per terminal class and region, to feed the scenario demand.' {
-            #Emulation
-            #UserSegment
-            technology 'TBD'
+        // 3. E2EPS: the end-to-end performance simulator.
+        e2eps = subsystem 'E2EPS' 'End-to-End Performance Simulator: per time step network state, SINR, MODCOD, throughput, delay and availability, reduced to KPIs.' {
+            #Partial
+
+            cli = component 'CLI' 'python -m e2eps: runs a study from JSON files and writes the KPI report. src/e2eps/cli.py.' {
+                #Implemented
+            }
+            run_manager = component 'Run Manager' 'Loads the study, runs every time step and assembles the time series. Today sequential and in-process (src/e2eps/pipeline/run.py, assembly.py, series.py). Target: fan-out of independent steps to workers, run status.' {
+                #Partial
+            }
+            constraint_validator = component 'Constraint Validator' 'Before the run: rejects tier 0 (references, overlaps) and tier 1 (line of sight, elevation, scan limit) violations, flags tier 2 (power budget). src/e2eps/validation. Target: per-step EIRP and PFD checks.' {
+                #Partial
+            }
+            plan_scheduler = component 'Plan Scheduler' 'Turns plan entries into the active carriers, beams, terminal paths and hop power at each step. src/e2eps/plan/adaptor.py.' {
+                #Implemented
+            }
+            scenario_adaptor = component 'Scenario Adaptor' 'Catalogue lookups as arrays: node index, kinds, antennas, power budgets, payload type, carriers and MODCOD tables. src/e2eps/scenario/adaptor.py.' {
+                #Implemented
+            }
+            position_adapter = component 'Position Adapter' 'Node positions per step and hop geometry (range, elevation, off-boresight angle). src/e2eps/position.' {
+                #Implemented
+            }
+            conditions_injector = component 'Conditions Injector' 'Per step: active faults, rain and atmospheric attenuation, emulator impairments.' {
+                #Target
+            }
+            network_state_builder = component 'Network State Builder' 'Radio state of every hop: EIRP with shared power, G/T, scan loss, C/N; optical hops up or down. src/e2eps/network/state.py.' {
+                #Implemented
+            }
+            interference_evaluator = component 'Interference Evaluator' 'Today: plan interference deltas (dB) per carrier, node and side (src/e2eps/interference/delta.py). Target: computed co-channel, adjacent, cross-polar, inter-beam and inter-satellite interference.' {
+                #Partial
+            }
+            performance_evaluator = component 'Performance Evaluator' 'End-to-end SINR (transparent or regenerative), ideal ACM MODCOD, airtime contention, throughput, goodput, delay. src/e2eps/evaluator, pipeline/assembly.py. Target: SLA verdict.' {
+                #Partial
+            }
+            optical_sharing = component 'Optical Sharing' 'Shares each optical link data rate among the carriers crossing it. src/e2eps/pipeline/optical.py.' {
+                #Implemented
+            }
+            kpi_aggregator = component 'KPI Aggregator' 'KPI report per run, carrier and terminal (throughput, SINR, margin, MODCOD, availability, outages, delay) and asset utilisation. src/e2eps/kpi.' {
+                #Implemented
+            }
+            results_publisher = component 'Results Publisher' 'Writes KPI time series, per-cell metrics and provenance, publishes step state.' {
+                #Target
+            }
+            perf_library = component 'e2eps-perf Library' 'Separate package: pure numpy SINR combination, MODCOD, link margin, throughput, capacity, delay, availability, contention. libs/e2eps-perf.' {
+                #Implemented, #Library
+                technology 'Python, numpy'
+            }
         }
 
-        // Libraries
-        link_library = container 'RF/Link Library' 'Pure link-budget physics behind a link-type interface (RF, optical, laser). Used by the segment link adapters.' {
-            #Library
-            technology 'Python library'
+        // 4. Planning: producing valid plans and paths.
+        planning = subsystem 'Planning' 'Generates candidate plans and checks plan validity.' {
+            #Target
+
+            mission_planner = container 'Mission Planner & Allocation' 'Generates candidate plans (carriers, beams, frequencies, power, paths) from design, demand and SLAs; ranks them in mode B.' {
+                #Target
+            }
+            path_library = container 'Path Optimisation Library' 'Candidate node paths from topology, demand and link state.' {
+                #Target, #Library
+            }
+            constraint_library = container 'Constraint Rules Library' 'Hard-constraint rules over a plan: spectrum, capability, power, geometry, regulatory masks. Today the rules live inside the E2EPS Constraint Validator.' {
+                #Partial, #Library
+            }
         }
-        path_library = container 'Path Optimisation Library' 'Pure functions: from topology, demand and link state returns candidate paths (nodes in order). Used by the Mission Planner to write paths into plans; the E2EPS does not choose paths.' {
-            #Library
-            technology 'Python library'
+
+        // 5. Emulation: network-level impairments (outside the E2EPS physical scope).
+        emulation = subsystem 'Emulation' 'Delay, loss and jitter feeds per link, calibrated from telemetry.' {
+            #Target
+
+            gateway_emulator = container 'Gateway/Network Emulator' 'Gateway and core-network delay, loss and jitter per link.' {
+                #Target
+            }
+            terminal_emulator = container 'Terminal Emulator' 'Terminal-side delay, loss and jitter per link.' {
+                #Target
+            }
+            spacecraft_emulator = container 'Spacecraft Emulator' 'Payload processing and ISL delay, loss and jitter per link.' {
+                #Target
+            }
+            demand_emulator = container 'Demand & Traffic Emulator' 'Demand and traffic profiles per terminal class and region.' {
+                #Target
+            }
+            emulator_calibrator = container 'Emulator Calibration' 'Fits emulator profiles to telemetry history, weighting recent data more.' {
+                #Target
+            }
         }
-        constraint_library = container 'Constraint Rules Library' 'Pure functions: hard-constraint rules (spectrum, capability, payload limits, power, structure, geometry) over a plan and a constraint catalogue. Shared by the Scenario Manager, Mission Planner and E2EPS.' {
-            #Library
-            technology 'Python library'
+
+        // 6. Data platform: persistence, history and reference data.
+        data_platform = subsystem 'Data Platform' 'Versioned studies, results, history and reference data.' {
+            #Target
+
+            scenario_repository = database 'Scenario & Plan Repository' 'Versioned scenarios, plans and time bases. Stand-in today: bundled example studies (frontend/public/examples) and the browser session.' {
+                #Partial
+            }
+            reference_catalogue = database 'Reference Catalogue' 'Antenna patterns, terminal and gateway types, payload capabilities, MODCOD tables, spectrum allocations and regulatory masks.' {
+                #Target
+            }
+            results_store = database 'Results & KPI Store' 'Run results, KPI time series, per-cell metrics and provenance.' {
+                #Target
+            }
+            ephemeris_cache = database 'Ephemeris Cache' 'Precomputed positions per constellation and time grid.' {
+                #Target
+            }
+            telemetry_archive = database 'Telemetry Archive' 'Production telemetry history: calibration and twin-versus-real comparison.' {
+                #Target
+            }
+            event_bus = databus 'Event Bus' 'Run lifecycle, fault and KPI-ready events, and step state streams.' {
+                #Target
+            }
         }
     }
 
-    // Users
-    systems_engineer -[rest]-> digital_twin.frontend 'Defines scenarios, demand, faults; reviews capacity and availability'
-    rf_engineer -[rest]-> digital_twin.frontend 'Supplies link budget inputs, reviews link performance'
-    network_engineer -[rest]-> digital_twin.frontend 'Supplies network configuration, reviews throughput and latency'
+    // ---- Users ----
+    systems_engineer -[http]-> digital_twin.platform.frontend 'Builds studies, runs them, reads KPIs'
+    rf_engineer -[http]-> digital_twin.platform.frontend 'Edits antennas, power and spectrum; reviews link performance'
+    network_engineer -[http]-> digital_twin.platform.frontend 'Edits carriers and paths; reviews throughput and latency'
 
-    // Platform
-    digital_twin.frontend -[rest]-> digital_twin.api_gateway 'Scenario, run and KPI requests'
-    digital_twin.api_gateway -[websocket]-> digital_twin.frontend 'Live observability telemetry'
-    digital_twin.api_gateway -[rest]-> digital_twin.scenario_manager 'Create and read scenarios'
-    digital_twin.api_gateway -[rest]-> digital_twin.scenario_generator 'Scenario design conversation'
-    digital_twin.scenario_generator -[rest]-> digital_twin.scenario_manager 'Create validated scenario'
-    digital_twin.scenario_generator -[rest]-> ai_provider 'Assistant session (Copilot adapter)'
-    digital_twin.api_gateway -[rest]-> digital_twin.orchestrator 'Start, stop and query runs'
-    digital_twin.api_gateway -[rest]-> digital_twin.data_store 'Query KPIs and results'
-    digital_twin.scenario_manager -[rest]-> digital_twin.data_store 'Persist versioned scenarios'
-    digital_twin.orchestrator -[rest]-> digital_twin.scenario_manager 'Load scenario for a run'
-    digital_twin.orchestrator -[jobQueue]-> digital_twin.e2eps 'Dispatch long simulation runs'
-    digital_twin.orchestrator -[event]-> digital_twin.event_bus 'Publish run lifecycle and fault events'
-    digital_twin.api_gateway -[stream]-> digital_twin.event_bus 'Subscribe to live telemetry'
+    // ---- Implemented (local demo) ----
+    digital_twin.platform.frontend -[file]-> digital_twin.data_platform.scenario_repository 'GET examples/<id>/{scenario,plan,time_base}.json'
+    digital_twin.platform.frontend -[http]-> digital_twin.platform.api_gateway 'POST /validate, /plan-view, /run with the study JSON'
+    digital_twin.platform.frontend -[ndjson]-> digital_twin.platform.api_gateway 'POST /assistant/stream: message and draft; progress, reply'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.constraint_validator 'validate_plan: ValidationReport'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.run_manager 'run study: KPI report and time series'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.position_adapter 'Plan view: node tracks per step'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.physical_models.orbit_model 'Plan view: orbit rings'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.platform.scenario_generator 'answer_events: progress and reply'
+    digital_twin.platform.api_gateway -[inProcess]-> digital_twin.study_contract 'Parse and validate request bodies'
+    digital_twin.platform.scenario_generator -[sdk]-> ai_provider 'Session prompt, streamed events and tool calls'
+    digital_twin.platform.scenario_generator -[inProcess]-> digital_twin.e2eps.constraint_validator 'validate_study tool'
+    digital_twin.platform.scenario_generator -[inProcess]-> digital_twin.study_contract 'Parse the proposed study'
+    digital_twin.platform.observability -[http]-> digital_twin.platform.api_gateway 'KPI report for the dashboards'
 
-    // Emulator configuration
-    digital_twin.frontend -[rest]-> digital_twin.api_gateway 'Configure emulator profiles (config tab)'
-    production_tm -[bulk]-> digital_twin.emulator_calibrator 'Historical telemetry (future)'
-    digital_twin.emulator_calibrator -[rest]-> digital_twin.scenario_manager 'Propose recency-weighted emulator profiles (future)'
+    digital_twin.e2eps.cli -[inProcess]-> digital_twin.e2eps.run_manager 'Study files: KPI report JSON'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.study_contract 'Scenario, Plan, TimeBase'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Pre-run check: reject with reasons'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.plan_scheduler 'Plan and time base: step schedule'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.position_adapter 'Nodes and steps: positions, hop geometry'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.network_state_builder 'Schedule and geometry: hop radio state'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.optical_sharing 'Optical paths: rate cap per carrier'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.performance_evaluator 'Hop states and paths: path and carrier results'
+    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.kpi_aggregator 'Time series: KPI report, asset utilisation'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.physical_models.orbit_model 'Visibility and elevation over the window'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.position_adapter 'Hop geometry for scan limits'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.network_state_builder 'Requested power per antenna (tier 2)'
+    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.scenario_adaptor 'Catalogue references (tier 0)'
+    digital_twin.e2eps.position_adapter -[inProcess]-> digital_twin.physical_models.orbit_model 'ECEF positions per node and step'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.physical_models.link_library 'Link budget per RF hop'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.scenario_adaptor 'Antennas, power budgets, payload per node'
+    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.interference_evaluator 'Interference power per hop (plan deltas)'
+    digital_twin.e2eps.scenario_adaptor -[inProcess]-> digital_twin.physical_models.space_model 'Payload and antenna capabilities'
+    digital_twin.e2eps.scenario_adaptor -[inProcess]-> digital_twin.physical_models.ground_model 'Gateway and OGS capabilities'
+    digital_twin.e2eps.scenario_adaptor -[inProcess]-> digital_twin.physical_models.user_model 'Terminal antennas, motion and demand'
+    digital_twin.e2eps.scenario_adaptor -[inProcess]-> digital_twin.study_contract 'Scenario model'
+    digital_twin.e2eps.optical_sharing -[inProcess]-> digital_twin.e2eps.perf_library 'Optical transport rate'
+    digital_twin.e2eps.performance_evaluator -[inProcess]-> digital_twin.e2eps.perf_library 'SINR, MODCOD, throughput, delay'
+    digital_twin.e2eps.kpi_aggregator -[inProcess]-> digital_twin.e2eps.perf_library 'Availability and statistics'
 
-    // Mission planning (plan-sweep mode)
-    digital_twin.orchestrator -[rest]-> digital_twin.mission_planner 'Request candidate plans'
-    digital_twin.mission_planner -[rest]-> digital_twin.scenario_manager 'Read design, demand and SLAs'
-    digital_twin.mission_planner -[bulk]-> digital_twin.data_store 'Store candidate plans, read KPIs to rank'
+    // ---- Target ----
+    systems_engineer -[rest]-> identity_provider 'Sign in'
+    digital_twin.platform.api_gateway -[rest]-> identity_provider 'Validate tokens and roles'
+    digital_twin.platform.api_gateway -[rest]-> digital_twin.platform.scenario_manager 'Create, version and read studies'
+    digital_twin.platform.api_gateway -[rest]-> digital_twin.platform.orchestrator 'Submit, cancel and query runs'
+    digital_twin.platform.api_gateway -[rest]-> digital_twin.data_platform.results_store 'Query KPIs and time series'
+    digital_twin.platform.api_gateway -[websocket]-> digital_twin.platform.frontend 'Live run progress and step state'
+    digital_twin.platform.api_gateway -[stream]-> digital_twin.data_platform.event_bus 'Subscribe to run events'
+    digital_twin.platform.scenario_generator -[rest]-> digital_twin.platform.scenario_manager 'Save an accepted proposal'
+    digital_twin.platform.scenario_manager -[sql]-> digital_twin.data_platform.scenario_repository 'Versioned studies'
+    digital_twin.platform.scenario_manager -[sql]-> digital_twin.data_platform.reference_catalogue 'Asset and spectrum references'
+    digital_twin.platform.scenario_manager -[targetCall]-> digital_twin.planning.constraint_library 'Validate on save'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.platform.scenario_manager 'Load study snapshot'
+    digital_twin.platform.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job: study snapshot, window, step'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.planning.mission_planner 'Request candidate plans (mode B)'
+    digital_twin.platform.orchestrator -[stream]-> digital_twin.data_platform.event_bus 'Run lifecycle and fault events'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.gateway_emulator 'Start per link with its profile'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.terminal_emulator 'Start per link with its profile'
+    digital_twin.platform.orchestrator -[rest]-> digital_twin.emulation.spacecraft_emulator 'Start per link with its profile'
+    digital_twin.platform.observability -[sql]-> digital_twin.data_platform.results_store 'Per-link and per-area metrics'
 
-    // Models
-    digital_twin.orbit_model -[bulk]-> digital_twin.data_store 'Cache ephemeris'
-    digital_twin.e2eps -[bulk]-> digital_twin.data_store 'Write KPI results'
-    digital_twin.e2eps -[stream]-> digital_twin.event_bus 'Publish time-step state and KPIs'
-    digital_twin.e2eps -[grpc]-> digital_twin.orbit_model 'Get ephemeris and visibility'
-    digital_twin.e2eps -[inProcess]-> digital_twin.space_model 'Evaluate space segment'
-    digital_twin.e2eps -[inProcess]-> digital_twin.ground_model 'Evaluate ground segment'
-    digital_twin.e2eps -[inProcess]-> digital_twin.user_model 'Evaluate demand and traffic'
-    digital_twin.space_model -[inProcess]-> digital_twin.link_library 'Link budget (ISL, access beams)'
-    digital_twin.ground_model -[inProcess]-> digital_twin.link_library 'Link budget (feeder links)'
-    digital_twin.user_model -[inProcess]-> digital_twin.link_library 'Link budget (user links)'
+    digital_twin.e2eps.run_manager -[targetCall]-> digital_twin.e2eps.conditions_injector 'Step task'
+    digital_twin.e2eps.conditions_injector -[targetCall]-> digital_twin.physical_models.propagation_model 'Attenuation per link and step'
+    digital_twin.e2eps.conditions_injector -[targetCall]-> digital_twin.e2eps.network_state_builder 'Faults and extra losses per hop'
+    digital_twin.e2eps.interference_evaluator -[targetCall]-> digital_twin.physical_models.interference_library 'Overlap, discrimination, aggregation'
+    digital_twin.e2eps.interference_evaluator -[targetCall]-> digital_twin.e2eps.position_adapter 'Geometry of interfering links'
+    digital_twin.e2eps.constraint_validator -[targetCall]-> digital_twin.planning.constraint_library 'Shared rules'
+    digital_twin.e2eps.kpi_aggregator -[targetCall]-> digital_twin.e2eps.results_publisher 'KPI report and series'
+    digital_twin.e2eps.results_publisher -[bulk]-> digital_twin.data_platform.results_store 'KPI time series, metrics, provenance'
+    digital_twin.e2eps.results_publisher -[stream]-> digital_twin.data_platform.event_bus 'Step state, run complete'
+    digital_twin.physical_models.orbit_model -[feed]-> flight_dynamics 'TLE and OEM ephemeris'
+    digital_twin.physical_models.orbit_model -[bulk]-> digital_twin.data_platform.ephemeris_cache 'Cached positions'
+    digital_twin.physical_models.propagation_model -[feed]-> weather_data 'Rain and cloud fields'
+    digital_twin.physical_models.space_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Payload and antenna types'
+    digital_twin.physical_models.ground_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Gateway and OGS types'
+    digital_twin.physical_models.user_model -[sql]-> digital_twin.data_platform.reference_catalogue 'Terminal types'
+    digital_twin.data_platform.reference_catalogue -[feed]-> spectrum_db 'Allocations and regulatory masks'
 
-    // Emulation
-    digital_twin.demand_emulator -[rest]-> digital_twin.scenario_manager 'Provide demand and traffic profiles'
-    digital_twin.orchestrator -[stream]-> digital_twin.gateway_emulator 'Start per link with profile and link type from scenario'
-    digital_twin.orchestrator -[stream]-> digital_twin.terminal_emulator 'Start per link with profile and link type from scenario'
-    digital_twin.orchestrator -[stream]-> digital_twin.spacecraft_emulator 'Start per link with profile and link type from scenario (mode B)'
-    digital_twin.gateway_emulator -[stream]-> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
-    digital_twin.terminal_emulator -[stream]-> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
-    digital_twin.spacecraft_emulator -[stream]-> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
+    digital_twin.planning.mission_planner -[rest]-> digital_twin.platform.scenario_manager 'Read design, demand and SLAs; save plans'
+    digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.path_library 'Candidate paths'
+    digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.constraint_library 'Only valid plans'
+    digital_twin.planning.mission_planner -[sql]-> digital_twin.data_platform.results_store 'Read KPIs to rank plans'
+    digital_twin.planning.mission_planner -[feed]-> network_management 'Import operational plans'
 
-    // Observability
-    digital_twin.frontend -[rest]-> digital_twin.observability 'Embed dashboards and heatmaps'
-    digital_twin.observability -[rest]-> digital_twin.data_store 'Query per-link and per-area metrics'
-
-    // E2EPS internals (C3)
-    digital_twin.orchestrator -[jobQueue]-> digital_twin.e2eps.run_manager 'Run job'
-    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Pre-run: validate plan and geometry over the window'
-    digital_twin.e2eps.run_manager -[event]-> digital_twin.orchestrator 'Run status and validation report (rejection reasons)'
-    digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.conditions_injector 'Step task'
-    digital_twin.e2eps.conditions_injector -[inProcess]-> digital_twin.e2eps.network_state_builder 'Faults and impairments at step'
-    digital_twin.e2eps.network_state_builder -[grpc]-> digital_twin.orbit_model 'Positions at step'
-    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.link_library 'Link budget'
-    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.constraint_validator 'Per step: shared power, EIRP and PFD checks'
-    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.constraint_library 'Evaluate rules'
-    digital_twin.e2eps.constraint_validator -[inProcess]-> digital_twin.e2eps.results_publisher 'Violations per step'
-    digital_twin.mission_planner -[inProcess]-> digital_twin.constraint_library 'Generate only valid plans'
-    digital_twin.scenario_manager -[inProcess]-> digital_twin.constraint_library 'Validate scenario and plan on save (tier 0)'
-    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.interference_evaluator 'Geometry, power and gains per carrier hop'
-    digital_twin.e2eps.interference_evaluator -[inProcess]-> digital_twin.e2eps.interference_library 'Overlap, discrimination, aggregation'
-    digital_twin.e2eps.interference_evaluator -[inProcess]-> digital_twin.e2eps.path_resolver 'Interference per hop'
-    digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.path_resolver 'Graph and link state'
-    digital_twin.e2eps.path_resolver -[inProcess]-> digital_twin.e2eps.performance_sla_evaluator 'Carrier paths with link state'
-    digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.perf_library 'Capacity, throughput, delay, availability'
-    digital_twin.e2eps.performance_sla_evaluator -[inProcess]-> digital_twin.e2eps.results_publisher 'Step result'
-    digital_twin.e2eps.results_publisher -[bulk]-> digital_twin.data_store 'KPIs, metrics, provenance'
-    digital_twin.e2eps.results_publisher -[stream]-> digital_twin.event_bus 'Time-step state'
-    digital_twin.e2eps.results_publisher -[inProcess]-> digital_twin.e2eps.run_manager 'Run complete'
-    digital_twin.mission_planner -[inProcess]-> digital_twin.path_library 'Select carrier paths for the plan'
+    digital_twin.emulation.gateway_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
+    digital_twin.emulation.terminal_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
+    digital_twin.emulation.spacecraft_emulator -[stream]-> digital_twin.e2eps.conditions_injector 'Delay, loss and jitter per link'
+    digital_twin.emulation.demand_emulator -[rest]-> digital_twin.platform.scenario_manager 'Demand and traffic profiles'
+    digital_twin.emulation.emulator_calibrator -[sql]-> digital_twin.data_platform.telemetry_archive 'Telemetry history'
+    digital_twin.emulation.emulator_calibrator -[rest]-> digital_twin.platform.scenario_manager 'Calibrated emulator profiles'
+    digital_twin.data_platform.telemetry_archive -[feed]-> production_tm 'Ingest telemetry'
+    digital_twin.platform.observability -[sql]-> digital_twin.data_platform.telemetry_archive 'Twin versus real comparison'
 }

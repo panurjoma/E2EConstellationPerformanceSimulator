@@ -3,15 +3,14 @@
 // Declare every #Tag here before using it in a model.
 
 specification {
-    color person_amber #C46A00
-    color system_cyan #0A88D1
+    color person_indigo #3949AB
     color system_navy #0B2D4D
     color ext_gray #999999
 
     element person {
         style {
             shape person
-            color person_amber
+            color person_indigo
         }
     }
     element system {
@@ -22,6 +21,12 @@ specification {
     element externalSystem {
         style {
             color ext_gray
+        }
+    }
+    // A group of containers with one responsibility inside the Digital Twin (ADR-E2EPS-043).
+    element subsystem {
+        style {
+            color slate
         }
     }
     element container
@@ -41,25 +46,96 @@ specification {
     deploymentNode node
     deploymentNode service
 
+    // Implementation status (ADR-E2EPS-043). Every Digital Twin element carries exactly one.
+    tag Implemented {
+        color #2E7D32
+    }
+    tag Partial {
+        color #C77700
+    }
+    tag Target {
+        color #8A8A8A
+    }
     tag External
-    tag Proposed
-    tag Accepted
-    tag SpaceSegment
-    tag GroundSegment
-    tag UserSegment
-    tag Platform
-    tag Model
-    tag Emulation
     tag Library
 
-    relationship rest { technology 'HTTP+JSON' }
-    relationship https { technology 'HTTPS' }
-    relationship file { technology 'File exchange' }
-    relationship inProcess { technology 'In-process call' }
-    relationship grpc { technology 'gRPC' }
-    relationship websocket { technology 'WebSocket' }
-    relationship jobQueue { technology 'Async job queue' }
-    relationship stream { technology 'Redis Streams' }
-    relationship event { technology 'Event bus' }
-    relationship bulk { technology 'Parquet files' }
+    // Solid lines: implemented today (local demo).
+    relationship http {
+        technology 'HTTP+JSON'
+        line solid
+    }
+    relationship ndjson {
+        technology 'HTTP NDJSON stream'
+        line solid
+    }
+    relationship sdk {
+        technology 'Copilot SDK (JSON-RPC)'
+        line solid
+    }
+    relationship inProcess {
+        technology 'In-process call'
+        line solid
+    }
+    relationship file {
+        technology 'JSON files'
+        line solid
+    }
+    relationship dev {
+        technology 'Developer tooling'
+        line solid
+    }
+
+    // Dashed lines: target design, not implemented.
+    relationship rest {
+        technology 'HTTP+JSON'
+        line dashed
+    }
+    relationship grpc {
+        technology 'gRPC'
+        line dashed
+    }
+    relationship websocket {
+        technology 'WebSocket'
+        line dashed
+    }
+    relationship jobQueue {
+        technology 'Async job queue'
+        line dashed
+    }
+    relationship stream {
+        technology 'Event stream'
+        line dashed
+    }
+    relationship sql {
+        technology 'SQL'
+        line dashed
+    }
+    relationship bulk {
+        technology 'Parquet files (object storage)'
+        line dashed
+    }
+    relationship feed {
+        technology 'External data feed'
+        line dashed
+    }
+    relationship targetCall {
+        technology 'In-process call (target)'
+        line dashed
+    }
+}
+
+global {
+    // Colours every Digital Twin element by implementation status.
+    styleGroup status {
+        style element.tag = #Implemented {
+            color green
+        }
+        style element.tag = #Partial {
+            color amber
+        }
+        style element.tag = #Target {
+            color gray
+            border dashed
+        }
+    }
 }
