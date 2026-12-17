@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-17 |
 | Active issue | #25 Scenario generator assistant in the Study builder (then back to #24, paused) |
 | Active branch | `25-scenario-assistant` (from `24-architecture-refresh`, which only adds the #24 plan to this file) |
-| Open PR | #25 PR (see Issue #25 scope), to `main`; #24 resumes on `24-architecture-refresh` after it merges |
+| Open PR | #26 (closes #25), to `main`; #24 resumes on `24-architecture-refresh` after it merges |
 | Previous | #23 merged (#18 PR 5, closes #18): Study builder tab and branding; #8, #9 and #10 closed as not planned (no implementation); #22 merged (#18 PR 4): single path per terminal, carrier highlight, mounted tabs, KPI and asset multi-select; #21 merged (#18 PR 3): KPI dashboards tab and optical link capacity sharing; #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
@@ -147,7 +147,7 @@ All seven items (evaluator, scenario catalogue, position provider, Network State
 
 Simple Constraint Validator merged in #17 (ADR-E2EPS-033). See the Done table and the validator details.
 
-## Issue #25 scope (done, PR open)
+## Issue #25 scope (done, PR #26 open)
 
 A text box in the Study builder sends requests to a Copilot agent behind the API, which proposes studies in the API format. Decisions confirmed by the user (2026-12-17): proposals show a **Load into builder** button; model `claude-sonnet-5.5`; the SDK in an optional Poetry group; read-only tools plus `validate_study`.
 - [x] 1. pydantic 2.5.3 → 2.11.10 (SDK requirement) and the optional `assistant` group with `github-copilot-sdk` 1.0.35; `make e2eps-install-assistant`.
@@ -155,7 +155,7 @@ A text box in the Study builder sends requests to a Copilot agent behind the API
 - [x] 3. `POST /assistant` and `POST /assistant/reset` (503 when unavailable; agent closed on shutdown).
 - [x] 4. Frontend assistant panel in the Study builder (conversation, busy state, proposal summary, Load into builder, New conversation).
 - [x] 5. Live check: a request on the 24-satellite example produced a valid proposal loaded into the draft (about 2 minutes, since the whole study is re-emitted); reset works.
-- [x] 6. ADR-042, TDD, README and this file. Open the PR (closes #25).
+- [x] 6. ADR-042, TDD, README and this file. PR #26 opened (closes #25).
 
 ## Issue #24 scope (binding checklist, in order)
 
