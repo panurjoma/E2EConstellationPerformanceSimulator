@@ -2,8 +2,9 @@
 (ADR-E2EPS-031).
 
 Pipeline: validate the plan (ADR-E2EPS-033), schedule it onto steps, sum the RF power of every transmitting antenna,
-build each path's radio state from node positions, evaluate paths, carriers and terminals per entry, assemble
-run-length series per carrier and aggregate KPIs. Positions come from a ``PositionProvider``; the in-process Keplerian
+build each path's radio state from node positions, evaluate paths, carriers and terminals per entry, share each
+optical link's data rate among the carriers crossing it (ADR-E2EPS-039), assemble run-length series per carrier and
+aggregate KPIs. Positions come from a ``PositionProvider``; the in-process Keplerian
 provider is the default.
 """
 
@@ -20,6 +21,7 @@ from e2eps.kpi.stats import DEFAULT_PERCENTILES
 from e2eps.kpi.usage import UsageSeries, asset_usage
 from e2eps.network.state import InterfaceKey, build_entry_inputs, rf_power_w
 from e2eps.pipeline.assembly import EntryBlock, member_ids, run_demand, run_entry_index, run_performance, run_scheduled
+from e2eps.pipeline.optical import share_optical_capacity
 from e2eps.plan.adaptor import EntrySchedule, schedule_plan, step_offsets_s
 from e2eps.plan.models import Plan, TimeBase
 from e2eps.position.provider import PositionProvider, keplerian_provider
@@ -139,6 +141,7 @@ def run_simulation(
         evaluate_entry(schedule, scenario=scenario, provider=provider, offsets_s=offsets, rf_power=rf_power)
         for schedule in schedules
     ]
+    performances = share_optical_capacity(schedules, performances=performances, scenario=scenario, step_count=offsets.size)
     carriers = carrier_runs(schedules, performances=performances, step_count=offsets.size)
     assets = tuple(asset_usage(schedules, performances=performances, scenario=scenario, step_count=offsets.size))
     kpis = kpi_report(

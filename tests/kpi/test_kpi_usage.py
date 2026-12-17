@@ -11,22 +11,24 @@ from e2eps.kpi.usage import (
     Resource,
     UsageSeries,
     _add,
+    _empty_optical_usage,
     _empty_usage,
     _hop_sides,
     _key,
+    _optical_link_keys,
     _optical_usage,
-    _resources,
     _rf_usage,
     asset_usage,
     capacity_of,
     carrier_masks,
     node_ports,
+    optical_port,
     port_of,
 )
 from e2eps.plan.adaptor import EntrySchedule, PathTopology, TerminalSchedule
 from e2eps.plan.models import InterferenceMode
 from e2eps.scenario.adaptor import hop_link
-from e2eps.scenario.models import Scenario
+from e2eps.scenario.models import RfAntenna, Scenario
 
 STEPS = 4
 TX, RX = Direction.TX, Direction.RX
@@ -104,10 +106,14 @@ def performances() -> list[TerminalPerformance]:
     ]
 
 
+def test_optical_port_names_the_peer() -> None:
+    assert optical_port("sat2") == "optical:sat2"
+
+
 def test_port_of_hops(scenario: Scenario) -> None:
-    assert port_of("sat1", link=hop_link(scenario.node("sat1"), scenario.node("ut1"))) == "user"
-    assert port_of("gw1", link=hop_link(scenario.node("gw1"), scenario.node("sat1"))) == "feeder"
-    assert port_of("sat1", link=hop_link(scenario.node("sat1"), scenario.node("sat2"))) == OPTICAL_PORT
+    assert port_of("sat1", link=hop_link(scenario.node("sat1"), scenario.node("ut1")), peer="ut1") == "user"
+    assert port_of("gw1", link=hop_link(scenario.node("gw1"), scenario.node("sat1")), peer="sat1") == "feeder"
+    assert port_of("sat1", link=hop_link(scenario.node("sat1"), scenario.node("sat2")), peer="sat2") == "optical:sat2"
 
 
 def test_node_ports_of_assets_only(scenario: Scenario) -> None:
@@ -118,23 +124,18 @@ def test_node_ports_of_assets_only(scenario: Scenario) -> None:
 
 
 def test_capacity_of_each_resource(scenario: Scenario, reuse_scenario: Scenario) -> None:
-    sat1 = node_ports(scenario.node("sat1"))
-    assert capacity_of(sat1["user"], resource=POWER) == 200.0
-    assert np.isnan(capacity_of(sat1["user"], resource=BANDWIDTH))
-    assert capacity_of(node_ports(reuse_scenario.node("sat1"))["user"], resource=BANDWIDTH) == 500e6
-    assert capacity_of(sat1[OPTICAL_PORT], resource=THROUGHPUT) == 4 * 10e9
+    user, reuse_user = node_ports(scenario.node("sat1"))["user"], node_ports(reuse_scenario.node("sat1"))["user"]
+    assert isinstance(user, RfAntenna) and isinstance(reuse_user, RfAntenna)
+    assert capacity_of(user, resource=POWER) == 200.0
+    assert np.isnan(capacity_of(user, resource=BANDWIDTH))
+    assert capacity_of(reuse_user, resource=BANDWIDTH) == 500e6
 
 
-def test_resources_per_interface_type(scenario: Scenario) -> None:
-    sat1 = node_ports(scenario.node("sat1"))
-    assert _resources(sat1["user"]) == ((TX, POWER), (TX, BANDWIDTH), (RX, BANDWIDTH))
-    assert _resources(sat1[OPTICAL_PORT]) == ((TX, THROUGHPUT), (RX, THROUGHPUT))
-
-
-def test_empty_usage_lists_every_asset_interface_at_zero(scenario: Scenario) -> None:
+def test_empty_usage_lists_every_rf_antenna_at_zero(scenario: Scenario) -> None:
     usage = _empty_usage(scenario, step_count=STEPS)
 
-    assert len(usage) == 3 + 2 + 2 * 8
+    assert len(usage) == 3 + 2 * 6
+    assert {key.resource for key in usage} == {POWER, BANDWIDTH}
     assert {key.node_kind for key in usage} == {"gateway", "satellite"}
     assert all(series.used.tolist() == [0.0] * STEPS for series in usage.values())
 
@@ -154,7 +155,7 @@ def test_carrier_masks_per_rf_side_and_carrier(reuse_scenario: Scenario, schedul
     masks = carrier_masks(schedules, scenario=reuse_scenario, step_count=STEPS)
 
     assert ("sat2", "feeder", RX) not in masks
-    assert ("ogs1", OPTICAL_PORT, TX) not in masks
+    assert ("ogs1", "optical:sat1", TX) not in masks
     assert set(masks[("sat1", "user", TX)]) == {"c1", "c2"}
     assert masks[("sat1", "user", TX)]["c2"].tolist() == [False, False, True, True]
     assert masks[("ut1", "user", RX)]["c1"].tolist() == [False, True, True, False]
@@ -177,15 +178,32 @@ def test_rf_usage_from_primary_paths_counting_each_carrier_once(reuse_scenario: 
     assert _used(usage, reuse_scenario, "sat2", "feeder", RX, BANDWIDTH) == [0.0] * STEPS
 
 
+def test_optical_link_keys_at_both_ends(scenario: Scenario) -> None:
+    tx, rx = _optical_link_keys("ogs1", "sat1", scenario=scenario)
+
+    assert tx == AssetKey(node_kind="gateway", node_id="ogs1", port="optical:sat1", direction=TX, resource=THROUGHPUT)
+    assert rx == AssetKey(node_kind="satellite", node_id="sat1", port="optical:ogs1", direction=RX, resource=THROUGHPUT)
+
+
+def test_empty_optical_usage_lists_each_plan_link_against_its_data_rate(
+    scenario: Scenario, schedules: list[EntrySchedule]
+) -> None:
+    usage: dict[AssetKey, UsageSeries] = {}
+    _empty_optical_usage(usage, schedules, scenario=scenario, step_count=STEPS)
+
+    assert set(usage) == set(_optical_link_keys("ogs1", "sat1", scenario=scenario))
+    assert all(series.capacity == 10e9 and not series.used.any() for series in usage.values())
+
+
 def test_optical_usage_follows_the_serving_path(
     scenario: Scenario, schedules: list[EntrySchedule], performances: list[TerminalPerformance]
 ) -> None:
-    usage = _empty_usage(scenario, step_count=STEPS)
+    usage: dict[AssetKey, UsageSeries] = {}
+    _empty_optical_usage(usage, schedules, scenario=scenario, step_count=STEPS)
     _optical_usage(usage, schedules, performances=performances, scenario=scenario)
 
-    assert _used(usage, scenario, "ogs1", OPTICAL_PORT, TX, THROUGHPUT) == [0.0, 0.0, 4e9, 0.0]
-    assert _used(usage, scenario, "sat1", OPTICAL_PORT, RX, THROUGHPUT) == [0.0, 0.0, 4e9, 0.0]
-    assert _used(usage, scenario, "sat1", OPTICAL_PORT, TX, THROUGHPUT) == [0.0] * STEPS
+    assert _used(usage, scenario, "ogs1", "optical:sat1", TX, THROUGHPUT) == [0.0, 0.0, 4e9, 0.0]
+    assert _used(usage, scenario, "sat1", "optical:ogs1", RX, THROUGHPUT) == [0.0, 0.0, 4e9, 0.0]
 
 
 def test_asset_usage_is_sorted_and_complete(
@@ -194,9 +212,9 @@ def test_asset_usage_is_sorted_and_complete(
     series = asset_usage(schedules, performances=performances, scenario=reuse_scenario, step_count=STEPS)
 
     keys = [item.key for item in series]
-    assert keys == sorted(keys) and len(keys) == 21
+    assert keys == sorted(keys) and len(keys) == 15 + 2
     by_key = {item.key: item for item in series}
-    assert by_key[_key(reuse_scenario, "ogs1", port=OPTICAL_PORT, direction=TX, resource=THROUGHPUT)].used[2] == 4e9
+    assert by_key[_key(reuse_scenario, "ogs1", port="optical:sat1", direction=TX, resource=THROUGHPUT)].used[2] == 4e9
     assert by_key[_key(reuse_scenario, "sat1", port="user", direction=TX, resource=BANDWIDTH)].capacity == 500e6
     with pytest.raises(ValueError):
         asset_usage(schedules, performances=performances[:1], scenario=reuse_scenario, step_count=STEPS)

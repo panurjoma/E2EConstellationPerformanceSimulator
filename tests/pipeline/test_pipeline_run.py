@@ -96,3 +96,17 @@ def test_run_simulation_uses_the_given_position_provider(
     assert calls
     assert result.kpis.percentiles == (50.0,)
     assert np.isfinite(result.kpis.run.available_fraction)
+
+
+def test_run_simulation_flags_and_holds_a_slow_optical_link(golden_plan: Plan, golden_time_base: TimeBase) -> None:
+    raw = _load("scenario.json")
+    ogs = next(node for node in raw["nodes"] if node["id"] == "ogs1")
+    ogs["optical_terminal"] = ogs["optical_terminal"] | {"data_rate_bps": 200e6}
+
+    result = run_simulation(golden_plan, Scenario.model_validate(raw), golden_time_base)
+
+    validation = result.kpis.validation
+    assert validation is not None and validation.valid
+    assert validation.counts.get("optical_capacity") == 1
+    optical = [item for item in result.assets if item.key.port.startswith("optical:")]
+    assert optical and all(item.capacity == 200e6 and item.used.max() <= 200e6 + 1e-6 for item in optical)
