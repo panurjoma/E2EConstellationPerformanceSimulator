@@ -283,6 +283,7 @@ Decisions confirmed by the user (record in the ADRs named below):
 - **Computed co-frequency interference** (deferred from #14 item 5): co-frequency carriers at the same receiver add to I, with antenna discrimination; fills the computed term of ADR-E2EPS-028. Until then only the plan deltas are accepted (`delta_only`, ADR-E2EPS-034).
 - **Full Constraint Validator:** spectrum, capability, EIRP and PFD rules (ADR-E2EPS-014).
 - **Results & Metrics Publisher**, **AI-assisted Scenario Generator** and the **rest of the demo frontend** (closed without implementation as #8, #9 and #10). The scenario assistant (#25, ADR-E2EPS-042) covers part of the generator interactively.
+- **Frequency switch on RF hops:** a carrier has one `center_frequency_hz` today, used on every RF hop. Support a different uplink and downlink frequency per hop (frequency translation at the satellite, for example Ka 30 GHz up and 20 GHz down), so the link budget, the spectrum checks and the interference deltas use each hop's own frequency.
 - **Scenario assistant:** JSON patch proposals instead of the whole study (faster and cheaper on large studies), streamed replies.
 - **Deployment:** Docker Compose or Kubernetes for the API and frontend; Orbit Model as a gRPC service (ADR-E2EPS-032).
 
