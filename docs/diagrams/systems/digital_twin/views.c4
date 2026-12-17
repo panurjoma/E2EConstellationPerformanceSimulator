@@ -1,159 +1,287 @@
+// Digital Twin views (ADR-E2EPS-043). Every view applies the `status` style group:
+// green = implemented, amber = partial (simplified stand-in), grey dashed = target. Dashed lines are target interfaces.
+
 views {
-    view e2eps_context of digital_twin {
-        title 'Digital Twin - System Context (L1)'
-        description 'The Digital Twin, its users, and the E2EPS it contains.'
+
+    // ---------- Big picture ----------
+
+    view dt_context of digital_twin {
+        title '1. Digital Twin - System Context (L1)'
+        description 'Users and external systems of the Digital Twin. Grey dashed: not integrated yet.'
 
         include *
-
+        global style status
         autoLayout TopBottom
     }
 
-    view digital_twin_containers of digital_twin {
-        title 'Digital Twin - Containers (L2)'
-        description 'Platform, models, emulators and libraries of the Digital Twin.'
+    view dt_subsystems of digital_twin {
+        title '2. Digital Twin - Subsystems (big picture)'
+        description 'Six subsystems and the shared Study Contract. Colour shows how much of each is implemented.'
 
         include *
-        include digital_twin.*
-
+        global style status
         autoLayout LeftRight
     }
 
-    view platform_flow of digital_twin {
-        title 'Digital Twin - Platform and Control (L2)'
-        description 'Frontend to API Gateway to platform services.'
+    view dt_containers of digital_twin {
+        title '3. Digital Twin - Containers, full design (L2)'
+        description 'Every container of the target design, grouped by subsystem and coloured by status. Solid lines exist today; dashed lines are target interfaces.'
 
-        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.scenario_generator, ai_provider, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.orchestrator, digital_twin.data_store, digital_twin.event_bus, systems_engineer
-
+        include
+            digital_twin.study_contract,
+            digital_twin.platform.*,
+            digital_twin.physical_models.*,
+            digital_twin.e2eps,
+            digital_twin.planning.*,
+            digital_twin.emulation.*,
+            digital_twin.data_platform.*,
+            ai_provider, production_tm, flight_dynamics, network_management, spectrum_db, weather_data, identity_provider,
+            systems_engineer
+        global style status
         autoLayout LeftRight
     }
 
-    view model_flow of digital_twin {
-        title 'Digital Twin - Models and Libraries (L2)'
-        description 'E2EPS composition: segment models, libraries and emulators.'
+    view dt_containers_implemented of digital_twin {
+        title '4. Digital Twin - Containers as implemented (local demo)'
+        description 'Only what exists today: the workbench, the API, the assistant, the E2EPS and the physics it uses in-process.'
 
-        include digital_twin.e2eps, digital_twin.orbit_model, digital_twin.space_model, digital_twin.ground_model, digital_twin.user_model, digital_twin.link_library, digital_twin.path_library, digital_twin.constraint_library, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator, digital_twin.data_store, digital_twin.event_bus
-
+        include
+            digital_twin.study_contract,
+            digital_twin.platform.*,
+            digital_twin.physical_models.*,
+            digital_twin.e2eps,
+            digital_twin.planning.*,
+            digital_twin.data_platform.*,
+            ai_provider,
+            systems_engineer
+        exclude * where tag is #Target
+        global style status
         autoLayout LeftRight
     }
 
-    view solution_architecture of digital_twin {
-        title 'Digital Twin - Solution Architecture'
-        description 'Simplest end-to-end picture: users, control, evaluation (E2EPS), data and design-only emulation.'
-
-        include systems_engineer, rf_engineer, network_engineer
-        include digital_twin.frontend, digital_twin.api_gateway, digital_twin.orchestrator, digital_twin.scenario_manager, digital_twin.mission_planner, digital_twin.emulator_calibrator, production_tm, digital_twin.e2eps, digital_twin.data_store, digital_twin.gateway_emulator, digital_twin.terminal_emulator, digital_twin.spacecraft_emulator, digital_twin.demand_emulator
-
-        autoLayout LeftRight
-    }
+    // ---------- E2EPS ----------
 
     view e2eps_components of digital_twin.e2eps {
-        title 'E2EPS - Software Architecture (C3)'
-        description 'Internal components and libraries. Time steps are independent and run in parallel.'
+        title '5. E2EPS - Components, full design (C3)'
+        description 'All E2EPS components and their neighbours, coloured by status. Dashed: target components and interfaces (conditions, computed interference, results publishing, job queue).'
 
         include *
-        include digital_twin.orbit_model, digital_twin.link_library, digital_twin.constraint_library, digital_twin.data_store, digital_twin.event_bus, digital_twin.orchestrator
+        global style status
+        autoLayout TopBottom
+    }
 
+    view e2eps_components_implemented of digital_twin.e2eps {
+        title '6. E2EPS - Components as implemented (C3)'
+        description 'The Python package e2eps and the e2eps-perf library as they run today, in-process behind the CLI and the demo API.'
+
+        include *
+        exclude * where tag is #Target
+        global style status
+        autoLayout TopBottom
+    }
+
+    dynamic view e2eps_run_implemented {
+        title '7. E2EPS - One run as implemented, with the data exchanged'
+        description 'POST /run or python -m e2eps run: the whole window is evaluated as numpy arrays (steps x elements), carrier entry by entry.'
+
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.run_manager 'StudyRequest: Scenario, Plan, TimeBase (JSON)'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'validate_plan: ValidationReport (rejects with violations)'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.plan_scheduler 'schedule_plan: EntrySchedule per plan entry (steps, terminal paths, hop power)'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.position_adapter 'keplerian_provider: NodeStates (ECEF position, velocity) per step'
+        digital_twin.e2eps.position_adapter -[inProcess]-> digital_twin.physical_models.orbit_model 'Circular orbits, terminal motion, WGS-84'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.network_state_builder 'build_entry_inputs: PathInputs (C, N, I per hop and step)'
+        digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.scenario_adaptor 'HopLink, antennas, power budgets, payload'
+        digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.physical_models.link_library 'EIRP, path loss, G/T: C/N0 and Es/N0'
+        digital_twin.e2eps.network_state_builder -[inProcess]-> digital_twin.e2eps.interference_evaluator 'Plan deltas: interference power per hop'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.performance_evaluator 'evaluate_path, evaluate_terminals: PathPerformance, TerminalPerformance'
+        digital_twin.e2eps.performance_evaluator -[inProcess]-> digital_twin.e2eps.perf_library 'SINR combination, ACM MODCOD, contention, delay'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.optical_sharing 'share_optical_capacity: terminal throughput capped by optical links'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.kpi_aggregator 'kpi_report, asset_usage: KpiReport, UsageSeries'
+        digital_twin.platform.api_gateway <- digital_twin.e2eps.run_manager 'RunResponse: KpiReport and RunSeries (per-step JSON series)' {
+            line solid
+        }
+
+        global style status
         autoLayout LeftRight
     }
 
-    dynamic view e2eps_run_workflow {
-        title 'E2EPS - Run Workflow (Dynamic)'
-        description 'One run: static configuration in, independent time steps through the pipeline, reduced KPIs and metrics out.'
+    dynamic view e2eps_run_target {
+        title '8. E2EPS - One run in the target design'
+        description 'The Orchestrator queues the run, steps fan out to workers with injected conditions and computed interference, and results go to the store and the event bus.'
 
-        digital_twin.orchestrator -> digital_twin.e2eps.run_manager 'Run job: scenario snapshot, plan, impairment profiles, window and step'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.constraint_validator 'Pre-run: static and geometry validation (reject with reasons)'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.conditions_injector 'Step task (one per time step, parallel)'
-        digital_twin.e2eps.conditions_injector -> digital_twin.e2eps.network_state_builder 'Active faults, sampled delay, loss, jitter, attenuation per link'
-        digital_twin.e2eps.network_state_builder -> digital_twin.orbit_model 'Positions and visibility at step'
-        digital_twin.e2eps.network_state_builder -> digital_twin.link_library 'Link budget per link'
-        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.constraint_validator 'Per step: shared power, EIRP and PFD checks'
-        digital_twin.e2eps.constraint_validator -> digital_twin.constraint_library 'Evaluate hard-constraint rules'
-        digital_twin.e2eps.constraint_validator -> digital_twin.e2eps.results_publisher 'Violations per step'
-        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.interference_evaluator 'Geometry, power and gains per carrier hop'
-        digital_twin.e2eps.interference_evaluator -> digital_twin.e2eps.interference_library 'Overlap, discrimination, aggregation'
-        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.path_resolver 'Graph and link state'
-        digital_twin.e2eps.interference_evaluator -> digital_twin.e2eps.path_resolver 'Interference per hop (computed or plan delta)'
-        digital_twin.e2eps.path_resolver -> digital_twin.e2eps.performance_sla_evaluator 'Carrier paths with link state'
-        digital_twin.e2eps.performance_sla_evaluator -> digital_twin.e2eps.perf_library 'Capacity, throughput, delay, availability'
-        digital_twin.e2eps.performance_sla_evaluator -> digital_twin.e2eps.results_publisher 'Step result and SLA verdict'
-        digital_twin.e2eps.results_publisher -> digital_twin.data_store 'KPIs, per-link and per-area metrics, provenance'
-        digital_twin.e2eps.results_publisher -> digital_twin.event_bus 'Time-step state'
-        digital_twin.e2eps.run_manager -> digital_twin.orchestrator 'Run status, validation report or KPIs ready'
+        digital_twin.platform.orchestrator -> digital_twin.e2eps.run_manager 'Run job: study snapshot, whole window or a block of steps'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.constraint_validator 'Pre-run validation over the window'
+        digital_twin.e2eps.constraint_validator -> digital_twin.planning.constraint_library 'Shared rules, regulatory masks'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.conditions_injector 'Steps of the job (whole run or a block)'
+        digital_twin.e2eps.conditions_injector -> digital_twin.physical_models.propagation_model 'Rain, gas, cloud attenuation per link'
+        digital_twin.e2eps.conditions_injector -> digital_twin.data_platform.impairment_profiles 'Emulator delay, loss and jitter for the block'
+        digital_twin.e2eps.conditions_injector -> digital_twin.e2eps.network_state_builder 'Faults and extra losses per hop'
+        digital_twin.e2eps.position_adapter -> digital_twin.data_platform.ephemeris_cache 'Ephemeris arrays precomputed for the run'
+        digital_twin.e2eps.network_state_builder -> digital_twin.e2eps.interference_evaluator 'Carrier, power and geometry of every hop'
+        digital_twin.e2eps.interference_evaluator -> digital_twin.physical_models.interference_library 'Computed C/I per hop'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.performance_evaluator 'SINR, MODCOD, throughput, SLA verdict'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.kpi_aggregator 'Reduce step results to KPIs'
+        digital_twin.e2eps.kpi_aggregator -> digital_twin.e2eps.results_publisher 'KPI report and series'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.results_store 'KPI time series, per-cell metrics, provenance'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.event_bus 'Step state, run complete'
 
+        global style status
         autoLayout LeftRight
     }
+
+    // ---------- Demo use cases (implemented) ----------
+
+    dynamic view uc_build_study {
+        title '9. Use case - Build a study with the assistant'
+        description 'Study builder: start from a bundled example, ask the assistant for changes, load its validated proposal into the draft and apply it.'
+
+        systems_engineer -> digital_twin.platform.frontend 'Pick a reference study (for example Caribbean cruise)' {
+            line solid
+        }
+        digital_twin.platform.frontend -[file]-> digital_twin.data_platform.scenario_repository 'Load examples/<id>/*.json'
+        systems_engineer -> digital_twin.platform.frontend 'Ask: "serve the cruise ship from Miami"' {
+            line solid
+        }
+        digital_twin.platform.frontend -[ndjson]-> digital_twin.platform.api_gateway 'POST /assistant/stream: message and current draft'
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.platform.scenario_generator 'answer_events'
+        digital_twin.platform.scenario_generator -[sdk]-> ai_provider 'Prompt in the persistent session'
+        digital_twin.platform.scenario_generator -[inProcess]-> digital_twin.e2eps.constraint_validator 'validate_study tool: violations'
+        digital_twin.platform.api_gateway <- digital_twin.platform.scenario_generator 'Progress steps, then the reply and proposal' {
+            line solid
+        }
+        digital_twin.platform.api_gateway -[ndjson]-> digital_twin.platform.frontend 'NDJSON: progress lines, reply line'
+        systems_engineer -> digital_twin.platform.frontend 'Load into builder, edit, Apply' {
+            line solid
+        }
+
+        global style status
+        autoLayout LeftRight
+    }
+
+    dynamic view uc_validate_plan_view {
+        title '10. Use case - Validate a study and replay the plan'
+        description 'Scenario and plan tab: validation lines, then the 3D globe with beams and lasers, carrier by carrier, step by step.'
+
+        systems_engineer -> digital_twin.platform.frontend 'Validate' {
+            line solid
+        }
+        digital_twin.platform.frontend -[http]-> digital_twin.platform.api_gateway 'POST /validate'
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.constraint_validator 'validate_plan'
+        digital_twin.platform.api_gateway -[http]-> digital_twin.platform.frontend 'ValidationReport (tier, rule, element, steps)'
+        systems_engineer -> digital_twin.platform.frontend 'Show plan view' {
+            line solid
+        }
+        digital_twin.platform.frontend -[http]-> digital_twin.platform.api_gateway 'POST /plan-view'
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.position_adapter 'Node tracks per step'
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.physical_models.orbit_model 'Orbit rings'
+        digital_twin.platform.api_gateway -[http]-> digital_twin.platform.frontend 'PlanView: tracks, rings, entries, paths, hop descriptors'
+
+        global style status
+        autoLayout LeftRight
+    }
+
+    dynamic view uc_run_kpis {
+        title '11. Use case - Run a study and read the KPIs'
+        description 'KPI dashboards tab: one synchronous run, then KPI cards, time series, MODCOD distribution and asset utilisation.'
+
+        systems_engineer -> digital_twin.platform.frontend 'Run' {
+            line solid
+        }
+        digital_twin.platform.frontend -[http]-> digital_twin.platform.api_gateway 'POST /run'
+        digital_twin.platform.api_gateway -[inProcess]-> digital_twin.e2eps.run_manager 'run_simulation'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.constraint_validator 'Reject invalid plans (HTTP 422)'
+        digital_twin.e2eps.run_manager -[inProcess]-> digital_twin.e2eps.kpi_aggregator 'KpiReport, asset usage'
+        digital_twin.platform.api_gateway <- digital_twin.e2eps.run_manager 'KpiReport and RunSeries' {
+            line solid
+        }
+        digital_twin.platform.api_gateway -[http]-> digital_twin.platform.frontend 'RunResponse'
+        systems_engineer <- digital_twin.platform.frontend 'Whole run, carrier or terminal KPIs and charts' {
+            line solid
+        }
+
+        global style status
+        autoLayout LeftRight
+    }
+
+    // ---------- Target use cases ----------
 
     dynamic view mode_a_design_validation {
-        title 'Mode A - Design Validation (Dynamic)'
-        description 'Does the design (constellation, link types, terminals, gateways) meet the SLAs for the demand, with a fixed or hand-authored plan?'
+        title '12. Target - Mode A: design validation'
+        description 'Does the design meet the SLAs for the demand with a given plan? Versioned study, queued run, stored results.'
 
-        systems_engineer -> digital_twin.frontend 'Defines design, demand and SLAs'
-        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
-        digital_twin.api_gateway -> digital_twin.scenario_manager 'Create versioned scenario'
-        digital_twin.scenario_manager -> digital_twin.data_store 'Persist scenario'
-        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode A)'
-        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load scenario and static plan'
-        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch run (job queue)'
-        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs'
-        digital_twin.api_gateway -> digital_twin.data_store 'Query KPIs vs SLAs'
-        digital_twin.api_gateway -> digital_twin.frontend 'Pass/fail, margins, where and when it breaks'
+        systems_engineer -> digital_twin.platform.frontend 'Design, demand, SLAs and plan'
+        digital_twin.platform.frontend -> digital_twin.platform.api_gateway 'Save study, start run'
+        digital_twin.platform.api_gateway -> digital_twin.platform.scenario_manager 'Create study version'
+        digital_twin.platform.scenario_manager -> digital_twin.data_platform.scenario_repository 'Persist'
+        digital_twin.platform.api_gateway -> digital_twin.platform.orchestrator 'Start mode A'
+        digital_twin.platform.orchestrator -> digital_twin.e2eps.run_manager 'Run job'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.results_store 'KPIs and series'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.event_bus 'Run complete'
+        digital_twin.platform.api_gateway -> digital_twin.data_platform.results_store 'KPIs against SLAs'
+        digital_twin.platform.api_gateway -> digital_twin.platform.frontend 'Pass or fail, margins, where and when it breaks'
 
+        global style status
         autoLayout LeftRight
     }
 
     dynamic view mode_b_plan_sweep {
-        title 'Mode B - Plan Sweep (Dynamic)'
-        description 'Best achievable performance for a design: generate candidate plans, evaluate each in E2EPS, rank.'
+        title '13. Target - Mode B: plan sweep'
+        description 'Best achievable performance of a design: candidate plans, one E2EPS run each, ranking.'
 
-        systems_engineer -> digital_twin.frontend 'Defines design, demand, SLAs; selects plan sweep'
-        network_engineer -> digital_twin.frontend 'Configures emulator profiles (optional, config tab)'
-        digital_twin.frontend -> digital_twin.api_gateway 'Save emulator profiles'
-        digital_twin.api_gateway -> digital_twin.scenario_manager 'Store emulator profiles with the scenario'
-        digital_twin.demand_emulator -> digital_twin.scenario_manager 'Provide demand and traffic profiles'
-        digital_twin.frontend -> digital_twin.api_gateway 'Create and start study'
-        digital_twin.api_gateway -> digital_twin.orchestrator 'Start study (mode B)'
-        digital_twin.orchestrator -> digital_twin.mission_planner 'Request candidate plans'
-        digital_twin.mission_planner -> digital_twin.scenario_manager 'Read design, demand and SLAs'
-        digital_twin.mission_planner -> digital_twin.data_store 'Store candidate plans'
-        digital_twin.orchestrator -> digital_twin.e2eps 'Dispatch one run per plan (job queue)'
-        digital_twin.e2eps -> digital_twin.data_store 'Write KPIs per plan'
-        digital_twin.mission_planner -> digital_twin.data_store 'Read KPIs, rank plans against SLAs'
-        digital_twin.orchestrator -> digital_twin.spacecraft_emulator 'Start per-link emulation (link type from scenario)'
-        digital_twin.spacecraft_emulator -> digital_twin.e2eps 'Spacecraft impairment profile per link (delay, loss, jitter)'
-        digital_twin.gateway_emulator -> digital_twin.e2eps 'Gateway/core impairment profile per link (delay, loss, jitter)'
-        digital_twin.terminal_emulator -> digital_twin.e2eps 'Terminal impairment profile per link (delay, loss, jitter)'
-        digital_twin.api_gateway -> digital_twin.frontend 'Plan ranking and design comparison'
+        systems_engineer -> digital_twin.platform.frontend 'Design, demand and SLAs; plan sweep'
+        digital_twin.platform.frontend -> digital_twin.platform.api_gateway 'Start study'
+        digital_twin.platform.api_gateway -> digital_twin.platform.orchestrator 'Start mode B'
+        digital_twin.platform.orchestrator -> digital_twin.planning.mission_planner 'Request candidate plans'
+        digital_twin.planning.mission_planner -> digital_twin.planning.path_library 'Candidate paths'
+        digital_twin.planning.mission_planner -> digital_twin.planning.constraint_library 'Keep valid plans only'
+        digital_twin.planning.mission_planner -> digital_twin.platform.scenario_manager 'Save candidate plans'
+        digital_twin.platform.orchestrator -> digital_twin.e2eps.run_manager 'One run job per plan'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.results_store 'KPIs per plan'
+        digital_twin.planning.mission_planner -> digital_twin.data_platform.results_store 'Rank plans against SLAs'
+        digital_twin.platform.api_gateway -> digital_twin.platform.frontend 'Ranking and comparison'
 
+        global style status
         autoLayout LeftRight
     }
 
-    dynamic view emulator_calibration {
-        title 'Emulator Calibration from Production Telemetry (Dynamic, future)'
-        description 'Closed loop: production telemetry history automatically adjusts the emulator profiles, weighting recent data more. In the Digital Twin today the profiles are set manually in the frontend.'
+    dynamic view twin_vs_real {
+        title '14. Target - Historical data: twin versus reality and calibration'
+        description 'Replay an operational plan, compare the predicted KPIs with production telemetry, and calibrate the emulator profiles.'
 
-        production_tm -> digital_twin.emulator_calibrator 'Historical telemetry'
-        digital_twin.emulator_calibrator -> digital_twin.scenario_manager 'Propose recency-weighted emulator profiles'
-        digital_twin.scenario_manager -> digital_twin.data_store 'Persist new profile version'
-        digital_twin.orchestrator -> digital_twin.scenario_manager 'Load profiles for the next study'
-        digital_twin.orchestrator -> digital_twin.gateway_emulator 'Start with calibrated profile'
+        digital_twin.data_platform.telemetry_archive -> production_tm 'Ingest telemetry history'
+        digital_twin.planning.mission_planner -> network_management 'Import the operational plan'
+        digital_twin.physical_models.orbit_model -> flight_dynamics 'Real ephemeris for the window'
+        digital_twin.physical_models.propagation_model -> weather_data 'Historical weather for the window'
+        digital_twin.platform.orchestrator -> digital_twin.e2eps.run_manager 'Replay run'
+        digital_twin.e2eps.results_publisher -> digital_twin.data_platform.results_store 'Predicted KPIs'
+        digital_twin.platform.observability -> digital_twin.data_platform.telemetry_archive 'Measured KPIs: twin versus real'
+        digital_twin.emulation.emulator_calibrator -> digital_twin.data_platform.telemetry_archive 'Fit delay, loss, jitter profiles'
+        digital_twin.emulation.emulator_calibrator -> digital_twin.platform.scenario_manager 'New profile version'
 
+        global style status
         autoLayout LeftRight
     }
-}
 
-views {
+    // ---------- Deployment ----------
+
     deployment view deployment_local {
-        title 'Deployment - Local (implemented)'
+        title '15. Deployment - Local (implemented)'
+        description 'Two processes on the developer workstation (uvicorn and Vite), the Copilot runtime as a subprocess, and GitHub Actions CI.'
+
         include local.**
     }
 
     deployment view deployment_cloud_target {
-        title 'Deployment - Cloud target (vendor-neutral, not implemented)'
+        title '16. Deployment - Cloud target (vendor-neutral)'
+        description 'Large constellations and long windows: stateless step workers scale out from a job queue; studies, results and history in managed storage.'
+
         include cloud.**
     }
 
     deployment view deployment_azure_example {
-        title 'Deployment - Microsoft Azure (example mapping, not implemented)'
+        title '17. Deployment - Microsoft Azure (example mapping)'
+        description 'One possible mapping of the cloud target onto Azure services. Not a provider decision.'
+
         include azure.**
     }
 }

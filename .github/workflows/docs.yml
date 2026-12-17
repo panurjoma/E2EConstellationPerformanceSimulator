@@ -29,3 +29,16 @@ jobs:
           name: c4-site
           path: docs/diagrams/dist
           if-no-files-found: error
+
+  sysml:
+    name: Render SysML diagrams
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Render PlantUML SysML diagrams (fails on syntax errors)
+        run: make sysml-build
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sysml-diagrams
+          path: docs/diagrams/sysml/out
+          if-no-files-found: error

@@ -28,88 +28,67 @@ The E2EPS evaluates a constellation design, link types, terminals and gateways a
 - **Mode A, design validation:** does the design meet the SLAs for the demand?
 - **Mode B, plan sweep:** generate candidate mission plans, evaluate each, rank them.
 
+Status (ADR-E2EPS-043): **bold** = implemented or partial, plain = target.
+
 ```mermaid
 flowchart LR
-    users["Systems / RF / Network<br/>Engineers"]
-    ptm["Production Telemetry<br/>(external, historical TM)"]
-    ai["AI Provider<br/>(external, Copilot first)"]
+    users["Engineers"]
+    ext["Externals: Flight Dynamics, Weather,<br/>Spectrum DB, Network Management,<br/>Production Telemetry, Identity, AI provider"]
 
-    subgraph platform["Digital Twin: platform"]
-        FE["Frontend (React demo)<br/>scenario, demand, SLAs, faults,<br/>emulator config tab,<br/>study mode, observability"]
-        GW["API Gateway"]
-        ORC["Orchestrator<br/>runs Studies, supplies the time base"]
-        SGEN["Scenario Generator<br/>(AI assisted, demo)"]
-        SCN["Scenario & Config Manager<br/>design, demand, SLAs, plans"]
-        MP["Mission Planner & Allocation<br/>(design-only)"]
-        CAL["Emulator Calibration<br/>(design-only, future)"]
-        DS[("Data & Results Store")]
+    subgraph dt["Digital Twin"]
+        SC["**Study Contract**<br/>scenario, plan, time base"]
+        WB["**Workbench & Platform**<br/>frontend, API, scenario assistant,<br/>scenario manager, orchestrator"]
+        PM["**Physical Models**<br/>orbit, RF/link, propagation, interference"]
+        E2["**E2EPS**<br/>validate, evaluate, KPIs"]
+        PLN["Planning<br/>mission planner, constraint rules"]
+        EMU["Emulation<br/>gateway, terminal, spacecraft, demand"]
+        DP["**Data Platform**<br/>repository, catalogue, results,<br/>ephemeris, profiles, telemetry, bus"]
     end
 
-    subgraph eval["Evaluation"]
-        E2["E2EPS<br/>capacity, throughput,<br/>latency, availability"]
-    end
-
-    subgraph emu["Emulation (design-only, per link, link type from scenario)"]
-        DE["Demand & Traffic<br/>Emulator"]
-        GE["Gateway / Network<br/>Emulator"]
-        TE["Terminal Emulator"]
-        SE["Spacecraft Segment<br/>Emulator (mode B)"]
-    end
-
-    users --> FE
-    FE -->|REST| GW
-    GW -.->|WebSocket telemetry| FE
-    GW -->|REST| SCN
-    GW -->|REST| ORC
-    GW -->|"scenario design chat"| SGEN
-    SGEN -->|"validated scenario"| SCN
-    SGEN -.->|"assistant session"| ai
-    GW -->|query KPIs| DS
-    SCN --> DS
-    ORC -->|load scenario| SCN
-    ORC -->|"mode B: request plans"| MP
-    MP -->|read design, demand, SLAs| SCN
-    MP -->|store plans, rank KPIs| DS
-    ORC -->|"job queue: one run per plan"| E2
-    E2 -->|KPIs, Parquet| DS
-    ptm -.->|historical TM, future| CAL
-    CAL -.->|recency-weighted emulator profiles| SCN
-    DE -->|demand profiles| SCN
-    ORC -->|"Redis Streams: start per link + profile"| GE
-    ORC -->|"Redis Streams: start per link + profile"| TE
-    ORC -->|"Redis Streams: start per link + profile"| SE
-    GE -->|impairment profile per link| E2
-    TE -->|impairment profile per link| E2
-    SE -->|impairment profile per link| E2
+    users -->|REST, NDJSON| WB
+    WB -->|study| E2
+    WB -->|mode B| PLN
+    PLN -->|candidate plans| E2
+    E2 -->|in-process| PM
+    E2 -.->|Parquet profiles| EMU
+    E2 -->|results| DP
+    WB --> DP
+    SC -.- WB
+    SC -.- E2
+    ext -.->|feeds, OIDC, assistant| dt
 ```
 
-The diagram is derived from the C4 view `solution_architecture`; explore the interactive C4 version with `make c4-start`. Deployment views (local and cloud target) are in the same C4 model. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
+The diagram summarises the C4 view `dt_subsystems`; target interfaces and external formats are in the [ICD register](docs/architecture/ICD/README.md) (ADR-E2EPS-045); explore the interactive C4 version with `make c4-start`. Deployment views (local and cloud target) are in the same C4 model. Details: [TDD](docs/architecture/TDD/e2eps-tdd.md), [ADR index](docs/architecture/ADR/README.md).
 
 ## E2EPS internals
 
 The E2EPS runs in two phases: **validate the plan** (reject it with reasons if a hard constraint fails), then evaluate **independent, stateless time steps in parallel**. Hard constraints (frequencies, power, line of sight, elevation, payload limits) make a plan valid or not; soft metrics (delay, throughput, availability, capacity) are KPIs and never invalidate a plan. Signals couple only through the power shared at an asset and through interference. Reconfiguration between plan intervals is seamless and instantaneous. A carrier has an ID and may be served by several overlapping beams for outage protection.
 
+As implemented (ADR-E2EPS-043); the target adds the Run Manager with step blocks, the Conditions Injector and the Results Publisher:
+
 ```mermaid
 flowchart LR
-    RM["Run Manager<br/>partitions steps, clock contract"] --> CV["Constraint Validator<br/>tiers 0 and 1, reject with reasons"]
-    CV --> CI["Conditions Injector<br/>positions, jitter, attenuation, faults"]
-    CI --> NS["Network State Builder<br/>C and N per carrier hop (memoised)"]
-    NS --> IE["Interference Evaluator<br/>I per hop or plan dB delta"]
-    NS --> PB["Path Binder<br/>plan paths onto the network graph"]
-    IE --> PE
-    PB --> PE["Performance & SLA Evaluator<br/>C/(N+I), MODCOD, KPIs"]
-    PE --> PL[("e2eps-perf library<br/>SINR, MODCOD, throughput,<br/>delay, availability, contention")]
-    PE --> RP["Results & Metrics Publisher<br/>KPIs, heatmaps, dashboards"]
-    RP --> FE["Demo frontend (React)"]
+    API["API / CLI"] --> CV["Constraint Validator<br/>references, geometry, power"]
+    CV -->|valid| PS["Plan Scheduler<br/>entries to steps"]
+    PS --> NS["Network State Builder<br/>C, N, I per hop"]
+    PP["Position Adapter<br/>Keplerian circular orbits"] --> NS
+    IE["Interference Evaluator<br/>plan dB deltas"] --> NS
+    NS --> PE["Performance Evaluator<br/>SINR, MODCOD, throughput, delay"]
+    PE --> PL[("e2eps-perf library")]
+    PE --> OS["Optical Sharing"]
+    OS --> KA["KPI Aggregator<br/>percentiles, asset usage"]
+    KA --> FE["Frontend: plan view, KPI dashboards"]
 ```
 
 Where to look:
 
 | Topic | Location |
 |---|---|
-| C4 views (`e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `e2eps_components`) | `docs/diagrams/`, serve with `make c4-start` |
-| Dynamic views (`e2eps_run_workflow`, `mode_a_design_validation`, `mode_b_plan_sweep`, `emulator_calibration`) | same C4 model |
-| Deployment views (`deployment_local`, `deployment_cloud_target`, `deployment_azure_example`) | same C4 model |
+| C4 views (`index`, `dt_context`, `dt_subsystems`, `dt_containers`, `dt_containers_implemented`, `e2eps_components`, `e2eps_components_implemented`) | `docs/diagrams/`, serve with `make c4-start` |
+| Dynamic views (`e2eps_run_implemented`, `e2eps_run_target`, `uc_build_study`, `uc_validate_plan_view`, `uc_run_kpis`, `mode_a_design_validation`, `mode_b_plan_sweep`, `twin_vs_real`) | same C4 model |
+| Deployment and dev setup views (`deployment_local`, `deployment_cloud_target`, `deployment_azure_example`, `dev_setup_view`) | same C4 model |
+| SysML BDD, IBD, run activity, requirements | `docs/diagrams/sysml/`, render with `make sysml-build` |
+| Interfaces (Study API OpenAPI, target interface register) | [`docs/architecture/ICD/`](docs/architecture/ICD/README.md) |
 | Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
 | Decisions | [ADR index](docs/architecture/ADR/README.md) (ADR-E2EPS-012 to 020 cover the E2EPS) |
 | Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
@@ -141,7 +120,7 @@ flowchart LR
 
 ## Status
 
-Design is documented (C4 model, ADR-E2EPS-001 to 042, TDD, arc42). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. The frontend–backend demo (#18) has a FastAPI validate and run API, a Study builder, a plan view and KPI dashboards; the Study builder also has a Copilot scenario assistant (#25). The Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10) were closed without implementation. Next: the architecture refresh, development setup and challenge presentation (#24). The Run Manager and computed co-frequency interference are future improvements.
+Design is documented (C4 model with implemented and target status, SysML views, ADR-E2EPS-001 to 045, TDD, arc42, ICDs). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. The frontend–backend demo (#18) has a FastAPI validate and run API, a Study builder, a plan view and KPI dashboards; the Study builder also has a Copilot scenario assistant (#25). The Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10) were closed without implementation. The architecture refresh (#24) is in progress: C4, SysML and ICDs are done; next are the development setup and AI workflow document, the submission ZIP and the presentation. The Run Manager and computed co-frequency interference are future improvements.
 
 ## Getting started
 

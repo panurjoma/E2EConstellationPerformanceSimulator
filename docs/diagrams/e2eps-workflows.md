@@ -1,6 +1,43 @@
 # E2EPS Workflow Diagrams
 
-Companion to the C4 views `e2eps_components` (software architecture) and `e2eps_run_workflow` (dynamic run view). See ADR-E2EPS-012. Mermaid is used so the diagrams can be zoomed on GitHub.
+Companion to the C4 views `e2eps_components_implemented` and `e2eps_run_implemented` (as implemented) and `e2eps_components` and `e2eps_run_target` (target), see ADR-E2EPS-012 and 043. Mermaid is used so the diagrams can be zoomed on GitHub. Section 0 is the implemented run; sections 1 to 3 are the target design. The Path Binder was dropped: plans carry one explicit path per terminal (ADR-E2EPS-040).
+
+## 0. One run as implemented (sequence)
+
+Synchronous and in-process: `POST /run` or `python -m e2eps run`. Every function works on numpy arrays over the steps of an entry.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant API as API / CLI
+    participant PL as run_simulation
+    participant CV as validate_plan
+    participant PS as schedule_plan
+    participant PP as keplerian_provider
+    participant NS as build_entry_inputs
+    participant EV as evaluate_path
+    participant OS as share_optical_capacity
+    participant KP as kpi_report, asset_usage
+
+    API->>PL: Plan, Scenario, TimeBase
+    PL->>CV: plan, scenario, time base, positions
+    CV-->>PL: ValidationReport (rejected: PlanRejectedError, 422)
+    PL->>PS: plan, time base
+    PS-->>PL: EntrySchedule per entry (steps, terminals, paths, hop power)
+    loop every entry
+        PL->>NS: EntrySchedule, scenario, PositionProvider, RF power per antenna
+        NS->>PP: node ids, step offsets
+        PP-->>NS: NodeStates (ECEF, boresight, ground mask)
+        NS-->>PL: PathInputs per terminal (C, N, I per hop, distances)
+        PL->>EV: PathInputs, LinkSettings
+        EV-->>PL: PathPerformance (SINR, MODCOD, capacity, delay, reason)
+    end
+    PL->>OS: schedules, TerminalPerformance
+    OS-->>PL: performances capped per optical link
+    PL->>KP: CarrierSeries, UsageSeries, step_s, ValidationReport
+    KP-->>API: KpiReport (percentiles, carriers, terminals, assets), RunSeries
+```
+
 
 ## 1. One time step (sequence)
 
@@ -16,7 +53,6 @@ sequenceDiagram
     participant OM as Orbit Model
     participant LL as RF/Link Library
     participant IE as Interference Evaluator
-    participant PR as Path Binder
     participant PE as Performance & SLA Evaluator
     participant PF as Performance Primitives Library
     participant RP as Results & Metrics Publisher
@@ -33,8 +69,7 @@ sequenceDiagram
     CV->>RP: violations at t (element, constraint, value, limit)
     NS->>IE: geometry, power, gains per carrier hop
     IE-->>NS: aggregate interference per hop (computed or plan dB delta)
-    NS->>PR: graph + link state (carrier paths come from the plan)
-    PR->>PE: carrier paths with link state
+    NS->>PE: each terminal's plan path with link state
     PE->>PF: C/(N+I), transparent or regenerative combination, MODCOD, capacity, delay, availability
     PF-->>PE: per-path and per-link performance
     PE->>RP: step result + SLA verdict
@@ -49,7 +84,7 @@ Main data exchanged:
 | Injector to Network State Builder | Active faults, per-link delay, loss, jitter and attenuation samples (seeded by step index) |
 | Network State Builder to Orbit Model | Time, constellation and terminal/gateway positions |
 | Network State Builder to RF/Link Library | Geometry, frequency, polarisation, link type, impairments |
-| Network State Builder to Path Binder | Graph, link state; the plan's node path per carrier and terminal set |
+| Network State Builder to Evaluator | Per-hop link state along each terminal's plan path |
 | Evaluator to Primitives Library | Paths, link capacities, demand, delays |
 | Publisher output | Step result, SLA verdict, per-link and per-geographic-cell metrics |
 

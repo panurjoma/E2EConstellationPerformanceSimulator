@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted, amended by ADR-E2EPS-043 (subsystems and status tags) |
 | Date | 2026-12-13 |
 | Author | Pablo Hinojosa |
 

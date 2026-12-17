@@ -6,27 +6,44 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 | Field | Value |
 |---|---|
-| Version | 0.3 (draft) |
+| Version | 0.4 (draft) |
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 042 |
+| Related ADRs | ADR-E2EPS-001 to 045 |
 
 ## 2. Scope and Overview
 
 - In scope: physical modelling of the Rivada 600 constellation (orbital dynamics, dynamic RF link budgets, line-of-sight tracking, coverage geometry) to assess capacity, user throughput, availability and latency.
 - Out of scope: packet-level network transport dynamics.
-- C4 views: [`docs/diagrams`](../../diagrams/README.md) (`e2eps_components`, `e2eps_run_workflow`, `e2eps_context`, `digital_twin_containers`, `platform_flow`, `model_flow`, `solution_architecture`, `mode_a_design_validation`, `mode_b_plan_sweep`).
+- C4 views ([`docs/diagrams`](../../diagrams/README.md), ADR-E2EPS-043): landscape `index`; Digital Twin `dt_context`, `dt_subsystems`, `dt_containers`, `dt_containers_implemented`; E2EPS `e2eps_components`, `e2eps_components_implemented`; dynamic `e2eps_run_implemented`, `e2eps_run_target`, `uc_build_study`, `uc_validate_plan_view`, `uc_run_kpis`, `mode_a_design_validation`, `mode_b_plan_sweep`, `twin_vs_real`; deployment `deployment_local`, `deployment_cloud_target`, `deployment_azure_example`; `dev_setup_view`. Every element is tagged implemented, partial or target; solid lines are implemented, dashed lines target.
+- SysML views (ADR-E2EPS-044): block definition, internal block (ports and item flows), run activity and requirements diagrams in `docs/diagrams/sysml/`, rendered with `make sysml-build`.
 - Scope of this version: Digital Twin component decomposition and responsibilities (issue #3). Detailed E2EPS module design is a separate issue.
 - E2EPS internals (C3, issue #5): 8 components and 2 internal libraries, see ADR-E2EPS-012 and view `e2eps_components`. Time steps are independent and stateless; power or onboard-state degradation is not modelled.
 - Key decisions: see ADRs above. Implementation of the Performance Library: [plan](e2eps-perf-library-implementation-plan.md), ADR-E2EPS-019.
+
+### 2.0 Subsystems and Implementation Status (ADR-E2EPS-043)
+
+| Subsystem | Implemented | Partial (stand-in today) | Target |
+|---|---|---|---|
+| Study Contract | Scenario, plan, time base pydantic models | | JSON Schema with `schema_version` (ADR-E2EPS-045) |
+| Workbench & Platform | Frontend (Study builder, plan view, KPI dashboards), Scenario Generator assistant | API Gateway (local FastAPI, no auth), Observability (KPI tab) | Scenario & Config Manager, Orchestrator |
+| Physical Models | RF/Link Library | Orbit & Constellation Model (circular orbits), Space, Ground and User models (scenario catalogue) | Propagation & Atmosphere Model, Interference Library |
+| E2EPS | CLI, Plan Scheduler, Scenario Adaptor, Position Adapter, Network State Builder, Optical Sharing, KPI Aggregator, e2eps-perf | Run Manager (sequential), Constraint Validator (demo rules), Interference Evaluator (plan deltas), Performance Evaluator (no SLA verdict) | Conditions Injector, Results Publisher |
+| Planning | | Constraint Rules Library (inside the validator) | Mission Planner, Path Optimisation Library |
+| Emulation | | | Gateway, Terminal, Spacecraft and Demand emulators, Emulator Calibration |
+| Data Platform | | Scenario & Plan Repository (bundled examples) | Reference Catalogue, Results & KPI Store, Ephemeris Cache, Emulation Profiles, Telemetry Archive, Event Bus & Job Queue |
+
+The Path Binder of ADR-E2EPS-012 is dropped: plans carry one explicit path per terminal (ADR-E2EPS-040). Priorities of
+the target components (P1 to P3) are in ADR-E2EPS-043. The inventory below is the original component list of
+ADR-E2EPS-005; responsibilities still hold.
 
 ### 2.1 Component Inventory (ADR-E2EPS-005)
 
 | # | Component | Type | Responsibility | Main inputs | Main outputs |
 |---|---|---|---|---|---|
 | 1 | Frontend | Platform | Scenario config, demand/traffic definition, SLA targets, failure injection, emulator configuration tab, Study mode A/B and plan selection, run control, observability | User input, live telemetry | Scenario, run and fault requests |
-| 2 | API Gateway | Platform | Single REST/WebSocket contract for the UI; validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
+| 2 | API Gateway | Platform | Single REST contract for the UI, NDJSON/SSE run progress (ADR-E2EPS-045); validation; routing; telemetry streaming | UI requests, event streams | Internal calls, live telemetry |
 | 3 | Scenario & Config Manager | Platform | Create and version scenarios (constellation design, demand, SLA targets per terminal class, placement, link types, mission/configuration plan, emulator profiles, faults, run parameters) | Scenario definitions | Versioned scenarios |
 | 4 | Orchestrator | Platform | Queue and schedule runs, drive models, select simulation or emulation, apply fault events, supply the run time base (ADR-E2EPS-018); no data of its own | Run requests, scenarios | Jobs, lifecycle and fault events, clock ticks |
 | 5 | Data & Results Store | Platform | Persist scenarios, ephemeris cache, intermediate state, KPI time series; serve queries and replays | Scenarios, ephemeris, KPIs | Query results |
@@ -49,7 +66,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 
 ### 2.2 Key Design Rules
 
-- Paths come from the plan: for each carrier and interval the plan lists the ordered ground and space nodes (shared by the carrier's terminals). The E2EPS binds that path to the network and asks each segment's link adapter for the link budget per hop. A backup path is used only if the plan lists one; otherwise the carrier is unavailable when a node or link fails (ADR-E2EPS-015).
+- Paths come from the plan: each terminal of an entry has one explicit path of ordered ground and space nodes (ADR-E2EPS-040). The E2EPS evaluates that path as given, with the link budget per hop; there is no binding and no backup path, so a terminal is unavailable when a node or link of its path fails.
 - Link technology is selected per segment and per run through the link-type interface, so RF, optical and laser are swappable.
 - Frontend to E2EPS is never direct in the target: Frontend, API Gateway, Orchestrator (runs a Study), then E2EPS (ADR-E2EPS-008). Demo deviation: the demo frontend calls the local E2EPS API directly, which stands in for both for one synchronous study (ADR-E2EPS-035).
 - Emulator profiles are set by engineers in the Frontend emulator configuration tab before a Study and stored with the scenario. In production they would be adjusted automatically from historical telemetry, recency-weighted (ADR-E2EPS-010).
@@ -72,14 +89,14 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 
 | Challenge deliverable | Where | Status |
 |---|---|---|
-| 1. E2EPS software architecture diagram | C4 L3 view `e2eps_components` (8 components, 2 libraries; ADR-E2EPS-012) | Drafted |
-| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `mode_a_design_validation`, `mode_b_plan_sweep`, `e2eps_run_workflow`; Mermaid sequence and run flow in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Drafted |
-| 3. Digital Twin solutions architecture diagram | C4 `solution_architecture` (detail: `digital_twin_containers`) | Done (v1) |
-| 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps` | TBD (next issue) |
+| 1. E2EPS software architecture diagram | C4 L3 views `e2eps_components` and `e2eps_components_implemented`; SysML BDD and IBD (ADR-E2EPS-043, 044) | Done |
+| 2. E2EPS workflow diagram with main data exchanged | C4 dynamic views `e2eps_run_implemented` (real function and type names), `e2eps_run_target`, `uc_*`, `mode_a_design_validation`, `mode_b_plan_sweep`; SysML run activity; Mermaid in [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md) | Done |
+| 3. Digital Twin solutions architecture diagram | C4 `index`, `dt_context`, `dt_subsystems`, `dt_containers` with status; deployments; interfaces in the [ICD register](../ICD/README.md) (ADR-E2EPS-045) | Done |
+| 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps`: core pipeline, Constraint Validator, API; module I/O in section 4.1; API contract in the [Study API ICD](../ICD/e2eps-study-api/README.md) | Done |
 
 ## 3. UI/UX
 
-The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Detailed screens TBD.
+The Frontend provides: scenario configuration, demand and traffic definition, SLA targets, failure injection, Study mode and plan selection, run control and observability dashboards. Implemented in the demo (ADR-E2EPS-035 to 042): Study builder with the scenario assistant, plan view (globe and timeline) and KPI dashboards; the target screens for Study mode, plan selection and failure injection are not built.
 
 Demo frontend (ADR-E2EPS-036): React, Vite and TypeScript in `frontend/`, with Plotly for the globe and the charts, calling the local API (ADR-E2EPS-035). Branding: a satellite favicon, header logo and tab icons.
 - Tab **Study builder** (implemented, ADR-E2EPS-041), leftmost: edits a RAM deep copy of a reference study (a bundled example or the session study), with a debounced `/validate` after each edit; sections for the time base and carriers, plan entries with per-terminal routes (node dropdowns limited to valid kinds per position, a transmit power per hop), assets (add, remove, rename, subtype, RF and optical capabilities), the constellation (a Walker generator replacing every satellite, and per-satellite orbits) and raw JSON; **Apply** sends the draft to the shared session, **Download** saves the files, **Reset** returns to the reference. A **Scenario assistant** panel (ADR-E2EPS-042) talks to a Copilot agent behind the API: the message goes with the current draft, the reply shows a proposal summary (valid, warnings, rejected, does not parse), **Load into builder** sets the proposal as the draft (keeping the reference) and **New conversation** resets the session. While the agent works, the panel streams its steps (intent, files read, searches, validations, messages) and the tail of the text being written; a finished turn keeps its steps in a collapsible list.
@@ -104,15 +121,34 @@ Integration style per interface (ADR-E2EPS-006):
 
 | Interface | Style |
 |---|---|
-| Frontend to API Gateway | REST, WebSocket for live telemetry |
-| API Gateway to Scenario Manager, Orchestrator, Data Store | REST |
-| Orchestrator to E2EPS | Async job queue |
-| E2EPS to Orbit Model | gRPC in the target; in-process `keplerian_provider` for the demo (ADR-E2EPS-032) |
-| Demo frontend to E2EPS API | REST (FastAPI, local process), demo only (ADR-E2EPS-035) |
-| E2EPS, emulators, Orchestrator, API Gateway on time-step state | Redis Streams |
-| Run lifecycle, faults, KPI ready | Events |
-| Ephemeris cache, KPI results to Data Store | Parquet files |
+| Frontend to API Gateway | REST; runs via `POST /runs` (202) and `GET /runs/{id}/events` NDJSON/SSE (ADR-E2EPS-045) |
+| API Gateway to Scenario Manager, Orchestrator | REST |
+| Orchestrator to E2EPS | Redis job queue: one job per run, or per block of steps when worth splitting (ADR-E2EPS-045) |
+| E2EPS to Orbit Model | Precomputed Parquet ephemeris cache in the target (ADR-E2EPS-045); in-process `keplerian_provider` for the demo (ADR-E2EPS-032) |
+| Demo frontend to E2EPS API | REST (FastAPI, local process), demo only (ADR-E2EPS-035); contract in the [Study API ICD](../ICD/e2eps-study-api/README.md) |
+| Run lifecycle, faults, step state, KPI ready | Redis Streams |
+| Studies and reference catalogue | PostgreSQL (JSONB, relational) |
+| Results, ephemeris, emulation profiles | Parquet on object storage (DuckDB or Trino) |
+| Telemetry history | TimescaleDB |
 | Models and libraries inside E2EPS | In-process |
+
+All target interfaces and external formats: [ICD register](../ICD/README.md).
+
+### 4.1 Module Interfaces (implemented)
+
+Pure functions; per-call data in, results out, no state between calls. Arrays are numpy over the steps of an entry.
+
+| Module | Function | Inputs | Outputs |
+|---|---|---|---|
+| Plan Scheduler `plan/adaptor.py` | `schedule_plan(plan, *, time_base)` | `Plan`, `TimeBase` | `list[EntrySchedule]`: steps, terminals, paths, hop power per entry |
+| Position Adapter `position/provider.py` | `PositionProvider(node_ids, *, offsets_s)`, `keplerian_provider(scenario, *, epoch_utc)` | node ids, step offsets | `NodeStates`: ECEF positions, boresights, ground mask |
+| Network State Builder `network/state.py` | `build_entry_inputs(schedule, *, scenario, provider, offsets_s, rf_power)` | `EntrySchedule`, scenario, positions, RF power per antenna | `tuple[PathInputs, ...]`: per-hop carrier, noise and interference power, distance, regeneration mask |
+| Performance Evaluator `evaluator/path.py`, `pipeline/run.py` | `evaluate_path(inputs, *, settings)`, `evaluate_entry(...)` | `PathInputs`, `LinkSettings` | `PathPerformance`, `TerminalPerformance`: SINR, MODCOD, margin, capacity, throughput, delay, reason |
+| Optical Sharing `pipeline/optical.py` | `share_optical_capacity(schedules, *, performances, scenario, step_count)` | schedules, performances | performances capped per optical link |
+| KPI Aggregator `kpi/report.py`, `kpi/usage.py` | `kpi_report(carriers, *, step_s, q, assets, validation)`, `asset_usage(schedules, *, performances, scenario, step_count)` | `CarrierSeries`, `UsageSeries` | `KpiReport`, `list[UsageSeries]` |
+| Constraint Validator `validation/validate.py` | `validate_plan(plan, scenario, time_base, *, position_provider)` | study | `ValidationReport {valid, violations, counts}` |
+| Pipeline `pipeline/run.py`, `series.py` | `run_simulation(plan, scenario, time_base, *, position_provider)`, `run_series(result)` | study | `SimulationResult` (KPIs, usage), `RunSeries`; raises `PlanRejectedError` |
+
 
 Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`. A plan holds entries with UTC intervals and terminals with a share and demand. Beams hold one route per terminal, with a single path in signal-flow order (a terminal is in at most one beam per entry, ADR-E2EPS-040), a transmit power per hop and optional interference deltas of the entry's carrier per node, for its rx and tx sides (ADR-E2EPS-028). `schedule_plan` maps entries onto steps as numpy topology arrays for the Evaluator, and `node_power_w` sums the power each node (gateway, satellite, terminal) allocates to carriers per step. Scenario catalogue (ADR-E2EPS-024, 025): pydantic models in `src/e2eps/scenario/models.py` cover nodes with subtypes and RF or optical interfaces, RF carriers, MODCOD tables and fixed impairments per link class. `src/e2eps/scenario/adaptor.py` resolves each hop's link class, technology and interfaces, and gives the per-path regeneration mask, impairment loss, node loss and carrier `LinkSettings`. Position provider (ADR-E2EPS-026): `src/e2eps/position/provider.py` defines the `PositionProvider` interface (node ids and step offsets in, ECEF positions, boresights and a ground mask out) and the in-process `keplerian_provider`; `src/e2eps/position/hops.py` gives per-hop distance, elevation, off-axis angles and line of sight. The pure geometry (WGS-84, circular orbits, dead reckoning, visibility) is in `src/e2eps/geometry/`. Network State Builder (ADR-E2EPS-027): `src/e2eps/link/budget.py` holds the pure RF and optical budget functions; `src/e2eps/network/state.py` sums RF power per transmitting antenna (`rf_power_w`), scales over-budget antennas, and builds `PathInputs` per path (`build_path_inputs`) or per plan entry (`build_entry_inputs`), including the optical capacity cap. Interference (ADR-E2EPS-028): `src/e2eps/interference/delta.py` turns plan deltas into interference power, `I = N (10^(Δ/10) - 1)` per side, and combines it with the computed term per `interference_mode`; plans accept only `delta_only`, the default, and paths without deltas add none (ADR-E2EPS-034); the builder rejects deltas on optical hops. KPI aggregation (ADR-E2EPS-029): `src/e2eps/kpi/stats.py` holds generic masked statistics, `src/e2eps/kpi/service.py` computes the same `ServiceKpis` for a terminal, a carrier or the run from run-length `ServiceGroup` arrays with a scheduled mask, and `src/e2eps/kpi/report.py` builds the pydantic `KpiReport`. Asset utilisation (ADR-E2EPS-030): `src/e2eps/kpi/usage.py` builds per-interface `UsageSeries` of satellites and gateways (RF transmit power, RF bandwidth, and optical throughput per direction and per link), and `src/e2eps/kpi/asset.py` gives mean, peak and p95 use and utilisation and the over-capacity (power-limited) fraction, per interface, per node and per node kind. End-to-end pipeline (ADR-E2EPS-031): `src/e2eps/pipeline/run.py` gives `run_simulation(plan, scenario, time_base, *, position_provider=None, percentiles)`, which validates the plan, schedules it, evaluates every entry, shares each optical link's data rate among the flows routed over it (`src/e2eps/pipeline/optical.py`, ADR-E2EPS-039), assembles run-length `CarrierRun` arrays per carrier (`src/e2eps/pipeline/assembly.py`, unscheduled terminal-steps filled with reason `NOT_SCHEDULED`) and returns a `SimulationResult` with the asset usage and the `KpiReport`; `python -m e2eps run` (`src/e2eps/cli.py`) runs it on JSON files and writes the report. Constraint Validator (ADR-E2EPS-033): `src/e2eps/validation/` gives `validate_plan(plan, scenario, time_base, *, position_provider=None) -> ValidationReport` with tier 0 references and terminal-carrier overlap (`references.py`), tier 1 line of sight, minimum elevation and phased-array scan limit on plan paths (`geometry.py`) and the optical terminal count (`optical.py`), and tier 2 budgets: RF power (`power.py`) and optical link capacity (`optical.py`, ADR-E2EPS-039); `run_simulation` raises `PlanRejectedError` on a tier 0 or 1 violation and keeps the report in `KpiReport.validation`, and `python -m e2eps validate` checks a plan without evaluating it (exit 1 when rejected). This is the demo subset of the target validator: spectrum, capability, EIRP and PFD rules are not implemented. Demo API (ADR-E2EPS-035): `src/e2eps/api/app.py` gives `create_app(*, cors_origins)` with `GET /health` and `POST /validate`, `POST /plan-view` and `POST /run`. They all take `StudyRequest {scenario, plan, time_base}`:
 - `/plan-view` returns geodetic node tracks per step (`ecef_to_geodetic`), an orbit ring per satellite (one period, 120 samples, frozen at the epoch GMST) and the scheduled paths of each entry with their hop descriptors: link class, technology, interfaces and spectrum (`src/e2eps/api/plan_view.py`, ADR-E2EPS-037);
@@ -120,34 +156,37 @@ Plan schema (ADR-E2EPS-021, 022): pydantic models in `src/e2eps/plan/models.py`.
 - a rejected plan answers 422 with its `ValidationReport`, and bodies are strict JSON (NaN and infinities as `null`);
 - `POST /assistant` takes `AssistantRequest {message, draft?}` (draft as raw JSON) and returns `AssistantReply {reply, proposal, validation, errors}`; `POST /assistant/stream` sends the same turn as NDJSON (`{"type":"progress","kind":"intent|message|tool|delta","text"}` events, then `{"type":"reply","reply"}` or `{"type":"error","detail"}`); `POST /assistant/reset` answers 204; the non-streamed endpoints answer 503 when the agent is unavailable (ADR-E2EPS-042). `src/e2eps/assistant/` holds the pure prompt and proposal functions (`prompt.py`), study parsing and validation (`study_check.py`, also the agent's `validate_study` tool), the `AssistantAgent` port and `answer` service (`agent.py`), SDK events mapped to progress steps (`progress.py`), the streamed turn (`stream.py`), and the lazy Copilot SDK adapter (`copilot_agent.py`: one persistent session `e2eps-scenario-assistant` in the repository, read-only tools plus `validate_study`).
 
-Other detailed payloads TBD. Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
+The full API contract is the generated OpenAPI document in the [Study API ICD](../ICD/e2eps-study-api/README.md) (`make e2eps-openapi`). Cross-system interfaces are defined in [ICD](../ICD/README.md) only.
 
 ## 5. Sequence Diagrams
 
-Study flows: C4 dynamic views `mode_a_design_validation` and `mode_b_plan_sweep`. Simulation and emulation split: ADR-E2EPS-007. Emulation flows TBD. Use-case flows are C4 dynamic views or Mermaid sequence diagrams.
+- Implemented: `e2eps_run_implemented` (one run with the real functions and types), `uc_build_study` (assistant and builder), `uc_validate_plan_view`, `uc_run_kpis`; SysML `e2eps-run-activity`.
+- Target: `e2eps_run_target` (job, ephemeris cache, conditions and emulation profiles, results publisher), `mode_a_design_validation`, `mode_b_plan_sweep`, `twin_vs_real` (replay an operational plan and calibrate emulators).
+- Simulation and emulation split: ADR-E2EPS-007. Step sequence and pipeline phases in Mermaid: [`e2eps-workflows.md`](../../diagrams/e2eps-workflows.md).
 
 ## 6. Configuration and Environment
 
-Local Docker Compose only (ADR-E2EPS-003). Scenario assistant (ADR-E2EPS-042): `E2EPS_ASSISTANT_MODEL` (default `claude-sonnet-5.5`) and `E2EPS_ASSISTANT_WORKDIR` (default the repository root); the user must be signed in to Copilot.
+Local only: build, test and lint in Docker Compose (ADR-E2EPS-003); the demo runs as two local processes, uvicorn on port 8000 (`make e2eps-api`) and Vite on port 5180 (`make frontend-dev`). Scenario assistant (ADR-E2EPS-042): `E2EPS_ASSISTANT_MODEL` (default `claude-sonnet-5.5`) and `E2EPS_ASSISTANT_WORKDIR` (default the repository root); the user must be signed in to Copilot.
 
 ## 7. Error Handling and Resilience
 
-TBD. The scenario assistant maps a missing SDK, a missing sign-in and runtime failures to 503 with a readable message, shown as an error turn in the panel (ADR-E2EPS-042).
+Implemented: 400 for an invalid study, 422 with the `ValidationReport` for a rejected plan; a terminal outside its path's visibility is unavailable for that step with a reason instead of failing the run. Target: retries of failed step-block jobs by the Orchestrator, partial results marked incomplete in the provenance record (ADR-E2EPS-045). The scenario assistant maps a missing SDK, a missing sign-in and runtime failures to 503 with a readable message, shown as an error turn in the panel (ADR-E2EPS-042).
 
 ## 8. Logging, Monitoring, and Alerting
 
-TBD (structured logs expected, per architectural principles).
+Demo: Python logging and the KPI dashboards tab. Target (ADR-E2EPS-045): OpenTelemetry logs, metrics and traces from every service to a Grafana-style backend; KPI dashboards stay in the workbench.
 
 ## 9. Deployment and Infrastructure
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
 - Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); `make e2eps-install-assistant` adds the optional Copilot SDK for the scenario assistant (ADR-E2EPS-042); in another terminal, `make frontend-install`, then `make frontend-dev` (Vite on `127.0.0.1:5180`, API URL from `VITE_E2EPS_API_URL`) (ADR-E2EPS-036).
 - CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
-- Views: `deployment_local` (implemented) and `deployment_cloud_target` (vendor-neutral, not implemented; E2EPS scales as parallel batch workers per run or plan). `deployment_azure_example` is an illustrative Azure mapping of the same target. See ADR-E2EPS-011. Compute and caching: ADR-E2EPS-013.
+- Views: `deployment_local` (implemented: uvicorn API, Vite dev server, Copilot runtime, CI) and `deployment_cloud_target` (vendor-neutral, not implemented: control plane, autoscaled step workers fed by the Redis job queue, optional GPU pool for interference, managed PostgreSQL, TimescaleDB, Redis and Parquet object storage). `deployment_azure_example` maps the same target to Azure (Static Web Apps, Entra ID and API Management, Container Apps with KEDA jobs, PostgreSQL, Blob/ADLS, Managed Redis, Key Vault, Monitor). See ADR-E2EPS-011, 045. Compute and caching: ADR-E2EPS-013.
+- Development setup: view `dev_setup_view` (ADR-E2EPS-043).
 
 ## 10. Security
 
-TBD. The scenario assistant session only has read-only repository tools (`view`, `grep`, `glob`) and `validate_study`; proposals are validated again by the backend and only applied by the user (ADR-E2EPS-042).
+Target (ADR-E2EPS-045): OIDC with JWT, roles viewer, engineer and admin, studies owned by teams, a per-team run quota (429), secrets (AI provider credential) in a vault, one assistant session per user and study. Demo: no authentication, local only. The scenario assistant session only has read-only repository tools (`view`, `grep`, `glob`) and `validate_study`; proposals are validated again by the backend and only applied by the user (ADR-E2EPS-042).
 
 ## 11. Testing Strategy
 
@@ -161,7 +200,7 @@ Python 3.11, numpy 1.26.4, pydantic 2.11.10, fastapi 0.109.2 and uvicorn 0.27.1 
 
 ## 13. Traceability
 
-ADRs: [index](../ADR/README.md). C4: `docs/diagrams/`. Challenge: `docs/challenge/`.
+ADRs: [index](../ADR/README.md). C4: `docs/diagrams/`. SysML: `docs/diagrams/sysml/`. ICDs: [register](../ICD/README.md). Challenge: `docs/challenge/`.
 
 ## Assumptions and Open Questions for Engineering
 
@@ -212,6 +251,6 @@ Answered:
 - Q6 (decision): emulation is out of scope for the first implementation; emulator profiles are parameters, so no real-time clock synchronisation is needed now.
 - Q7 (decision): deterministic, time-tagged faults in the scenario; stochastic faults with a seed are a later extension.
 - Q8 (decision): no authentication in the local first version; add it when hosted.
-- Q9 (decision): every result stores scenario, plan, emulator profile and code versions and the random seed.
+- Q9 (decision): every result stores scenario, plan, emulator profile and code versions and the random seed; the target run provenance record also holds `schema_version`, ephemeris and weather dataset versions (ADR-E2EPS-045).
 
 Open questions: none outstanding from the first review. The remaining gaps are the clock contract, fault schema and scalability strategy, to be covered by ADRs in the next issue.

@@ -2,7 +2,7 @@
 
 | Field | Value |
 |---|---|
-| Status | Accepted |
+| Status | Accepted, partly superseded by ADR-E2EPS-045 (no gRPC to the Orbit Model, NDJSON/SSE instead of WebSocket) |
 | Date | 2026-12-13 |
 | Author | Pablo Hinojosa |
 

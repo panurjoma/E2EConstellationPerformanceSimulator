@@ -1,79 +1,111 @@
-// Deployment views: local (implemented) and vendor-neutral cloud (target, not implemented).
+// Deployment (ADR-E2EPS-043): local as implemented, vendor-neutral cloud target, and an Azure example mapping.
 
 deployment {
-    environment local 'Local (implemented)' 'Single host running Docker Compose (ADR-E2EPS-003).' {
-        node compose 'Docker Compose' 'Project e2eps.' {
+    environment local 'Local (implemented)' 'Developer workstation, no containers needed for the demo (make frontend-dev).' {
+        node browser 'Web browser' 'http://127.0.0.1:5180; calls the API at http://127.0.0.1:8000 (CORS).' {
+            instanceOf digital_twin.platform.frontend
+        }
+        node vite 'Vite dev server (Node.js)' 'Port 5180: serves the React bundle and frontend/public/examples.' {
+            instanceOf digital_twin.data_platform.scenario_repository
+        }
+        node uvicorn 'uvicorn process (Python 3.11, .venv)' 'Port 8000, FastAPI app: the E2EPS and every library it uses run in-process.' {
+            instanceOf digital_twin.platform.api_gateway
+            instanceOf digital_twin.platform.scenario_generator
             instanceOf digital_twin.e2eps
-            instanceOf digital_twin.data_store
-            instanceOf digital_twin.event_bus
-            instanceOf digital_twin.scenario_manager
-            instanceOf digital_twin.orchestrator
-            instanceOf digital_twin.api_gateway
-            instanceOf digital_twin.frontend
+            instanceOf digital_twin.physical_models.orbit_model
+            instanceOf digital_twin.physical_models.link_library
+            instanceOf digital_twin.planning.constraint_library
+            instanceOf digital_twin.study_contract
+        }
+        node copilot_runtime 'Copilot runtime (subprocess)' 'Started by the Copilot SDK; persistent session in ~/.copilot/session-state.' {
+            instanceOf ai_provider
+        }
+        node ci 'GitHub Actions' 'ci.yml: ruff, mypy, pytest, frontend checks, Docker image build. docs.yml: LikeC4 and SysML.' {
+            instanceOf digital_twin.e2eps.cli
         }
     }
 
-    environment cloud 'Cloud (target, not implemented)' 'Vendor-neutral target. Scales E2EPS runs horizontally.' {
-        node edge 'Managed web hosting' {
-            instanceOf digital_twin.frontend
-            instanceOf digital_twin.api_gateway
+    environment cloud 'Cloud (target, vendor-neutral)' 'Scales runs horizontally for large constellations and long windows.' {
+        node edge 'Edge' 'CDN for the static workbench, API management, identity provider.' {
+            instanceOf digital_twin.platform.frontend
+            instanceOf identity_provider
         }
-        node control 'Container platform: control plane' 'Always-on services.' {
-            instanceOf digital_twin.scenario_manager
-            instanceOf digital_twin.orchestrator
-            instanceOf digital_twin.mission_planner
-            instanceOf digital_twin.emulator_calibrator
+        node control 'Container platform: control plane' 'Always-on services, horizontally replicated.' {
+            instanceOf digital_twin.platform.api_gateway
+            instanceOf digital_twin.platform.scenario_manager
+            instanceOf digital_twin.platform.orchestrator
+            instanceOf digital_twin.platform.scenario_generator
+            instanceOf digital_twin.platform.observability
+            instanceOf digital_twin.planning.mission_planner
+            instanceOf digital_twin.emulation.emulator_calibrator
+            instanceOf digital_twin.e2eps.run_manager
+            instanceOf digital_twin.e2eps.results_publisher
         }
-        node compute 'Container platform: batch workers' 'Autoscaled. One worker per run or per plan in mode B.' {
-            instanceOf digital_twin.e2eps
-            instanceOf digital_twin.orbit_model
+        node workers 'Container platform: step workers' 'Autoscaled from the job queue; stateless, one task per step block.' {
+            instanceOf digital_twin.e2eps.position_adapter
+            instanceOf digital_twin.e2eps.conditions_injector
+            instanceOf digital_twin.e2eps.network_state_builder
+            instanceOf digital_twin.e2eps.performance_evaluator
+            instanceOf digital_twin.physical_models.orbit_model
+            instanceOf digital_twin.physical_models.propagation_model
         }
-        node gpu 'GPU worker pool (optional, design-only)' 'Same array kernels on a GPU backend for very large runs.' {
-            instanceOf digital_twin.orbit_model
+        node gpu 'GPU pool (optional)' 'Computed interference for dense constellations.' {
+            instanceOf digital_twin.e2eps.interference_evaluator
         }
-        node emulation 'Container platform: emulation' 'Optional. One emulator instance per link.' {
-            instanceOf digital_twin.gateway_emulator
-            instanceOf digital_twin.terminal_emulator
-            instanceOf digital_twin.spacecraft_emulator
-            instanceOf digital_twin.demand_emulator
+        node sql 'Managed PostgreSQL' 'Versioned studies and the reference catalogue.' {
+            instanceOf digital_twin.data_platform.scenario_repository
+            instanceOf digital_twin.data_platform.reference_catalogue
         }
-        node messaging 'Managed Redis' {
-            instanceOf digital_twin.event_bus
+        node objects 'Object storage (Parquet)' 'Results, ephemeris cache and emulation profiles.' {
+            instanceOf digital_twin.data_platform.results_store
+            instanceOf digital_twin.data_platform.ephemeris_cache
+            instanceOf digital_twin.data_platform.impairment_profiles
         }
-        node storage 'Managed database and object storage' {
-            instanceOf digital_twin.data_store
+        node tsdb 'TimescaleDB' 'Telemetry history.' {
+            instanceOf digital_twin.data_platform.telemetry_archive
+        }
+        node bus 'Managed Redis' 'Job queue and run events (Redis Streams).' {
+            instanceOf digital_twin.data_platform.event_bus
         }
     }
 
-    environment azure 'Microsoft Azure (example mapping, not implemented)' 'Illustrative Azure services equivalent to the vendor-neutral target. Not a provider decision.' {
-        node az_edge 'Azure Static Web Apps + API Management' {
-            instanceOf digital_twin.frontend
-            instanceOf digital_twin.api_gateway
+    environment azure 'Microsoft Azure (example)' 'Example mapping of the cloud target.' {
+        node swa 'Azure Static Web Apps' {
+            instanceOf digital_twin.platform.frontend
         }
-        node az_control 'Azure Container Apps: control plane' 'Always-on services.' {
-            instanceOf digital_twin.scenario_manager
-            instanceOf digital_twin.orchestrator
-            instanceOf digital_twin.mission_planner
-            instanceOf digital_twin.emulator_calibrator
+        node entra 'Microsoft Entra ID and API Management' {
+            instanceOf identity_provider
+            instanceOf digital_twin.platform.api_gateway
         }
-        node az_compute 'Azure Batch / Container Apps jobs (CPU, optional GPU pool)' 'Autoscaled. One task per run or per plan in mode B.' {
-            instanceOf digital_twin.e2eps
-            instanceOf digital_twin.orbit_model
+        node aca 'Azure Container Apps (or AKS)' 'Control plane services; secrets (AI provider credential) from Azure Key Vault through managed identity.' {
+            instanceOf digital_twin.platform.scenario_manager
+            instanceOf digital_twin.platform.orchestrator
+            instanceOf digital_twin.platform.scenario_generator
+            instanceOf digital_twin.planning.mission_planner
+            instanceOf digital_twin.e2eps.run_manager
         }
-        node az_gpu 'Azure Batch GPU pool (optional, design-only)' 'Same array kernels on a GPU backend for very large runs.' {
-            instanceOf digital_twin.orbit_model
+        node jobs 'Container Apps jobs with KEDA (or Azure Batch)' 'Step workers scaled on queue length.' {
+            instanceOf digital_twin.e2eps.network_state_builder
+            instanceOf digital_twin.e2eps.performance_evaluator
+            instanceOf digital_twin.e2eps.interference_evaluator
         }
-        node az_emulation 'Azure Container Apps: emulation' 'Optional. One emulator instance per link.' {
-            instanceOf digital_twin.gateway_emulator
-            instanceOf digital_twin.terminal_emulator
-            instanceOf digital_twin.spacecraft_emulator
-            instanceOf digital_twin.demand_emulator
+        node pg 'Azure Database for PostgreSQL' {
+            instanceOf digital_twin.data_platform.scenario_repository
+            instanceOf digital_twin.data_platform.reference_catalogue
         }
-        node az_messaging 'Azure Managed Redis' {
-            instanceOf digital_twin.event_bus
+        node adls 'Azure Blob Storage / ADLS Gen2' {
+            instanceOf digital_twin.data_platform.results_store
+            instanceOf digital_twin.data_platform.ephemeris_cache
+            instanceOf digital_twin.data_platform.impairment_profiles
         }
-        node az_storage 'Azure Database for PostgreSQL + Blob Storage' {
-            instanceOf digital_twin.data_store
+        node tsdb 'Azure Database for PostgreSQL with TimescaleDB' {
+            instanceOf digital_twin.data_platform.telemetry_archive
+        }
+        node redis 'Azure Managed Redis' {
+            instanceOf digital_twin.data_platform.event_bus
+        }
+        node monitor 'Azure Monitor and Application Insights' {
+            instanceOf digital_twin.platform.observability
         }
     }
 }

@@ -1,0 +1,40 @@
+@startuml e2eps-ibd
+!include _style.iuml
+title ibd [Block] E2EPS - one run as implemented: ports and item flows
+left to right direction
+
+component "E2EPS : run_simulation" as E2 {
+    portin "study : StudyRequest" as pin
+    portout "result : KpiReport + RunSeries" as pout
+
+    component "validator : Constraint Validator" as CV <<partial>>
+    component "scheduler : Plan Scheduler" as PS <<implemented>>
+    component "positions : Position Adapter" as PA <<implemented>>
+    component "adaptor : Scenario Adaptor" as SA <<implemented>>
+    component "network : Network State Builder" as NSB <<implemented>>
+    component "interference : Interference Evaluator" as IE <<partial>>
+    component "evaluator : Performance Evaluator" as PE <<partial>>
+    component "optical : Optical Sharing" as OS <<implemented>>
+    component "kpi : KPI Aggregator" as KA <<implemented>>
+}
+component "Orbit & Constellation Model" as OM <<partial>>
+component "RF/Link Library" as LL <<implemented>>
+component "e2eps-perf" as PERF <<implemented>>
+
+pin --> CV : Plan, Scenario, TimeBase
+CV --> PS : ValidationReport (accepted)
+PS --> PA : node ids, step offsets
+PA --> OM : orbits, motion
+OM --> PA : ECEF positions, velocity
+PA --> NSB : NodeStates, HopGeometry
+PS --> NSB : EntrySchedule (paths, hop power)
+SA --> NSB : HopLink, antennas, power budgets
+NSB --> LL : EIRP, G/T, distance
+LL --> NSB : C/N0, Es/N0
+IE --> NSB : interference power per hop [W]
+NSB --> PE : PathInputs (C, N, I per hop and step)
+PE --> PERF : SINR, MODCOD, contention, delay
+PE --> OS : TerminalPerformance
+OS --> KA : throughput capped by optical links
+KA --> pout : KpiReport, UsageSeries
+@enduml

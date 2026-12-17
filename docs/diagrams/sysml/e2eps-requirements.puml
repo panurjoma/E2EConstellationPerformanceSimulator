@@ -1,0 +1,45 @@
+@startuml e2eps-requirements
+!include _style.iuml
+title req [Package] Challenge KPIs and the blocks that satisfy them
+left to right direction
+
+class "Capacity" as R1 <<requirement>> {
+    id = KPI-1
+    text = Assess constellation capacity
+}
+class "User throughput" as R2 <<requirement>> {
+    id = KPI-2
+    text = Assess throughput per user terminal
+}
+class "Availability" as R3 <<requirement>> {
+    id = KPI-3
+    text = Assess service availability and outages
+}
+class "Latency" as R4 <<requirement>> {
+    id = KPI-4
+    text = Assess end-to-end delay
+}
+class "Physical scope" as R5 <<requirement>> {
+    id = SCOPE-1
+    text = Orbital dynamics, dynamic RF budgets,
+    line-of-sight tracking, coverage geometry;
+    no packet-level transport
+}
+
+class "KPI Aggregator\n(asset utilisation)" as KA <<block>><<implemented>>
+class "Performance Evaluator" as PE <<block>><<partial>>
+class "Network State Builder" as NSB <<block>><<implemented>>
+class "Position Adapter + Orbit Model" as PA <<block>><<partial>>
+class "Constraint Validator" as CV <<block>><<partial>>
+class "Propagation & Atmosphere Model" as PRM <<block>><<target>>
+
+KA ..> R1 : <<satisfy>>
+PE ..> R2 : <<satisfy>>
+KA ..> R2 : <<satisfy>>
+KA ..> R3 : <<satisfy>>
+CV ..> R3 : <<satisfy>>
+PE ..> R4 : <<satisfy>>
+PA ..> R5 : <<satisfy>>
+NSB ..> R5 : <<satisfy>>
+PRM ..> R3 : <<refine>> rain fades
+@enduml

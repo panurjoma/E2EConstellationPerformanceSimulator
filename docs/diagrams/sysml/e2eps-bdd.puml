@@ -1,0 +1,87 @@
+@startuml e2eps-bdd
+!include _style.iuml
+title bdd [Package] Digital Twin and E2EPS - Block Definition Diagram
+
+class "Digital Twin" as DT <<block>>
+class "Study Contract" as SC <<block>><<implemented>> {
+    values
+    scenario : Scenario
+    plan : Plan
+    time_base : TimeBase
+}
+class "Workbench & Platform" as PL <<block>><<partial>>
+class "Physical Models" as PM <<block>><<partial>>
+class "E2EPS" as E2 <<block>><<partial>> {
+    operations
+    validate_plan(plan, scenario, time_base) : ValidationReport
+    run_simulation(plan, scenario, time_base) : SimulationResult
+}
+class "Planning" as PN <<block>><<target>>
+class "Emulation" as EM <<block>><<target>>
+class "Data Platform" as DP <<block>><<target>>
+
+DT *-- SC
+DT *-- PL
+DT *-- PM
+DT *-- E2
+DT *-- PN
+DT *-- EM
+DT *-- DP
+
+package "E2EPS parts" {
+    class "Constraint Validator" as CV <<block>><<partial>> {
+        tiers 0, 1, 2
+    }
+    class "Plan Scheduler" as PS <<block>><<implemented>>
+    class "Scenario Adaptor" as SA <<block>><<implemented>>
+    class "Position Adapter" as PA <<block>><<implemented>>
+    class "Network State Builder" as NSB <<block>><<implemented>>
+    class "Interference Evaluator" as IE <<block>><<partial>> {
+        plan deltas only
+    }
+    class "Performance Evaluator" as PE <<block>><<partial>>
+    class "Optical Sharing" as OS <<block>><<implemented>>
+    class "KPI Aggregator" as KA <<block>><<implemented>>
+    class "Conditions Injector" as CI <<block>><<target>>
+    class "Results Publisher" as RP <<block>><<target>>
+    class "e2eps-perf Library" as PERF <<block>><<implemented>>
+}
+E2 *-- CV
+E2 *-- PS
+E2 *-- SA
+E2 *-- PA
+E2 *-- NSB
+E2 *-- IE
+E2 *-- PE
+E2 *-- OS
+E2 *-- KA
+E2 *-- CI
+E2 *-- RP
+E2 o-- PERF
+
+package "Physical Models parts" {
+    class "Orbit & Constellation Model" as OM <<block>><<partial>>
+    class "RF/Link Library" as LL <<block>><<implemented>>
+    class "Propagation & Atmosphere Model" as PRM <<block>><<target>>
+    class "Interference Library" as IL <<block>><<target>>
+    class "Space / Ground / User Models" as SGU <<block>><<partial>>
+}
+PM *-- OM
+PM *-- LL
+PM *-- PRM
+PM *-- IL
+PM *-- SGU
+
+package "Workbench & Platform parts" {
+    class "Frontend" as FE <<block>><<implemented>>
+    class "API Gateway" as API <<block>><<partial>>
+    class "Scenario Generator" as SG <<block>><<implemented>>
+    class "Orchestrator" as OR <<block>><<target>>
+    class "Scenario Manager" as SM <<block>><<target>>
+}
+PL *-- FE
+PL *-- API
+PL *-- SG
+PL *-- OR
+PL *-- SM
+@enduml
