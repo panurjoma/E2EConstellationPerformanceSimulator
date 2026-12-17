@@ -7,7 +7,7 @@ Single source for picking up implementation work from a new session. It is updat
 | Last updated | 2026-12-16 |
 | Active issue | #18 Connect the demo frontend to the E2EPS backend: FastAPI validate and run API, plan view and KPI dashboards |
 | Active branch | `18-kpi-dashboards` (from `main` at `629ecec`) |
-| Open PR | #21 (PR 3, KPI dashboards tab) |
+| Open PR | #21 (PR 3, KPI dashboards tab and optical link capacity sharing) |
 | Previous | #20 merged (#18 PR 2): frontend scaffold, Scenario and plan tab and 3D constellation view; #19 merged (#18 PR 1): delta-only interference default and the demo API; #17 merged (closes #16): simple Constraint Validator; #15 merged (closes #14): core pipeline and CLI |
 | Validation | `make e2eps-check` and `make frontend-check` in CI; locally with the untracked repo-local `.venv` (`make e2eps-install`) and `frontend/node_modules` (`make frontend-install`) |
 
@@ -201,6 +201,7 @@ Decisions confirmed by the user (record in the ADRs named below):
   - a marker at the shared step on the time-series charts, with the step control.
   - checked live on both examples (constellation and basic).
 - [x] 10. Component tests, docs (ADR-E2EPS-038, TDD, README), handoff; open PR 3.
+- [x] 10b. **Optical link capacity sharing** (ADR-E2EPS-039, requested on PR 3): `e2eps_perf.transport` cut, `pipeline/optical.py` applied after carrier contention, per-link optical asset usage, validator rules `optical_terminal_count` (tier 1) and `optical_capacity` (tier 2, renamed "budget"); golden KPI snapshot regenerated (assets only).
 
 **PR 4: live editing** (moved out of PR 2 by the user)
 - [ ] 11. **Live editing:** edit the carrier, path, comm type, constellation and time base on a RAM deep copy of the loaded JSON; after each edit, a debounced `/validate` and `/plan-view`; keep the last good view when the plan is rejected; reset to the originals.
