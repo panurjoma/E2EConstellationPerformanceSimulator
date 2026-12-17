@@ -28,6 +28,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-038](ADR-E2EPS-038-kpi-dashboards-and-shared-session.md) | Accepted | KPI dashboards tab and shared study session |
 | [ADR-E2EPS-039](ADR-E2EPS-039-optical-link-capacity-sharing.md) | Accepted | Optical link capacity sharing and terminal count |
 | [ADR-E2EPS-041](ADR-E2EPS-041-study-builder-tab.md) | Accepted | Study builder tab |
+| [ADR-E2EPS-042](ADR-E2EPS-042-scenario-generator-assistant.md) | Accepted | Scenario generator assistant in the Study builder |
 | [ADR-E2EPS-040](ADR-E2EPS-040-single-path-per-terminal.md) | Accepted | Single path per terminal per plan entry |
 | [ADR-E2EPS-036](ADR-E2EPS-036-demo-frontend-structure.md) | Accepted | Demo frontend structure and the plan view tab |
 | [ADR-E2EPS-029](ADR-E2EPS-029-kpi-aggregation.md) | Accepted | KPI aggregation |
