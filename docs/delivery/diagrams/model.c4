@@ -102,8 +102,11 @@ model {
             }
         }
 
-        planning = subsystem 'Planning' 'Generates candidate plans.' {
+        planning = subsystem 'Planning' 'Customer demand and candidate plans.' {
             #Proposed
+            service_demand = module 'Service Demand & SLA' 'Customer needs: SLAs, terminals, area to serve.' {
+                #Proposed
+            }
             plan_generator = module 'Plan generator' {
                 #Proposed
             }
@@ -161,6 +164,8 @@ model {
     digital_twin.e2eps.publisher -[proposed]-> digital_twin.data_platform.results_db 'SQL'
     digital_twin.e2eps.publisher -[proposed]-> digital_twin.data_platform.history 'Parquet'
     digital_twin.planning.plan_generator -[proposed]-> digital_twin.e2eps.validator 'REST'
+    digital_twin.workbench.api -[proposed]-> digital_twin.planning.service_demand 'REST'
+    digital_twin.planning.plan_generator -[proposed]-> digital_twin.planning.service_demand 'In-process'
     digital_twin.workbench.api -[proposed]-> digital_twin.data_platform.results_db 'SQL'
 
     flight_dynamics -[proposed]-> digital_twin.physical_models.orbit 'Feed (OEM/TLE)'

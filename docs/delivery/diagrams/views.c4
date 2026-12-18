@@ -104,17 +104,19 @@ views {
 
     dynamic view workflow_production {
         title '5. Workflow - production (proposed)'
-        description 'Every subsystem connected: plans from Planning, runs queued and fanned out, real conditions injected, results stored for dashboards.'
+        description 'Every subsystem connected: customer demand and plans from Planning, runs queued and fanned out, real conditions injected, results stored for dashboards.'
         variant sequence
 
-        engineer -> digital_twin.workbench.ui 'Submit study (HTTPS, SSO)' {
+        engineer -> digital_twin.workbench.ui 'Customer needs and study (HTTPS, SSO)' {
             line solid
         }
         digital_twin.workbench.ui -> digital_twin.workbench.api 'HTTP JSON' {
             line solid
         }
+        digital_twin.workbench.api -> digital_twin.planning.service_demand 'Save demand set (REST)'
         digital_twin.workbench.api -> digital_twin.workbench.orchestrator 'Start run (REST)'
-        digital_twin.workbench.orchestrator -> digital_twin.planning 'Candidate plans (REST)'
+        digital_twin.workbench.orchestrator -> digital_twin.planning.plan_generator 'Candidate plans (REST)'
+        digital_twin.planning.plan_generator -> digital_twin.planning.service_demand 'Demand and SLAs (in-process)'
         digital_twin.workbench.orchestrator -> digital_twin.workbench.queue 'Run jobs (queue)'
         digital_twin.workbench.queue -> digital_twin.e2eps 'Step blocks (queue)'
         digital_twin.e2eps -> digital_twin.physical_models 'Orbits, links, weather (in-process)'
@@ -145,6 +147,7 @@ deployment {
             assistant = instanceOf digital_twin.workbench.assistant
             orchestrator = instanceOf digital_twin.workbench.orchestrator
             planning = instanceOf digital_twin.planning.plan_generator
+            demand = instanceOf digital_twin.planning.service_demand
         }
         messaging = node 'Managed queue' {
             queue = instanceOf digital_twin.workbench.queue

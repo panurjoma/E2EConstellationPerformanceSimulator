@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 049 |
+| Related ADRs | ADR-E2EPS-001 to 050 |
 
 ## 2. Scope and Overview
 
@@ -30,7 +30,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Workbench & Platform | Frontend (Study builder, plan view, KPI dashboards), Scenario Generator assistant | API Gateway (local FastAPI, no auth), Observability (KPI tab) | Scenario & Config Manager, Orchestrator |
 | Physical Models | RF/Link Library | Orbit & Constellation Model (circular orbits), Space, Ground and User models (scenario catalogue) | Propagation & Atmosphere Model, Interference Library |
 | E2EPS | CLI, Plan Scheduler, Scenario Adaptor, Position Adapter, Network State Builder, Optical Sharing, KPI Aggregator, e2eps-perf | Run Manager (sequential), Constraint Validator (demo rules), Interference Evaluator (plan deltas), Performance Evaluator (no SLA verdict) | Conditions Injector, Results Publisher |
-| Planning | | Constraint Rules Library (inside the validator) | Mission Planner, Path Optimisation Library |
+| Planning | | Constraint Rules Library (inside the validator) | Service Demand & SLA (ADR-E2EPS-050), Mission Planner, Path Optimisation Library |
 | Emulation | | | Gateway, Terminal, Spacecraft and Demand emulators, Emulator Calibration |
 | Data Platform | | Scenario & Plan Repository (bundled examples) | Reference Catalogue, Results & KPI Store, Ephemeris Cache, Emulation Profiles, Telemetry Archive, Event Bus & Job Queue |
 
@@ -54,11 +54,12 @@ ADR-E2EPS-005; responsibilities still hold.
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
 | 11 | Gateway/Network Emulator | Emulation | Design-only. Gateway-side and core delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 12 | Terminal Emulator | Emulation | Design-only. Terminal-side delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
-| 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
+| 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from the design and the demand sets of Service Demand & SLA; rank plans against SLAs | Design, demand sets, SLAs, KPIs | Candidate plans, ranking |
 | 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
 | 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
+| 20 | Service Demand & SLA (design-only, ADR-E2EPS-050) | Planning | Capture and version customer needs as demand sets: SLA targets (committed and peak throughput, availability, latency), terminal types and counts, area to serve (site, region, or route and time window for mobile terminals); input to the Mission Planner; SLA targets into the study | Customer requests from the Workbench | Versioned demand sets, SLA targets |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library (Mission Planner, ADR-E2EPS-015) | Candidate path selection from topology, demand and link state; used to write paths into plans | Topology, demand, link state | Ordered node paths |
 | 19 | Constraint Rules Library | Library (shared) | Hard-constraint rules (spectrum, capability, payload, power, geometry, structure); used by the Scenario Manager, Mission Planner and E2EPS (ADR-E2EPS-014) | Plan, constraint catalogue, geometry, power | Violations |

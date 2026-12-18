@@ -48,7 +48,7 @@ Blob Storage (history) and a GPU workload profile for path 4.
 | 3 | Digital Twin context | 3 | Six subsystems; green is built, grey is proposed |
 | 4 | Inside the E2EPS | 2 | Small pure modules: validate, schedule, position, budget, evaluate, aggregate |
 | 5 | Workflow today | 2 | One request, one process, one KPI report |
-| 6 | Workflow in production | 2 | Same engine; orchestration grows around it |
+| 6 | Workflow in production | 2 | Customer needs feed the planner (Service Demand & SLA); same engine, orchestration grows around it |
 | 7 | Two modules, I/O | 3 | Reject early, then compute fast |
 | 8-9 | Demo: plan view and KPIs | 7 | Live: load the Caribbean cruise, validate, view, run (screenshots as backup) |
 | 10 | Cloud and scaling | 3 | Scale only when the study needs it: paths 1 to 4 |

@@ -91,7 +91,7 @@ Where to look:
 | Simplified talk views (`dev_setup`, `dt_context`, `e2eps_modules`, `workflow_simplified`, `workflow_production`, `cloud_scaling`) | [`docs/delivery/`](docs/delivery/README.md), serve with `make delivery-c4-preview` |
 | Interfaces (Study API OpenAPI, target interface register) | [`docs/architecture/ICD/`](docs/architecture/ICD/README.md) |
 | Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
-| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 049 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 049 the architecture refresh and deliverables) |
+| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 050 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 050 the architecture refresh and deliverables) |
 | Implementation status and handoff | [`docs/architecture/TDD/e2eps-implementation-status.md`](docs/architecture/TDD/e2eps-implementation-status.md) |
 | Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
 
@@ -134,7 +134,7 @@ All three segments are modelled. User terminals can be fixed or moving, for exam
 
 - **Design:** done.
   - C4 model with implemented and target status, and SysML views.
-  - ADR-E2EPS-001 to 049, TDD, arc42 and ICDs.
+  - ADR-E2EPS-001 to 050, TDD, arc42 and ICDs.
 - **Implemented:**
   - the `e2eps-perf` library (#7) and the Evaluator core (#12);
   - the core pipeline from plan to KPIs (#14), with the `python -m e2eps run` CLI;

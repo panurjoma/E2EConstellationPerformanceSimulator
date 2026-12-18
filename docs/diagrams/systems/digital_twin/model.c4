@@ -124,7 +124,11 @@ model {
         planning = subsystem 'Planning' 'Generates candidate plans and checks plan validity.' {
             #Target
 
-            mission_planner = container 'Mission Planner & Allocation' 'Generates candidate plans (carriers, beams, frequencies, power, paths) from design, demand and SLAs; ranks them in mode B. Imports operational plans through an adapter into the Study Contract.' {
+            service_demand = container 'Service Demand & SLA' 'Customer needs as versioned demand sets: SLA targets (committed and peak throughput, availability, latency), terminal types and counts, and the area to serve (a site, a region polygon, or a route and time window for mobile terminals). Input to the Mission Planner; SLA targets go into the study (ADR-E2EPS-050).' {
+                #Target
+                technology 'Python'
+            }
+            mission_planner = container 'Mission Planner & Allocation' 'Generates candidate plans (carriers, beams, frequencies, power, paths) from the design and the demand sets of Service Demand & SLA; ranks them in mode B. Imports operational plans through an adapter into the Study Contract.' {
                 #Target
                 technology 'Python'
             }
@@ -287,7 +291,10 @@ model {
         technology 'ITU SRS batch import'
     }
 
-    digital_twin.planning.mission_planner -[rest]-> digital_twin.platform.scenario_manager 'Read design, demand and SLAs; save plans'
+    digital_twin.planning.mission_planner -[rest]-> digital_twin.platform.scenario_manager 'Read design; save plans'
+    digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.service_demand 'Demand sets and SLA targets to plan against'
+    digital_twin.platform.api_gateway -[rest]-> digital_twin.planning.service_demand 'Create and version customer demand sets'
+    digital_twin.planning.service_demand -[rest]-> digital_twin.platform.scenario_manager 'SLA targets and terminals into the study'
     digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.path_library 'Candidate paths'
     digital_twin.planning.mission_planner -[targetCall]-> digital_twin.planning.constraint_library 'Only valid plans'
     digital_twin.planning.mission_planner -[bulk]-> digital_twin.data_platform.results_store 'Read KPIs to rank plans'
