@@ -5,6 +5,7 @@ COMPOSE        := $(DOCKER_COMPOSE) -f $(COMPOSE_FILE)
 NUM_PROCS      := $(shell expr `nproc` - 1)
 LIKEC4_IMAGE   ?= likec4/likec4:1.61.1
 DIAGRAMS_DIR   := $(CURDIR)/docs/diagrams
+DELIVERY_DIR   := $(CURDIR)/docs/delivery/diagrams
 PLANTUML_IMAGE ?= plantuml/plantuml:1.2025.10
 SYSML_DIR      := $(DIAGRAMS_DIR)/sysml
 POETRY         ?= poetry
@@ -153,6 +154,31 @@ c4-export:
 .PHONY: c4-export-mermaid ## Export all views as Mermaid into docs/diagrams/assets.
 c4-export-mermaid:
 	docker run --rm -v "$(DIAGRAMS_DIR):/data" $(LIKEC4_IMAGE) gen mermaid -t 30 --no-use-dot --outdir assets
+
+##############################################################################
+# Delivery diagrams (simplified LikeC4 model in docs/delivery/diagrams, ADR-E2EPS-049)
+##############################################################################
+.PHONY: delivery-c4-preview ## Preview the delivery diagrams: http://localhost:5174
+delivery-c4-preview:
+	docker run --rm -v "$(DELIVERY_DIR):/data" -e CHOKIDAR_USEPOLLING=1 -e CHOKIDAR_INTERVAL=200 \
+		-p 5174:5174 --init $(LIKEC4_IMAGE) start --no-use-dot --host 0.0.0.0 --port 5174
+
+.PHONY: delivery-c4-validate ## Validate the delivery diagrams model.
+delivery-c4-validate:
+	docker run --rm -v "$(DELIVERY_DIR):/data" $(LIKEC4_IMAGE) validate --no-layout
+
+.PHONY: delivery-c4-build ## Build the delivery diagrams site into docs/delivery/diagrams/dist and fail on layout errors.
+delivery-c4-build:
+	set -o pipefail; docker run --rm -v "$(DELIVERY_DIR):/data" \
+		--tmpfs /usr/local/lib/node_modules/likec4/node_modules/.vite/:rw,noexec,nosuid,size=64m \
+		$(LIKEC4_IMAGE) build --no-use-dot -o dist 2>&1 | tee /tmp/likec4-delivery-build.log; \
+	! grep -q "Fail layout view" /tmp/likec4-delivery-build.log
+
+.PHONY: delivery-c4-export ## Export the delivery views as PNG into docs/delivery/diagrams/assets.
+delivery-c4-export:
+	docker run --rm -v "$(DELIVERY_DIR):/data" $(LIKEC4_IMAGE) export png -t 30 --no-use-dot --outdir assets
+	docker run --rm -v "$(DELIVERY_DIR):/data" --entrypoint sh $(LIKEC4_IMAGE) \
+		-c "rm -f /data/assets/index.png && chown -R $$(id -u):$$(id -g) /data/assets"
 
 ##############################################################################
 # SysML diagrams (PlantUML, sources in docs/diagrams/sysml, ADR-E2EPS-044)

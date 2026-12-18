@@ -224,6 +224,7 @@ __marimo__/
 docs/diagrams/assets/
 docs/diagrams/sysml/out/
 docs/diagrams/dist/
+docs/delivery/diagrams/dist/
 reports/
 .mypy_cache/
 .ruff_cache/

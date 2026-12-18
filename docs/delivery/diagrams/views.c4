@@ -1,0 +1,169 @@
+// Delivery views (ADR-E2EPS-049). Six views, one per slide.
+// Green = built today, grey dashed = proposed. Arrow titles = connection type.
+
+views {
+
+    view dev_setup {
+        title '1. Development setup'
+        description 'How the challenge was designed and built: Copilot CLI with context, agents and MCP servers; GitHub CI and a GPT reviewer.'
+
+        include
+            developer,
+            dev.*,
+            ai_provider
+        autoLayout LeftRight
+    }
+
+    view dt_context of digital_twin {
+        title '2. Digital Twin - system context'
+        description 'Six subsystems, the users and the external systems. Grey dashed: proposed, not integrated yet.'
+
+        include
+            engineer,
+            digital_twin.workbench,
+            digital_twin.physical_models,
+            digital_twin.e2eps,
+            digital_twin.planning,
+            digital_twin.emulation,
+            digital_twin.data_platform,
+            ai_provider, flight_dynamics, weather_data, spectrum_db, network_management, production_tm, identity_provider
+        exclude
+            digital_twin.workbench -> digital_twin.e2eps,
+            digital_twin.workbench -> digital_twin.data_platform,
+            digital_twin.e2eps -> digital_twin.data_platform,
+            digital_twin.e2eps -> digital_twin.physical_models,
+            digital_twin.e2eps -> digital_twin.emulation
+        include
+            digital_twin.workbench -> digital_twin.e2eps with {
+                title 'In-process (proposed: job queue)'
+                line solid
+            },
+            digital_twin.workbench -> digital_twin.data_platform with {
+                title 'JSON files (proposed: SQL)'
+                line solid
+            },
+            digital_twin.e2eps -> digital_twin.physical_models with {
+                title 'In-process'
+                line solid
+            },
+            digital_twin.e2eps -> digital_twin.data_platform with {
+                title 'SQL, Parquet'
+            },
+            digital_twin.e2eps -> digital_twin.emulation with {
+                title 'Parquet'
+            }
+        global style status
+        autoLayout LeftRight
+    }
+
+    view e2eps_modules of digital_twin.e2eps {
+        title '3. E2EPS - modules'
+        description 'Built modules run in one process on numpy arrays. Proposed modules add run splitting, conditions and result publishing.'
+
+        include
+            digital_twin.workbench.api,
+            digital_twin.e2eps.*,
+            digital_twin.physical_models.orbit,
+            digital_twin.physical_models.link_budget
+        global style status
+        autoLayout LeftRight
+    }
+
+    dynamic view workflow_simplified {
+        title '4. Workflow - user plan to KPIs (built)'
+        description 'Today: the engineer loads a study, validates the plan and runs it; one local process returns the KPIs.'
+
+        engineer -> digital_twin.workbench.ui 'Load study, edit plan (browser)' {
+            line solid
+        }
+        digital_twin.workbench.ui -> digital_twin.data_platform.studies 'Read example (JSON)' {
+            line solid
+        }
+        digital_twin.workbench.ui -> digital_twin.workbench.api 'POST /validate (HTTP JSON)' {
+            line solid
+        }
+        digital_twin.workbench.api -> digital_twin.e2eps.validator 'Validate plan (in-process)' {
+            line solid
+        }
+        digital_twin.workbench.ui -> digital_twin.workbench.api 'POST /run (HTTP JSON)' {
+            line solid
+        }
+        digital_twin.workbench.api -> digital_twin.e2eps.scheduler 'Schedule steps (in-process)' {
+            line solid
+        }
+        digital_twin.e2eps.scheduler -> digital_twin.e2eps.network_state 'Positions, links (numpy)' {
+            line solid
+        }
+        digital_twin.e2eps.network_state -> digital_twin.e2eps.performance 'C, N, I per hop (numpy)' {
+            line solid
+        }
+        digital_twin.e2eps.performance -> digital_twin.e2eps.kpi 'SINR, MODCOD, throughput (numpy)' {
+            line solid
+        }
+        digital_twin.workbench.api -> digital_twin.workbench.ui 'KPIs (HTTP JSON)' {
+            line solid
+        }
+        global style status
+        autoLayout TopBottom
+    }
+
+    dynamic view workflow_production {
+        title '5. Workflow - production (proposed)'
+        description 'Every subsystem connected: plans from Planning, runs queued and fanned out, real conditions injected, results stored for dashboards.'
+
+        engineer -> digital_twin.workbench.ui 'Submit study (HTTPS, SSO)'
+        digital_twin.workbench.ui -> digital_twin.workbench.api 'HTTP JSON' {
+            line solid
+        }
+        digital_twin.workbench.api -> digital_twin.workbench.orchestrator 'Start run (REST)'
+        digital_twin.workbench.orchestrator -> digital_twin.planning.plan_generator 'Candidate plans (REST)'
+        digital_twin.workbench.orchestrator -> digital_twin.workbench.queue 'Run jobs (queue)'
+        digital_twin.workbench.queue -> digital_twin.e2eps.run_manager 'Step blocks (queue)'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.conditions 'Weather, faults (in-process)'
+        digital_twin.e2eps.conditions -> digital_twin.emulation.profiles 'Delay, loss profiles (Parquet)'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.scheduler 'Evaluate steps to KPIs (in-process)'
+        digital_twin.e2eps.run_manager -> digital_twin.e2eps.publisher 'KPIs (in-process)'
+        digital_twin.e2eps.publisher -> digital_twin.data_platform.results_db 'Results (SQL)'
+        digital_twin.workbench.api -> digital_twin.data_platform.results_db 'Dashboards (SQL)'
+        global style status
+        autoLayout TopBottom
+    }
+
+    deployment view cloud_scaling {
+        title '6. Proposed cloud deployment and scaling paths'
+        description 'Vendor-neutral. Path 1: one process (today). Path 2: step blocks on autoscaled workers. Path 3: one job per candidate plan. Path 4: GPU pool for interference.'
+
+        include cloud.**, cloud.gpu.interference
+        exclude cloud.control.api -> cloud.workers.e2eps
+        autoLayout TopBottom
+    }
+}
+
+deployment {
+    environment cloud 'Cloud (any provider)' {
+        edge = node 'Edge' 'CDN, gateway, SSO.' {
+            ui = instanceOf digital_twin.workbench.ui
+        }
+        control = node 'Control plane' 'Containers, 2+ replicas.' {
+            api = instanceOf digital_twin.workbench.api
+            assistant = instanceOf digital_twin.workbench.assistant
+            orchestrator = instanceOf digital_twin.workbench.orchestrator
+            planning = instanceOf digital_twin.planning.plan_generator
+        }
+        messaging = node 'Managed queue' {
+            queue = instanceOf digital_twin.workbench.queue
+        }
+        workers = node 'E2EPS workers - autoscaled on queue depth (paths 2, 3)' {
+            e2eps = instanceOf digital_twin.e2eps
+        }
+        gpu = node 'GPU pool - optional, scale to zero (path 4)' {
+            interference = instanceOf digital_twin.e2eps.interference
+        }
+        data = node 'Managed data' {
+            results_db = instanceOf digital_twin.data_platform.results_db
+            history = instanceOf digital_twin.data_platform.history
+        }
+    }
+
+    cloud.workers.e2eps -[proposed]-> cloud.gpu.interference 'Batch offload (RPC)'
+}
