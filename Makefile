@@ -174,9 +174,9 @@ delivery-c4-build:
 		$(LIKEC4_IMAGE) build --no-use-dot -o dist 2>&1 | tee /tmp/likec4-delivery-build.log; \
 	! grep -q "Fail layout view" /tmp/likec4-delivery-build.log
 
-.PHONY: delivery-c4-export ## Export the delivery views as PNG into docs/delivery/diagrams/assets.
+.PHONY: delivery-c4-export ## Export the delivery views as PNG into docs/delivery/diagrams/assets (workflows as sequence diagrams).
 delivery-c4-export:
-	docker run --rm -v "$(DELIVERY_DIR):/data" $(LIKEC4_IMAGE) export png -t 30 --no-use-dot --outdir assets
+	docker run --rm -v "$(DELIVERY_DIR):/data" $(LIKEC4_IMAGE) export png -t 30 --no-use-dot --sequence --outdir assets
 	docker run --rm -v "$(DELIVERY_DIR):/data" --entrypoint sh $(LIKEC4_IMAGE) \
 		-c "rm -f /data/assets/index.png && chown -R $$(id -u):$$(id -g) /data/assets"
 

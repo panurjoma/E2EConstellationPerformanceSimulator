@@ -72,29 +72,24 @@ views {
     dynamic view workflow_simplified {
         title '4. Workflow - user plan to KPIs (built)'
         description 'Today: the engineer loads a study, validates the plan and runs it; one local process returns the KPIs.'
+        variant sequence
 
         engineer -> digital_twin.workbench.ui 'Load study, edit plan (browser)' {
-            line solid
-        }
-        digital_twin.workbench.ui -> digital_twin.data_platform.studies 'Read example (JSON)' {
             line solid
         }
         digital_twin.workbench.ui -> digital_twin.workbench.api 'POST /validate (HTTP JSON)' {
             line solid
         }
-        digital_twin.workbench.api -> digital_twin.e2eps.validator 'Validate plan (in-process)' {
+        digital_twin.workbench.api -> digital_twin.e2eps.validator 'Check plan (in-process)' {
             line solid
         }
         digital_twin.workbench.ui -> digital_twin.workbench.api 'POST /run (HTTP JSON)' {
             line solid
         }
-        digital_twin.workbench.api -> digital_twin.e2eps.scheduler 'Schedule steps (in-process)' {
+        digital_twin.workbench.api -> digital_twin.e2eps.scheduler 'Steps per plan entry (in-process)' {
             line solid
         }
-        digital_twin.e2eps.scheduler -> digital_twin.e2eps.network_state 'Positions, links (numpy)' {
-            line solid
-        }
-        digital_twin.e2eps.network_state -> digital_twin.e2eps.performance 'C, N, I per hop (numpy)' {
+        digital_twin.e2eps.scheduler -> digital_twin.e2eps.performance 'C, N, I per hop (numpy)' {
             line solid
         }
         digital_twin.e2eps.performance -> digital_twin.e2eps.kpi 'SINR, MODCOD, throughput (numpy)' {
@@ -110,21 +105,22 @@ views {
     dynamic view workflow_production {
         title '5. Workflow - production (proposed)'
         description 'Every subsystem connected: plans from Planning, runs queued and fanned out, real conditions injected, results stored for dashboards.'
+        variant sequence
 
-        engineer -> digital_twin.workbench.ui 'Submit study (HTTPS, SSO)'
+        engineer -> digital_twin.workbench.ui 'Submit study (HTTPS, SSO)' {
+            line solid
+        }
         digital_twin.workbench.ui -> digital_twin.workbench.api 'HTTP JSON' {
             line solid
         }
         digital_twin.workbench.api -> digital_twin.workbench.orchestrator 'Start run (REST)'
-        digital_twin.workbench.orchestrator -> digital_twin.planning.plan_generator 'Candidate plans (REST)'
+        digital_twin.workbench.orchestrator -> digital_twin.planning 'Candidate plans (REST)'
         digital_twin.workbench.orchestrator -> digital_twin.workbench.queue 'Run jobs (queue)'
-        digital_twin.workbench.queue -> digital_twin.e2eps.run_manager 'Step blocks (queue)'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.conditions 'Weather, faults (in-process)'
-        digital_twin.e2eps.conditions -> digital_twin.emulation.profiles 'Delay, loss profiles (Parquet)'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.scheduler 'Evaluate steps to KPIs (in-process)'
-        digital_twin.e2eps.run_manager -> digital_twin.e2eps.publisher 'KPIs (in-process)'
-        digital_twin.e2eps.publisher -> digital_twin.data_platform.results_db 'Results (SQL)'
-        digital_twin.workbench.api -> digital_twin.data_platform.results_db 'Dashboards (SQL)'
+        digital_twin.workbench.queue -> digital_twin.e2eps 'Step blocks (queue)'
+        digital_twin.e2eps -> digital_twin.physical_models 'Orbits, links, weather (in-process)'
+        digital_twin.e2eps -> digital_twin.emulation 'Delay, loss profiles (Parquet)'
+        digital_twin.e2eps -> digital_twin.data_platform 'Results (SQL, Parquet)'
+        digital_twin.workbench.api -> digital_twin.data_platform 'Dashboards (SQL)'
         global style status
         autoLayout TopBottom
     }
