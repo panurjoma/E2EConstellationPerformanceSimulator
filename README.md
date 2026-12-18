@@ -91,7 +91,7 @@ Where to look:
 | Simplified talk views (`dev_setup`, `dt_context`, `e2eps_modules`, `workflow_simplified`, `workflow_production`, `cloud_scaling`, `cloud_providers`) | [`docs/delivery/`](docs/delivery/README.md), serve with `make delivery-c4-preview` |
 | Interfaces (Study API OpenAPI, target interface register) | [`docs/architecture/ICD/`](docs/architecture/ICD/README.md) |
 | Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
-| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 051 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 051 the architecture refresh and deliverables) |
+| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 052 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 052 the architecture refresh and deliverables) |
 | Implementation status and handoff | [`docs/architecture/TDD/e2eps-implementation-status.md`](docs/architecture/TDD/e2eps-implementation-status.md) |
 | Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
 
@@ -120,7 +120,7 @@ All three segments are modelled. User terminals can be fixed or moving, for exam
 | `docs/challenge/` | Original technical challenge (requirements) |
 | `docs/diagrams/` | C4 (LikeC4) model and PNG exports, `sysml/` (PlantUML SysML views), sequence and dynamic-flow diagrams |
 | `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs, [implementation status](docs/architecture/TDD/e2eps-implementation-status.md) |
-| `docs/development/` | [Development setup and AI workflow](docs/development/README.md) and the curated [prompt log](docs/development/prompt-log.md) (ADR-E2EPS-046) |
+| `docs/development/` | [Development setup and AI workflow](docs/development/README.md) the curated [prompt log](docs/development/prompt-log.md) and the [session report](docs/development/session-report.md) (ADR-E2EPS-046, 052) |
 | `docs/presentation/` | [Challenge presentation](docs/presentation/README.md): one self-contained HTML file (ADR-E2EPS-047) |
 | `docs/delivery/` | [Delivery package](docs/delivery/README.md) for the 30-minute talk: seven simple diagrams, a short unbranded deck and a run sheet (ADR-E2EPS-049) |
 | `src/e2eps/`, `tests/` | Python package (pipeline, validator, CLI, API, scenario assistant) and tests |
@@ -134,7 +134,7 @@ All three segments are modelled. User terminals can be fixed or moving, for exam
 
 - **Design:** done.
   - C4 model with implemented and target status, and SysML views.
-  - ADR-E2EPS-001 to 051, TDD, arc42 and ICDs.
+  - ADR-E2EPS-001 to 052, TDD, arc42 and ICDs.
 - **Implemented:**
   - the `e2eps-perf` library (#7) and the Evaluator core (#12);
   - the core pipeline from plan to KPIs (#14), with the `python -m e2eps run` CLI;
@@ -171,7 +171,7 @@ make c4-start        # serve the C4 diagrams at http://localhost:5173
 make c4-validate     # validate the C4 model
 make delivery-c4-preview  # serve the simplified talk diagrams at http://localhost:5174
 make sysml-build     # render the SysML views to docs/diagrams/sysml
-make submission-zip  # ZIP of a clean clone with git history in dist/submission (needs a clean tree)
+make submission-zip  # ZIP in dist/submission: SUBMISSION.md, delivery/, session/ and a clean clone with git history (needs a clean tree)
 ```
 
 Run a plan end to end and write the KPI report (ADR-E2EPS-031), here on the golden test scenario:
