@@ -28,6 +28,7 @@ ADRs use Michael Nygard's format. Copy [`ADR-TEMPLATE.md`](ADR-TEMPLATE.md) to `
 | [ADR-E2EPS-038](ADR-E2EPS-038-kpi-dashboards-and-shared-session.md) | Accepted | KPI dashboards tab and shared study session |
 | [ADR-E2EPS-039](ADR-E2EPS-039-optical-link-capacity-sharing.md) | Accepted | Optical link capacity sharing and terminal count |
 | [ADR-E2EPS-041](ADR-E2EPS-041-study-builder-tab.md) | Accepted | Study builder tab |
+| [ADR-E2EPS-052](ADR-E2EPS-052-submission-package-layout-and-session-report.md) | Accepted | Submission package layout and Copilot session report |
 | [ADR-E2EPS-051](ADR-E2EPS-051-azure-and-aws-reference-deployment.md) | Accepted | Azure and AWS reference mapping for the cloud deployment |
 | [ADR-E2EPS-050](ADR-E2EPS-050-service-demand-and-sla-module.md) | Accepted | Service Demand & SLA module in the Planning subsystem |
 | [ADR-E2EPS-049](ADR-E2EPS-049-simplified-delivery-package.md) | Accepted | Simplified delivery package for the 30-minute talk |

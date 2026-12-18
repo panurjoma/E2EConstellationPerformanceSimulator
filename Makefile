@@ -196,14 +196,21 @@ sysml-build:
 SUBMISSION_DIR  := $(CURDIR)/dist/submission
 SUBMISSION_NAME := E2EConstellationPerformanceSimulator
 
-.PHONY: submission-zip ## Zip a clean clone of the current branch, with its git history, into dist/submission (needs a clean tree).
+.PHONY: submission-zip ## Zip SUBMISSION.md, delivery/, session/ and a clean clone with git history into dist/submission (needs a clean tree).
 submission-zip:
 	@test -z "$$(git status --porcelain)" || { echo "Commit or stash your changes first: the ZIP must match a commit."; exit 1; }
 	rm -rf "$(SUBMISSION_DIR)" && mkdir -p "$(SUBMISSION_DIR)"
 	git clone -q --no-hardlinks --single-branch --branch "$$(git branch --show-current)" "$(CURDIR)" "$(SUBMISSION_DIR)/$(SUBMISSION_NAME)"
 	git -C "$(SUBMISSION_DIR)/$(SUBMISSION_NAME)" remote set-url origin "$$(git remote get-url origin)"
-	cd "$(SUBMISSION_DIR)" && python3 -m zipfile -c "$(SUBMISSION_NAME)-$$(git -C "$(CURDIR)" rev-parse --short HEAD).zip" "$(SUBMISSION_NAME)"
-	rm -rf "$(SUBMISSION_DIR)/$(SUBMISSION_NAME)"
+	git -C "$(SUBMISSION_DIR)/$(SUBMISSION_NAME)" gc -q --aggressive --prune=now
+	cp "$(CURDIR)/docs/development/SUBMISSION.md" "$(SUBMISSION_DIR)/SUBMISSION.md"
+	cp -r "$(SUBMISSION_DIR)/$(SUBMISSION_NAME)/docs/delivery" "$(SUBMISSION_DIR)/delivery"
+	mkdir -p "$(SUBMISSION_DIR)/session"
+	cp "$(CURDIR)/docs/development/session-report.md" "$(CURDIR)/docs/development/prompt-log.md" "$(SUBMISSION_DIR)/session/"
+	cp "$(CURDIR)/docs/development/README.md" "$(SUBMISSION_DIR)/session/README.md"
+	cd "$(SUBMISSION_DIR)" && python3 -m zipfile -c "$(SUBMISSION_NAME)-$$(git -C "$(CURDIR)" rev-parse --short HEAD).zip" \
+		SUBMISSION.md delivery session "$(SUBMISSION_NAME)"
+	cd "$(SUBMISSION_DIR)" && rm -rf "$(SUBMISSION_NAME)" delivery session SUBMISSION.md
 	@ls -lh "$(SUBMISSION_DIR)"/*.zip
 
 ##############################################################################

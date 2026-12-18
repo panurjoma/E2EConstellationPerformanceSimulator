@@ -313,3 +313,45 @@ Outcome: C4 refresh with implemented and target status, SysML views, target inte
 63. *2026-12-17*
 
    > do you hav all clear about the interfaces and technologies used by each DT component and connection as well with a potential external subsystem _ if now we can iterate throught gaps to close them
+
+## 10. Delivery package, customer demand, cloud providers and submission (#24, #30)
+
+Outcome: local deployment scripts, unbranded decks, the simplified `docs/delivery/` package for the 30-minute talk,
+the Service Demand & SLA module, the Azure and AWS reference deployment, this report and the submission ZIP
+(ADR-047 to 052).
+
+64. *2026-12-17*
+
+   > okey lets iterate throught gaps to be able to finalize what is left6 for this PR
+
+65. *2026-12-17*
+
+   > is the README fully updated with what is in the repo, future improvements etc and all info including local deployment instructins? Please also create a local deployment with local processes script executable so that installation is done locally with python envs and node modules needed and pointing to them after executing the executable. Do it for windows and linux both version and include them in this PR
+
+66. *2026-12-17*
+
+   > also please in the presentatino delete the ses branding, do it plain no brand added, maybe elegant colour but thats it
+
+67. *2026-12-17*
+
+   > after that tell me, ill review and we will be able to merge and create the asked ZIP with all info and this session info.
+
+68. *2026-12-18*
+
+   > okey so, after reviewing the presentation and the diagrams, I want to create a delivery folder in this PR in which we simplify all the rest of the diagrams, and also the presentation. This will go under docs and will strictly add the next things: Local development setup to implement and design these chanllenge, system context diagram of teh digital twin including the 6 components mentiones and external connections. 2 workflow diagrams, one for the production tied one that is including all the components and connections up and working, and the other with teh simplified version with the plan defined by the user and getting the KPIs. The proposed cloud deployment and different paths when is needed to scale the resources for computation. Also, the presentation with these diagrams included and a couple of screenshot of the current app runinng. Important, remember that this needs to be presented in a time around 30 mins, so please keep the diagrams as simple as possible, limiting info to connection type and main components in each of them. And in the presentation as before keep it not branded and shorter than the previous one since I need to stick to the simplicity stated in the problem statement. Proceed with that and ask me questions, or give me suggestions about this to make this as simple as possible for the audience, to transmit security with this simplicity to not overcomplicate the things
+
+69. *2026-12-18*
+
+   > I will review the production workflow in case that any adjustment is needed and tell you, otherwise ill generate the ZIP and ask you to generate this session report info that they ask for it including prompts, credits etc.
+
+70. *2026-12-18*
+
+   > in the production flow, we need to add as well another module within the digital twin, that will take care of basically define the customer needs, in terms of SLA forms like throughtput, availabilities, terminals to use and area to serve in case that is mobile. This is a small module that should be added in the digital twin. Within which of the components defined are you envisioning encapsulating this, because from this data is the input to the planner to adjust to the demand.
+
+71. *2026-12-18*
+
+   > also create a new diagram in which the microsoft azure and AWS cloud providers are used as reference (same diagrams, just mark the different in options in each provider)
+
+72. *2026-12-18*
+
+   > Now merge the PR and after all PRs are merged and issues closed create the ZIP including all that is within delivery, and also ad the session copilot info and also the git repository with all git history and info. Also include the link to github so that they can access to it. Please keep out of the repo the env and third party libs installed to make it work so that the zip stays as small as possible. Ask me questions if you have. Drop the ZIP within the repo folder but untracked

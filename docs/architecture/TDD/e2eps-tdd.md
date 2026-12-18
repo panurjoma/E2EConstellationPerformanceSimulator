@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 051 |
+| Related ADRs | ADR-E2EPS-001 to 052 |
 
 ## 2. Scope and Overview
 
@@ -95,8 +95,8 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 | 3. Digital Twin solutions architecture diagram | C4 `index`, `dt_context`, `dt_subsystems`, `dt_containers` with status; deployments; interfaces in the [ICD register](../ICD/README.md) (ADR-E2EPS-045) | Done |
 | 4. Implement 1-2 E2EPS modules and defend I/O | `src/e2eps`: core pipeline, Constraint Validator, API; module I/O in section 4.1; API contract in the [Study API ICD](../ICD/e2eps-study-api/README.md) | Done |
 | 5. Questions for Engineering and assumptions | [Assumptions and Open Questions for Engineering](#assumptions-and-open-questions-for-engineering) | Done |
-| 6. Source code and executable in a ZIP with git history | `make submission-zip` (clean clone with `.git`, ADR-E2EPS-046) | Done |
-| 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) (ADR-E2EPS-046); decisions in the ADRs | Done |
+| 6. Source code and executable in a ZIP with git history | `make submission-zip`: `SUBMISSION.md` with the GitHub link, `delivery/`, `session/` and a clean clone with `.git` (ADR-E2EPS-046, 052) | Done |
+| 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) and [session report](../../development/session-report.md) with tokens and AI credits (ADR-E2EPS-046, 052); decisions in the ADRs | Done |
 | 8. Presentation of the solution | [`docs/presentation/`](../../presentation/README.md): a single-file HTML deck of 33 scenes covering items 1 to 7, the demo, limitations and future improvements (ADR-E2EPS-047); for the 30-minute talk, the simplified [`docs/delivery/`](../../delivery/README.md) package: seven simple diagrams (the cloud deployment also mapped to Azure and AWS, ADR-E2EPS-051), a 14-slide unbranded deck and a run sheet (ADR-E2EPS-049) | Done |
 
 ## 3. UI/UX

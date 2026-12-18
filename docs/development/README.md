@@ -9,13 +9,14 @@ recorded in ADR-E2EPS-046.
 
 | Item | Value |
 |---|---|
-| Elapsed time | 5 days (2026-12-13 to 2026-12-17) |
-| Developer prompts | 116, in one Copilot CLI session resumed across days (older history compacted into checkpoints) |
-| Issues | 13: 10 completed, 3 closed as not planned (#8, #9, #10); #24 still open |
-| Pull requests | 14 merged, with only one open at a time |
-| Commits | 60 non-merge commits, each with the `Co-authored-by: Copilot` trailer |
-| Decisions | 46 ADRs |
-| Independent review | 12 findings from the Codex reviewer across 7 PRs; not all were fixed before merge, and the open ones are listed in the handoff file for triage |
+| Elapsed time | 6 days (2026-12-13 to 2026-12-18) |
+| Developer prompts | 127, in one Copilot CLI session resumed across days (older history compacted into checkpoints) |
+| Tokens and credits | 259.9 M input tokens (97% cache reads), 2.18 M output tokens, 12,899 AI credits; see the [session report](session-report.md) |
+| Issues | 14: 11 completed, 3 closed as not planned (#8, #9, #10) |
+| Pull requests | 17 merged, with only one open at a time |
+| Commits | About 75 non-merge commits, each with the `Co-authored-by: Copilot` trailer |
+| Decisions | 52 ADRs |
+| Independent review | Codex reviewer comments on every PR (14 inline findings); not all were fixed before merge, and the open ones are listed in the handoff file for triage |
 
 ## 2. Tooling
 
@@ -127,8 +128,12 @@ These rules kept the work coherent:
 
 ## 9. Submission package
 
-`make submission-zip` packages the repository for submission:
-- It clones the current branch, with only tracked files and its full git history, into `dist/submission/`.
-- It zips the clone as `E2EConstellationPerformanceSimulator-<sha>.zip`.
-- It refuses to run with uncommitted changes, so the ZIP always matches a commit.
-- Untracked environments (`.venv`, `node_modules`) and build outputs are never included.
+`make submission-zip` packages the repository for submission (ADR-E2EPS-046, 052):
+- It refuses to run with uncommitted changes, so the ZIP always matches a commit. Run it on `main` after every PR is
+  merged.
+- It writes `dist/submission/E2EConstellationPerformanceSimulator-<sha>.zip`. `dist/` is gitignored. The ZIP root holds:
+  - [`SUBMISSION.md`](SUBMISSION.md): the GitHub link, the contents and how to run;
+  - `delivery/`: the talk material;
+  - `session/`: the [session report](session-report.md), the prompt log and this file;
+  - the clean clone with its full git history.
+- Untracked environments (`.venv`, `node_modules`, `.tools`) and build outputs are never included, and the clone is repacked (`git gc --aggressive`) to keep the history small.
