@@ -228,10 +228,12 @@ views {
         title '13. Target - Mode B: plan sweep'
         description 'Best achievable performance of a design: candidate plans, one E2EPS run each, ranking.'
 
-        systems_engineer -> digital_twin.platform.frontend 'Design, demand and SLAs; plan sweep'
+        systems_engineer -> digital_twin.platform.frontend 'Customer needs: SLAs, terminals, area to serve; plan sweep'
         digital_twin.platform.frontend -> digital_twin.platform.api_gateway 'Start study'
+        digital_twin.platform.api_gateway -> digital_twin.planning.service_demand 'Save demand set'
         digital_twin.platform.api_gateway -> digital_twin.platform.orchestrator 'Start mode B'
         digital_twin.platform.orchestrator -> digital_twin.planning.mission_planner 'Request candidate plans'
+        digital_twin.planning.mission_planner -> digital_twin.planning.service_demand 'Read demand set and SLA targets'
         digital_twin.planning.mission_planner -> digital_twin.planning.path_library 'Candidate paths'
         digital_twin.planning.mission_planner -> digital_twin.planning.constraint_library 'Keep valid plans only'
         digital_twin.planning.mission_planner -> digital_twin.platform.scenario_manager 'Save candidate plans'

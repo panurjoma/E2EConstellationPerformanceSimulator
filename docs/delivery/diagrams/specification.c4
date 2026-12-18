@@ -1,0 +1,65 @@
+// Delivery diagrams (ADR-E2EPS-049): a deliberately small model for the 30-minute presentation.
+// Two statuses only: #Built (green, runs today) and #Proposed (grey, dashed). Arrows carry the protocol only;
+// dashed arrows are proposed connections.
+
+specification {
+    element person {
+        style {
+            shape person
+            color indigo
+        }
+    }
+    element system {
+        style {
+            color primary
+        }
+    }
+    element external {
+        style {
+            color muted
+        }
+    }
+    element subsystem
+    element module
+    element store {
+        style {
+            shape cylinder
+        }
+    }
+    element queue {
+        style {
+            shape queue
+        }
+    }
+    element tool
+
+    deploymentNode environment
+    deploymentNode node
+
+    tag Built {
+        color #2E7D32
+    }
+    tag Proposed {
+        color #8A8A8A
+    }
+
+    relationship built {
+        line solid
+    }
+    relationship proposed {
+        line dashed
+        color gray
+    }
+}
+
+global {
+    styleGroup status {
+        style element.tag = #Built {
+            color green
+        }
+        style element.tag = #Proposed {
+            color gray
+            border dashed
+        }
+    }
+}

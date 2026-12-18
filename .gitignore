@@ -224,12 +224,16 @@ __marimo__/
 docs/diagrams/assets/
 docs/diagrams/sysml/out/
 docs/diagrams/dist/
+docs/delivery/diagrams/dist/
 reports/
 .mypy_cache/
 .ruff_cache/
 
 # Frontend (npm packages and build outputs stay in the repo, untracked)
 node_modules/
+
+# Tools bootstrapped by scripts/local-deploy.* (Poetry, ADR-E2EPS-048)
+.tools/
 frontend/dist/
 frontend/coverage/
 *.tsbuildinfo

@@ -88,14 +88,21 @@ Where to look:
 | Dynamic views (`e2eps_run_implemented`, `e2eps_run_target`, `uc_build_study`, `uc_validate_plan_view`, `uc_run_kpis`, `mode_a_design_validation`, `mode_b_plan_sweep`, `twin_vs_real`) | same C4 model |
 | Deployment and dev setup views (`deployment_local`, `deployment_cloud_target`, `deployment_azure_example`, `dev_setup_view`) | same C4 model |
 | SysML BDD, IBD, run activity, requirements | `docs/diagrams/sysml/`, render with `make sysml-build` |
+| Simplified talk views (`dev_setup`, `dt_context`, `e2eps_modules`, `workflow_simplified`, `workflow_production`, `cloud_scaling`, `cloud_providers`) | [`docs/delivery/`](docs/delivery/README.md), serve with `make delivery-c4-preview` |
 | Interfaces (Study API OpenAPI, target interface register) | [`docs/architecture/ICD/`](docs/architecture/ICD/README.md) |
 | Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
-| Decisions | [ADR index](docs/architecture/ADR/README.md) (ADR-E2EPS-012 to 020 cover the E2EPS) |
+| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 051 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 051 the architecture refresh and deliverables) |
+| Implementation status and handoff | [`docs/architecture/TDD/e2eps-implementation-status.md`](docs/architecture/TDD/e2eps-implementation-status.md) |
 | Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
 
 ## Demo scope
 
-For the interview demo the project also includes the Results & Metrics Publisher, a local React frontend, and an AI-assisted Scenario Generator (Copilot adapter first) that asks only the significant design questions, generates the node path of each carrier and keeps generated values within realistic ranges. The frontend shows the constellation, carriers with their paths and the endpoints, has a page per carrier with its basic configuration, and replays the scenario step by step in time (ADR-E2EPS-020).
+The demo (#18, #25) runs as two local processes: the FastAPI study API (validate, plan view, run, scenario assistant) and a React frontend with three tabs:
+- **Study builder**, with the Copilot scenario assistant;
+- **Scenario and plan**, with validation and the 3D or flat plan view;
+- **KPI dashboards**.
+
+The Results & Metrics Publisher (#8), the AI-assisted Scenario Generator (#9) and the rest of the planned frontend (#10, ADR-E2EPS-020) were closed without implementation; the scenario assistant (ADR-E2EPS-042) covers part of the generator interactively.
 
 ## Scope: three segments
 
@@ -104,34 +111,66 @@ flowchart LR
     U[User Segment<br/>user terminals] <--> S[Space Segment<br/>satellites and payload] <--> G[Ground Segment<br/>gateways, network stations, cloud]
 ```
 
-> First version: a high-level overview. Each part of the constellation will be added as the design progresses.
+All three segments are modelled. User terminals can be fixed or moving, for example the Caribbean cruise ship. Satellites have RF beams, optical ISLs and payload power limits. Gateways connect to the ground network.
 
 ## Repository map
 
 | Path | Content |
 |---|---|
 | `docs/challenge/` | Original technical challenge (requirements) |
-| `docs/diagrams/` | C4 (LikeC4), sequence and dynamic-flow diagrams |
-| `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs |
+| `docs/diagrams/` | C4 (LikeC4) model and PNG exports, `sysml/` (PlantUML SysML views), sequence and dynamic-flow diagrams |
+| `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs, [implementation status](docs/architecture/TDD/e2eps-implementation-status.md) |
 | `docs/development/` | [Development setup and AI workflow](docs/development/README.md) and the curated [prompt log](docs/development/prompt-log.md) (ADR-E2EPS-046) |
-| `src/e2eps/`, `tests/` | Python package and tests |
+| `docs/presentation/` | [Challenge presentation](docs/presentation/README.md): one self-contained HTML file (ADR-E2EPS-047) |
+| `docs/delivery/` | [Delivery package](docs/delivery/README.md) for the 30-minute talk: seven simple diagrams, a short unbranded deck and a run sheet (ADR-E2EPS-049) |
+| `src/e2eps/`, `tests/` | Python package (pipeline, validator, CLI, API, scenario assistant) and tests |
 | `libs/e2eps-perf/` | Performance library (SINR, MODCOD, throughput, delay, availability, contention), a separate Poetry package (ADR-E2EPS-019) |
-| `docker/`, `Makefile` | Local Docker Compose build, test and diagram targets |
+| `frontend/` | React, Vite and TypeScript demo frontend, with the bundled example studies in `public/examples/` (ADR-E2EPS-036) |
+| `scripts/` | [Local deployment](#local-deployment) for Linux and Windows (ADR-E2EPS-048) and the frontend debug helper |
+| `docker/`, `Makefile` | Docker Compose build, test and diagram targets; `make help` lists them |
 | `.github/` | Copilot instructions, [agents](.github/agents/WORKFLOW.md), GitHub Actions CI |
 
 ## Status
 
-Design is documented (C4 model with implemented and target status, SysML views, ADR-E2EPS-001 to 046, TDD, arc42, ICDs). Implemented so far: the `e2eps-perf` library (issue #7), the Evaluator core (#12), the core pipeline from plan to KPIs (#14) (scenario catalogue, position provider, link budget, plan interference deltas, service and asset KPIs, and the `python -m e2eps run` CLI), and the simple Constraint Validator (#16): references, primary-path geometry and power budgets, with `python -m e2eps validate`. The current state and next steps are in [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md), the handoff file for new sessions. The frontend–backend demo (#18) has a FastAPI validate and run API, a Study builder, a plan view and KPI dashboards; the Study builder also has a Copilot scenario assistant (#25). The Results & Metrics Publisher (#8), Scenario Generator (#9) and the rest of the demo frontend (#10) were closed without implementation. The architecture refresh (#24) is in progress: C4, SysML and ICDs are done, and the [development setup and AI workflow](docs/development/README.md) with the prompt log and `make submission-zip` follow; the presentation is last. The Run Manager and computed co-frequency interference are future improvements.
+- **Design:** done.
+  - C4 model with implemented and target status, and SysML views.
+  - ADR-E2EPS-001 to 051, TDD, arc42 and ICDs.
+- **Implemented:**
+  - the `e2eps-perf` library (#7) and the Evaluator core (#12);
+  - the core pipeline from plan to KPIs (#14), with the `python -m e2eps run` CLI;
+  - the simple Constraint Validator (#16);
+  - the demo: API, Study builder, plan view and KPI dashboards (#18), and the Copilot scenario assistant (#25);
+  - the architecture refresh, development record and challenge presentation (#24);
+  - the local deployment scripts (ADR-E2EPS-048);
+  - the simplified delivery package for the talk (ADR-E2EPS-049).
+- **Not implemented:** see [Future improvements](#future-improvements).
 
-## Getting started
+The handoff file for new sessions is [e2eps-implementation-status.md](docs/architecture/TDD/e2eps-implementation-status.md).
 
-Requires Docker. Run `make help` to list all targets.
+## Local deployment
+
+One command installs everything inside the repository and starts the demo. It needs **Python 3.11** and **Node 20 or later**. Poetry is optional: when it is not on PATH, the script installs it into the untracked `.tools/poetry`. Nothing is installed outside the repository. The Python environment goes to `.venv` and the npm packages to `frontend/node_modules`, both untracked. Then the API starts on http://127.0.0.1:8000 (`/docs` for OpenAPI) and the frontend on http://127.0.0.1:5180. Ctrl+C stops both.
+
+| Linux | Windows |
+|---|---|
+| `./scripts/local-deploy.sh` (or `make local-deploy`) | `scripts\local-deploy.cmd` (cmd or Explorer) or `.\scripts\local-deploy.ps1` (PowerShell) |
+| `--install-only`, `--skip-install`, `--no-assistant`, `--smoke-test` | `-InstallOnly`, `-SkipInstall`, `-NoAssistant`, `-SmokeTest`, `-ApiPort 8010`, `-Python <path>` |
+| `PYTHON=/path/python3.11`, `E2EPS_API_PORT=8010` | `$env:PYTHON`, `$env:E2EPS_API_PORT` |
+
+A second run only checks the environments, and `--skip-install` starts right away. The frontend port is fixed at 5180, because the API allows only that origin. The scenario assistant also needs a Copilot sign-in; without one, it replies with the reason and the rest of the demo works. The CI job `local-deploy` runs the smoke test on Ubuntu and Windows.
+
+## Getting started (development)
+
+The checks run in Docker. Run `make help` to list all targets.
 
 ```bash
 make e2eps-check     # ruff, mypy, unit tests with coverage (same as CI)
+make frontend-check  # frontend lint, type check, tests with coverage and build
 make e2eps-run       # run the production image
 make c4-start        # serve the C4 diagrams at http://localhost:5173
 make c4-validate     # validate the C4 model
+make delivery-c4-preview  # serve the simplified talk diagrams at http://localhost:5174
+make sysml-build     # render the SysML views to docs/diagrams/sysml
 make submission-zip  # ZIP of a clean clone with git history in dist/submission (needs a clean tree)
 ```
 
@@ -154,7 +193,7 @@ PYTHONPATH=src:libs/e2eps-perf/src python -m e2eps validate \
   --time-base tests/pipeline/golden/time_base.json
 ```
 
-Run the local API for the demo frontend (ADR-E2EPS-035) as its own process, at http://127.0.0.1:8000 (OpenAPI docs at `/docs`). Each endpoint takes the scenario, plan and time base as one JSON body:
+For development, run the local API for the demo frontend (ADR-E2EPS-035) as its own process with auto-reload, at http://127.0.0.1:8000 (OpenAPI docs at `/docs`). Each endpoint takes the scenario, plan and time base as one JSON body:
 
 - `POST /validate` returns the validation report;
 - `POST /plan-view` returns node tracks and scheduled paths per step;
@@ -185,6 +224,20 @@ make frontend-check     # lint, type check, tests with coverage and build
 When port 8000 is taken, run the API elsewhere and point the frontend at it: `make e2eps-api API_PORT=8010` and `VITE_E2EPS_API_URL=http://127.0.0.1:8010 make frontend-dev`. The 3D globe texture is bundled; the flat map coastlines load from the Plotly CDN, so they need internet access.
 
 To debug the backend, start the VS Code launch config **Debug: E2EPS API (FastAPI, port 8020)**. It runs uvicorn under debugpy with the repo-local `.venv`. Then run `./scripts/frontend-dev.sh`: it serves the frontend on port 5180 against the API on port 8020, and `E2EPS_API_PORT` overrides that port.
+
+## Future improvements
+
+These are recorded in the [handoff file](docs/architecture/TDD/e2eps-implementation-status.md#future-improvements) and the target C4 views.
+
+- **Run Manager:** step blocks, the step cache and parallel steps; then the **Conditions Injector** (weather, outages) and the **Results Publisher**.
+- **Computed co-frequency interference:** co-frequency carriers at the same receiver add to I, with antenna discrimination (ADR-E2EPS-028). Today only the plan's dB deltas are accepted (`delta_only`, ADR-E2EPS-034).
+- **Frequency switch on RF hops:** a different uplink and downlink frequency per hop (for example Ka 30 GHz up, 20 GHz down), used by the link budget, the spectrum checks and the interference.
+- **Full Constraint Validator:** spectrum, capability, EIRP and PFD rules (ADR-E2EPS-014).
+- **Propagation:** ITU-R rain, gas, cloud and scintillation models fed by weather data.
+- **Data Platform:** a results store and catalogue (PostgreSQL), time series (TimescaleDB), Parquet profiles and historical telemetry. These would enable twin-versus-real comparison.
+- **Planning and emulation:** the mission planner for mode B plan sweeps, and the gateway, terminal, spacecraft and demand emulators.
+- **Scenario assistant:** JSON patch proposals instead of the whole study, and a stop button.
+- **Deployment:** containers for the API and frontend, then the cloud target (`deployment_cloud_target`, `deployment_azure_example`) with autoscaled step workers for large studies; Orbit Model as a gRPC service (ADR-E2EPS-032).
 
 ## License
 

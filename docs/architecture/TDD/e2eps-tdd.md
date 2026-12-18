@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 046 |
+| Related ADRs | ADR-E2EPS-001 to 051 |
 
 ## 2. Scope and Overview
 
@@ -30,7 +30,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Workbench & Platform | Frontend (Study builder, plan view, KPI dashboards), Scenario Generator assistant | API Gateway (local FastAPI, no auth), Observability (KPI tab) | Scenario & Config Manager, Orchestrator |
 | Physical Models | RF/Link Library | Orbit & Constellation Model (circular orbits), Space, Ground and User models (scenario catalogue) | Propagation & Atmosphere Model, Interference Library |
 | E2EPS | CLI, Plan Scheduler, Scenario Adaptor, Position Adapter, Network State Builder, Optical Sharing, KPI Aggregator, e2eps-perf | Run Manager (sequential), Constraint Validator (demo rules), Interference Evaluator (plan deltas), Performance Evaluator (no SLA verdict) | Conditions Injector, Results Publisher |
-| Planning | | Constraint Rules Library (inside the validator) | Mission Planner, Path Optimisation Library |
+| Planning | | Constraint Rules Library (inside the validator) | Service Demand & SLA (ADR-E2EPS-050), Mission Planner, Path Optimisation Library |
 | Emulation | | | Gateway, Terminal, Spacecraft and Demand emulators, Emulator Calibration |
 | Data Platform | | Scenario & Plan Repository (bundled examples) | Reference Catalogue, Results & KPI Store, Ephemeris Cache, Emulation Profiles, Telemetry Archive, Event Bus & Job Queue |
 
@@ -54,11 +54,12 @@ ADR-E2EPS-005; responsibilities still hold.
 | 10 | E2EPS | Model | Compose models per time step; compute capacity, throughput, latency, availability | Models, libraries, clock | KPIs, time-step state |
 | 11 | Gateway/Network Emulator | Emulation | Design-only. Gateway-side and core delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 12 | Terminal Emulator | Emulation | Design-only. Terminal-side delay, loss and jitter, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
-| 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from design, demand and SLAs; rank plans against SLAs | Design, demand, SLAs, KPIs | Candidate plans, ranking |
+| 13 | Mission Planner & Allocation (design-only) | Platform | Generate candidate mission plans (time-tagged beam, frequency, power, gateway assignments) from the design and the demand sets of Service Demand & SLA; rank plans against SLAs | Design, demand sets, SLAs, KPIs | Candidate plans, ranking |
 | 14 | Event Bus | Infrastructure | Lifecycle, fault and KPI events; time-step state streams | Publishers | Subscribers |
 | 15 | Spacecraft Segment Emulator | Emulation | Design-only. Spacecraft delay, loss and jitter (payload, ISL) in mode B, per link; link type from scenario | Scenario link catalogue, faults | Impairment profile per link to E2EPS |
 | 16 | Demand & Traffic Emulator | Emulation | Design-only. Demand and traffic profiles per terminal class and region | Scenario design | Demand to Scenario & Config Manager |
 | 17 | Emulator Calibration (design-only, future) | Platform | Derive emulator profiles (delay, loss, jitter per link type and segment) from production telemetry history, weighting recent data more; propose profile versions | Production telemetry history | Emulator profiles to Scenario & Config Manager |
+| 20 | Service Demand & SLA (design-only, ADR-E2EPS-050) | Planning | Capture and version customer needs as demand sets: SLA targets (committed and peak throughput, availability, latency), terminal types and counts, area to serve (site, region, or route and time window for mobile terminals); input to the Mission Planner; SLA targets into the study | Customer requests from the Workbench | Versioned demand sets, SLA targets |
 | L1 | RF/Link Library | Library | Pure link-budget physics behind a link-type interface (RF, optical, laser) | Geometry, link parameters | Link budget, SINR, throughput |
 | L2 | Path Optimisation Library | Library (Mission Planner, ADR-E2EPS-015) | Candidate path selection from topology, demand and link state; used to write paths into plans | Topology, demand, link state | Ordered node paths |
 | 19 | Constraint Rules Library | Library (shared) | Hard-constraint rules (spectrum, capability, payload, power, geometry, structure); used by the Scenario Manager, Mission Planner and E2EPS (ADR-E2EPS-014) | Plan, constraint catalogue, geometry, power | Violations |
@@ -96,6 +97,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 | 5. Questions for Engineering and assumptions | [Assumptions and Open Questions for Engineering](#assumptions-and-open-questions-for-engineering) | Done |
 | 6. Source code and executable in a ZIP with git history | `make submission-zip` (clean clone with `.git`, ADR-E2EPS-046) | Done |
 | 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) (ADR-E2EPS-046); decisions in the ADRs | Done |
+| 8. Presentation of the solution | [`docs/presentation/`](../../presentation/README.md): a single-file HTML deck of 33 scenes covering items 1 to 7, the demo, limitations and future improvements (ADR-E2EPS-047); for the 30-minute talk, the simplified [`docs/delivery/`](../../delivery/README.md) package: seven simple diagrams (the cloud deployment also mapped to Azure and AWS, ADR-E2EPS-051), a 14-slide unbranded deck and a run sheet (ADR-E2EPS-049) | Done |
 
 ## 3. UI/UX
 
@@ -182,8 +184,9 @@ Demo: Python logging and the KPI dashboards tab. Target (ADR-E2EPS-045): OpenTel
 ## 9. Deployment and Infrastructure
 
 - Local: `make e2eps-build`, `make e2eps-run`; diagrams via `make c4-start`.
+- One-command local deployment (ADR-E2EPS-048): `scripts/local-deploy.sh` (Linux, also `make local-deploy`) or `scripts\local-deploy.cmd` / `scripts/local-deploy.ps1` (Windows) install `.venv` (Poetry from PATH or bootstrapped into the untracked `.tools/poetry`) and `frontend/node_modules`, then start uvicorn and Vite and stop both on Ctrl+C. Options: install only, skip install, no assistant, smoke test. CI job `local-deploy` smoke-tests both on Ubuntu and Windows.
 - Demo, as local processes (ADR-E2EPS-035): `make e2eps-install` (untracked repo-local `.venv`), then `make e2eps-api` (uvicorn on `127.0.0.1:8000`, OpenAPI at `/docs`); `make e2eps-install-assistant` adds the optional Copilot SDK for the scenario assistant (ADR-E2EPS-042); in another terminal, `make frontend-install`, then `make frontend-dev` (Vite on `127.0.0.1:5180`, API URL from `VITE_E2EPS_API_URL`) (ADR-E2EPS-036).
-- CI: GitHub Actions (`ci.yml`, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
+- CI: GitHub Actions (`ci.yml` with the `local-deploy` Ubuntu and Windows smoke test, `docs.yml`). No Kubernetes in the implemented deployment (ADR-E2EPS-003).
 - Views: `deployment_local` (implemented: uvicorn API, Vite dev server, Copilot runtime, CI) and `deployment_cloud_target` (vendor-neutral, not implemented: control plane, autoscaled step workers fed by the Redis job queue, optional GPU pool for interference, managed PostgreSQL, TimescaleDB, Redis and Parquet object storage). `deployment_azure_example` maps the same target to Azure (Static Web Apps, Entra ID and API Management, Container Apps with KEDA jobs, PostgreSQL, Blob/ADLS, Managed Redis, Key Vault, Monitor). See ADR-E2EPS-011, 045. Compute and caching: ADR-E2EPS-013.
 - Development setup: view `dev_setup_view` (ADR-E2EPS-043).
 

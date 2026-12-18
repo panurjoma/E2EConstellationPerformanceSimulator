@@ -36,6 +36,7 @@ folder when they are built. The same connections, with their status, are in the 
 | Ephemeris source | Flight Dynamics to Orbit Model | CCSDS OEM (TLE fallback), SFTP or REST pull | Target |
 | Weather | Weather & Propagation Data to Propagation Model | ITU-R maps, GRIB2 forecasts and reanalysis | Target |
 | Spectrum | Spectrum & Regulatory Database to Reference Catalogue | ITU SRS batch import | Target |
+| Customer demand and SLAs | API Gateway to Service Demand & SLA; Mission Planner reads it; SLA targets into the study through the Scenario & Config Manager | REST, JSON demand sets (SLA targets, terminals, area to serve as GeoJSON or a route with a time window), versioned (ADR-E2EPS-050) | Target |
 | Operational plans | Network Management to Mission Planner | Plan export, import adapter into the Study Contract | Target |
 | Identity | Users and API Gateway to Identity Provider | OIDC, JWT; roles viewer, engineer, admin; team ownership | Target |
 | Observability | All services | OpenTelemetry to a Grafana-style backend | Target |

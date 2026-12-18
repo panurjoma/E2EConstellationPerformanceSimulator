@@ -4,12 +4,14 @@ on:
   pull_request:
     paths:
       - "docs/diagrams/**"
+      - "docs/delivery/**"
       - "Makefile"
       - ".github/workflows/docs.yml"
   push:
     branches: [main]
     paths:
       - "docs/diagrams/**"
+      - "docs/delivery/**"
 
 permissions:
   contents: read
@@ -29,6 +31,16 @@ jobs:
           name: c4-site
           path: docs/diagrams/dist
           if-no-files-found: error
+
+  delivery:
+    name: Validate delivery diagrams
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Validate the delivery model
+        run: make delivery-c4-validate
+      - name: Build the delivery site and check view layouts
+        run: make delivery-c4-build
 
   sysml:
     name: Render SysML diagrams

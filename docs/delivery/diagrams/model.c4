@@ -1,0 +1,204 @@
+// Delivery model: the Digital Twin reduced to what a 30-minute audience needs.
+// Green (#Built) runs today in the local demo; grey dashed (#Proposed) is the next step.
+// Arrow titles carry the connection type only.
+
+model {
+    engineer = person 'Engineers' 'Systems, RF and network engineers.'
+    developer = person 'Developer'
+
+    // ---------- External systems ----------
+    ai_provider = external 'AI provider' 'GitHub Copilot models.' {
+        #Built
+    }
+    flight_dynamics = external 'Flight Dynamics' 'Ephemeris, manoeuvres.' {
+        #Proposed
+    }
+    weather_data = external 'Weather data' 'Rain and cloud fields.' {
+        #Proposed
+    }
+    spectrum_db = external 'Spectrum database' 'Filings, masks.' {
+        #Proposed
+    }
+    network_management = external 'Network Management' 'Real resource plans.' {
+        #Proposed
+    }
+    production_tm = external 'Production telemetry' 'Link quality, traffic.' {
+        #Proposed
+    }
+    identity_provider = external 'Identity provider' 'Single sign-on.' {
+        #Proposed
+    }
+
+    // ---------- Digital Twin ----------
+    digital_twin = system 'Digital Twin' 'Studies the constellation before changes go live.' {
+        #Built
+
+        workbench = subsystem 'Workbench & Platform' 'Study editor, assistant, dashboards, API.' {
+            #Built
+            ui = module 'Web UI' 'React, 3D globe, KPI dashboards.' {
+                #Built
+            }
+            api = module 'API' 'FastAPI.' {
+                #Built
+            }
+            assistant = module 'Study assistant' 'Copilot SDK.' {
+                #Built
+            }
+            orchestrator = module 'Orchestrator' 'Queues and tracks runs.' {
+                #Proposed
+            }
+            queue = queue 'Job queue' {
+                #Proposed
+            }
+        }
+
+        physical_models = subsystem 'Physical Models' 'Orbits, link budget, propagation.' {
+            #Built
+            orbit = module 'Orbit model' 'Keplerian, WGS-84.' {
+                #Built
+            }
+            link_budget = module 'Link library' 'EIRP, path loss, G/T.' {
+                #Built
+            }
+            propagation = module 'Propagation model' 'ITU-R rain, gas, cloud.' {
+                #Proposed
+            }
+        }
+
+        e2eps = subsystem 'E2EPS' 'Per-step SINR, MODCOD, throughput, latency, availability, KPIs.' {
+            #Built
+            validator = module 'Constraint Validator' 'Rejects impossible plans.' {
+                #Built
+            }
+            scheduler = module 'Plan Scheduler' 'Plan entries to time steps.' {
+                #Built
+            }
+            position = module 'Position Adapter' 'Node positions per step.' {
+                #Built
+            }
+            network_state = module 'Network State Builder' 'C, N, I per hop and step.' {
+                #Built
+            }
+            interference = module 'Interference Evaluator' 'Interference from the plan.' {
+                #Built
+            }
+            performance = module 'Performance Evaluator' 'SINR, MODCOD, throughput, delay.' {
+                #Built
+            }
+            optical = module 'Optical Sharing' 'Laser capacity shared by carriers.' {
+                #Built
+            }
+            kpi = module 'KPI Aggregator' 'Capacity, availability, latency KPIs.' {
+                #Built
+            }
+            run_manager = module 'Run Manager' 'Splits runs into step blocks.' {
+                #Proposed
+            }
+            conditions = module 'Conditions Injector' 'Weather, faults, emulator profiles.' {
+                #Proposed
+            }
+            publisher = module 'Results Publisher' 'Writes results and events.' {
+                #Proposed
+            }
+        }
+
+        planning = subsystem 'Planning' 'Customer demand and candidate plans.' {
+            #Proposed
+            service_demand = module 'Service Demand & SLA' 'Customer needs: SLAs, terminals, area to serve.' {
+                #Proposed
+            }
+            plan_generator = module 'Plan generator' {
+                #Proposed
+            }
+        }
+
+        emulation = subsystem 'Emulation' 'Delay, loss, jitter profiles from telemetry.' {
+            #Proposed
+            profiles = module 'Impairment profiles' {
+                #Proposed
+            }
+        }
+
+        data_platform = subsystem 'Data Platform' 'Studies, results, history.' {
+            #Built
+            studies = store 'Study files' 'Scenario and plan JSON.' {
+                #Built
+            }
+            results_db = store 'Results database' 'PostgreSQL.' {
+                #Proposed
+            }
+            history = store 'History store' 'Parquet on object storage.' {
+                #Proposed
+            }
+        }
+    }
+
+    // ---------- Built connections (solid) ----------
+    engineer -[built]-> digital_twin.workbench.ui 'Browser (HTTPS)'
+    digital_twin.workbench.ui -[built]-> digital_twin.workbench.api 'HTTP JSON / NDJSON'
+    digital_twin.workbench.ui -[built]-> digital_twin.data_platform.studies 'JSON files'
+    digital_twin.workbench.api -[built]-> digital_twin.workbench.assistant 'In-process'
+    digital_twin.workbench.assistant -[built]-> ai_provider 'Copilot SDK (HTTPS)'
+    digital_twin.workbench.api -[built]-> digital_twin.e2eps.validator 'In-process'
+    digital_twin.workbench.api -[built]-> digital_twin.e2eps.scheduler 'In-process'
+    digital_twin.e2eps.scheduler -[built]-> digital_twin.e2eps.position 'numpy arrays'
+    digital_twin.e2eps.position -[built]-> digital_twin.physical_models.orbit 'In-process'
+    digital_twin.e2eps.scheduler -[built]-> digital_twin.e2eps.network_state 'numpy arrays'
+    digital_twin.e2eps.network_state -[built]-> digital_twin.physical_models.link_budget 'In-process'
+    digital_twin.e2eps.network_state -[built]-> digital_twin.e2eps.interference 'numpy arrays'
+    digital_twin.e2eps.network_state -[built]-> digital_twin.e2eps.performance 'numpy arrays'
+    digital_twin.e2eps.performance -[built]-> digital_twin.e2eps.optical 'numpy arrays'
+    digital_twin.e2eps.performance -[built]-> digital_twin.e2eps.kpi 'numpy arrays'
+
+    // ---------- Proposed connections (dashed) ----------
+    engineer -[proposed]-> identity_provider 'OIDC'
+    digital_twin.workbench.api -[proposed]-> digital_twin.workbench.orchestrator 'REST'
+    digital_twin.workbench.orchestrator -[proposed]-> digital_twin.workbench.queue 'Job queue'
+    digital_twin.workbench.queue -[proposed]-> digital_twin.e2eps.run_manager 'Job queue'
+    digital_twin.workbench.orchestrator -[proposed]-> digital_twin.planning.plan_generator 'REST'
+    digital_twin.e2eps.run_manager -[proposed]-> digital_twin.e2eps.scheduler 'In-process'
+    digital_twin.e2eps.run_manager -[proposed]-> digital_twin.e2eps.conditions 'In-process'
+    digital_twin.e2eps.conditions -[proposed]-> digital_twin.physical_models.propagation 'In-process'
+    digital_twin.e2eps.conditions -[proposed]-> digital_twin.emulation.profiles 'Parquet'
+    digital_twin.e2eps.kpi -[proposed]-> digital_twin.e2eps.publisher 'In-process'
+    digital_twin.e2eps.publisher -[proposed]-> digital_twin.data_platform.results_db 'SQL'
+    digital_twin.e2eps.publisher -[proposed]-> digital_twin.data_platform.history 'Parquet'
+    digital_twin.planning.plan_generator -[proposed]-> digital_twin.e2eps.validator 'REST'
+    digital_twin.workbench.api -[proposed]-> digital_twin.planning.service_demand 'REST'
+    digital_twin.planning.plan_generator -[proposed]-> digital_twin.planning.service_demand 'In-process'
+    digital_twin.workbench.api -[proposed]-> digital_twin.data_platform.results_db 'SQL'
+
+    flight_dynamics -[proposed]-> digital_twin.physical_models.orbit 'Feed (OEM/TLE)'
+    weather_data -[proposed]-> digital_twin.physical_models.propagation 'Feed (GRIB)'
+    spectrum_db -[proposed]-> digital_twin.planning.plan_generator 'Feed'
+    network_management -[proposed]-> digital_twin.planning.plan_generator 'REST'
+    production_tm -[proposed]-> digital_twin.emulation.profiles 'Stream'
+    production_tm -[proposed]-> digital_twin.data_platform.history 'Stream'
+
+    // ---------- Development setup (how the challenge was built) ----------
+    dev = system 'Development setup' {
+        copilot_cli = tool 'Copilot CLI' 'Terminal agent.'
+        context_files = tool 'Context files' 'copilot-instructions, handoff, ADRs, TDD.'
+        agents = tool 'Custom agents' 'constellation-expert, docs-keeper, reviewer.'
+        memory = tool 'Problem statement' 'Challenge brief kept in memory.'
+        mcp_github = tool 'GitHub MCP server'
+        mcp_playwright = tool 'Playwright MCP server'
+        github = tool 'GitHub' 'Repository, pull requests, Actions CI.'
+        codex = tool 'GPT Codex reviewer' 'Reviews and comments every PR.'
+        local_runtime = tool 'Local runtime' 'scripts/local-deploy: API :8000, UI :5180.'
+    }
+    developer -[built]-> dev.copilot_cli 'Prompts (terminal)'
+    dev.copilot_cli -[built]-> dev.context_files 'Reads (files)'
+    dev.copilot_cli -[built]-> dev.agents 'Delegates'
+    dev.copilot_cli -[built]-> dev.memory 'Recalls'
+    dev.copilot_cli -[built]-> ai_provider 'HTTPS'
+    dev.copilot_cli -[built]-> dev.mcp_github 'MCP'
+    dev.copilot_cli -[built]-> dev.mcp_playwright 'MCP'
+    dev.copilot_cli -[built]-> dev.github 'git / gh CLI'
+    dev.copilot_cli -[built]-> dev.local_runtime 'make, scripts'
+    dev.mcp_github -[built]-> dev.github 'REST API'
+    dev.mcp_playwright -[built]-> dev.local_runtime 'Browser (HTTP)'
+    dev.github -[built]-> dev.codex 'PR events'
+    dev.codex -[built]-> dev.github 'Review comments'
+    developer -[built]-> dev.github 'Reviews, merges'
+}
