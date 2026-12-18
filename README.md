@@ -88,10 +88,10 @@ Where to look:
 | Dynamic views (`e2eps_run_implemented`, `e2eps_run_target`, `uc_build_study`, `uc_validate_plan_view`, `uc_run_kpis`, `mode_a_design_validation`, `mode_b_plan_sweep`, `twin_vs_real`) | same C4 model |
 | Deployment and dev setup views (`deployment_local`, `deployment_cloud_target`, `deployment_azure_example`, `dev_setup_view`) | same C4 model |
 | SysML BDD, IBD, run activity, requirements | `docs/diagrams/sysml/`, render with `make sysml-build` |
-| Simplified talk views (`dev_setup`, `dt_context`, `e2eps_modules`, `workflow_simplified`, `workflow_production`, `cloud_scaling`) | [`docs/delivery/`](docs/delivery/README.md), serve with `make delivery-c4-preview` |
+| Simplified talk views (`dev_setup`, `dt_context`, `e2eps_modules`, `workflow_simplified`, `workflow_production`, `cloud_scaling`, `cloud_providers`) | [`docs/delivery/`](docs/delivery/README.md), serve with `make delivery-c4-preview` |
 | Interfaces (Study API OpenAPI, target interface register) | [`docs/architecture/ICD/`](docs/architecture/ICD/README.md) |
 | Step sequence, run flow, pipeline phases | [`docs/diagrams/e2eps-workflows.md`](docs/diagrams/e2eps-workflows.md) |
-| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 050 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 050 the architecture refresh and deliverables) |
+| Decisions | [ADR index](docs/architecture/ADR/README.md): ADR-E2EPS-001 to 051 (012 to 020 the E2EPS design, 031 to 042 the implementation and demo, 043 to 051 the architecture refresh and deliverables) |
 | Implementation status and handoff | [`docs/architecture/TDD/e2eps-implementation-status.md`](docs/architecture/TDD/e2eps-implementation-status.md) |
 | Performance library implementation plan | [`docs/architecture/TDD/e2eps-perf-library-implementation-plan.md`](docs/architecture/TDD/e2eps-perf-library-implementation-plan.md) |
 
@@ -122,7 +122,7 @@ All three segments are modelled. User terminals can be fixed or moving, for exam
 | `docs/architecture/` | [Guidelines](docs/architecture/README.md), ADRs, arc42, TDD (updated with every decision), ICDs, [implementation status](docs/architecture/TDD/e2eps-implementation-status.md) |
 | `docs/development/` | [Development setup and AI workflow](docs/development/README.md) and the curated [prompt log](docs/development/prompt-log.md) (ADR-E2EPS-046) |
 | `docs/presentation/` | [Challenge presentation](docs/presentation/README.md): one self-contained HTML file (ADR-E2EPS-047) |
-| `docs/delivery/` | [Delivery package](docs/delivery/README.md) for the 30-minute talk: six simple diagrams, a short unbranded deck and a run sheet (ADR-E2EPS-049) |
+| `docs/delivery/` | [Delivery package](docs/delivery/README.md) for the 30-minute talk: seven simple diagrams, a short unbranded deck and a run sheet (ADR-E2EPS-049) |
 | `src/e2eps/`, `tests/` | Python package (pipeline, validator, CLI, API, scenario assistant) and tests |
 | `libs/e2eps-perf/` | Performance library (SINR, MODCOD, throughput, delay, availability, contention), a separate Poetry package (ADR-E2EPS-019) |
 | `frontend/` | React, Vite and TypeScript demo frontend, with the bundled example studies in `public/examples/` (ADR-E2EPS-036) |
@@ -134,7 +134,7 @@ All three segments are modelled. User terminals can be fixed or moving, for exam
 
 - **Design:** done.
   - C4 model with implemented and target status, and SysML views.
-  - ADR-E2EPS-001 to 050, TDD, arc42 and ICDs.
+  - ADR-E2EPS-001 to 051, TDD, arc42 and ICDs.
 - **Implemented:**
   - the `e2eps-perf` library (#7) and the Evaluator core (#12);
   - the core pipeline from plan to KPIs (#14), with the `python -m e2eps run` CLI;

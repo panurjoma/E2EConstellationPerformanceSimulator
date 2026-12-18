@@ -7,7 +7,7 @@ stays in [`docs/diagrams/`](../diagrams/README.md) for deep questions.
 
 | Item | File | Open with |
 |---|---|---|
-| Presentation, unbranded, 13 slides | [`presentation/e2eps-delivery-2026.html`](presentation/e2eps-delivery-2026.html) | Any browser, offline |
+| Presentation, unbranded, 14 slides | [`presentation/e2eps-delivery-2026.html`](presentation/e2eps-delivery-2026.html) | Any browser, offline |
 | Diagrams (LikeC4 source) | [`diagrams/`](diagrams/) | `make delivery-c4-preview`, then http://localhost:5174 |
 | Diagrams (PNG) | [`diagrams/assets/`](diagrams/assets/) | Any image viewer; refresh with `make delivery-c4-export` |
 
@@ -19,6 +19,7 @@ stays in [`docs/diagrams/`](../diagrams/README.md) for deep questions.
 | [`workflow_simplified`](diagrams/assets/workflow_simplified.png) | Sequence today: the user plan to KPIs |
 | [`workflow_production`](diagrams/assets/workflow_production.png) | Sequence in production: every subsystem connected |
 | [`cloud_scaling`](diagrams/assets/cloud_scaling.png) | Proposed cloud deployment and its scaling paths |
+| [`cloud_providers`](diagrams/assets/cloud_providers.png) | The same deployment on Azure or AWS: each node names the option of each provider (ADR-E2EPS-051) |
 
 ## Legend
 
@@ -36,8 +37,17 @@ stays in [`docs/diagrams/`](../diagrams/README.md) for deep questions.
 | 3 | Plan sweeps | One job per candidate plan, same workers |
 | 4 | Dense co-frequency interference | Optional GPU pool, scale to zero when idle |
 
-Vendor-neutral. As an example on Azure: Container Apps (workers and API), Service Bus (queue), PostgreSQL (results),
-Blob Storage (history) and a GPU workload profile for path 4.
+Vendor-neutral. The `cloud_providers` view maps each node to Azure and AWS (ADR-E2EPS-051):
+
+| Node | Azure | AWS |
+|---|---|---|
+| Edge and SSO | Front Door, Entra ID | CloudFront, Cognito |
+| Control plane | Container Apps | ECS on Fargate |
+| Queue | Service Bus | SQS |
+| E2EPS workers (paths 2, 3) | Container Apps Jobs (KEDA) | AWS Batch on Fargate |
+| GPU pool (path 4) | Container Apps serverless GPU | AWS Batch on EC2 GPU |
+| Results database | PostgreSQL Flexible Server | RDS for PostgreSQL |
+| History store | Blob Storage | S3 |
 
 ## Run sheet (30 minutes)
 
@@ -51,10 +61,11 @@ Blob Storage (history) and a GPU workload profile for path 4.
 | 6 | Workflow in production | 2 | Customer needs feed the planner (Service Demand & SLA); same engine, orchestration grows around it |
 | 7 | Two modules, I/O | 3 | Reject early, then compute fast |
 | 8-9 | Demo: plan view and KPIs | 7 | Live: load the Caribbean cruise, validate, view, run (screenshots as backup) |
-| 10 | Cloud and scaling | 3 | Scale only when the study needs it: paths 1 to 4 |
-| 11 | Development setup | 2 | One developer, an AI agent, CI and an independent reviewer |
-| 12 | Assumptions, questions, next steps | 2 | What to confirm, what to build next |
-| 13 | Closing and questions | 1 + Q&A | Simple today, ready to grow |
+| 10 | Cloud and scaling | 2 | Scale only when the study needs it: paths 1 to 4 |
+| 11 | Azure or AWS | 1 | Same shape on either provider; only managed services change |
+| 12 | Development setup | 2 | One developer, an AI agent, CI and an independent reviewer |
+| 13 | Assumptions, questions, next steps | 2 | What to confirm, what to build next |
+| 14 | Closing and questions | 1 + Q&A | Simple today, ready to grow |
 
 Tips:
 - Start the demo before the talk with `scripts/local-deploy.sh --skip-install` (Linux) or

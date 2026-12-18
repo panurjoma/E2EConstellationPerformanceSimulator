@@ -10,7 +10,7 @@ Updated with every decision (see [ADR index](../ADR/README.md)). Sections follow
 | Status | Draft |
 | Author | Pablo Hinojosa |
 | Parent arc42 | [arc42-e2eps](../Arc42/arc42-e2eps.md) |
-| Related ADRs | ADR-E2EPS-001 to 050 |
+| Related ADRs | ADR-E2EPS-001 to 051 |
 
 ## 2. Scope and Overview
 
@@ -97,7 +97,7 @@ SLA targets per terminal class are part of the scenario. Only two E2EPS modules 
 | 5. Questions for Engineering and assumptions | [Assumptions and Open Questions for Engineering](#assumptions-and-open-questions-for-engineering) | Done |
 | 6. Source code and executable in a ZIP with git history | `make submission-zip` (clean clone with `.git`, ADR-E2EPS-046) | Done |
 | 7. AI workflow, decisions, prompts and token minimisation | [`docs/development/`](../../development/README.md): setup, agents, working loop, token saving and [prompt log](../../development/prompt-log.md) (ADR-E2EPS-046); decisions in the ADRs | Done |
-| 8. Presentation of the solution | [`docs/presentation/`](../../presentation/README.md): a single-file HTML deck of 33 scenes covering items 1 to 7, the demo, limitations and future improvements (ADR-E2EPS-047); for the 30-minute talk, the simplified [`docs/delivery/`](../../delivery/README.md) package: six simple diagrams, a 13-slide unbranded deck and a run sheet (ADR-E2EPS-049) | Done |
+| 8. Presentation of the solution | [`docs/presentation/`](../../presentation/README.md): a single-file HTML deck of 33 scenes covering items 1 to 7, the demo, limitations and future improvements (ADR-E2EPS-047); for the 30-minute talk, the simplified [`docs/delivery/`](../../delivery/README.md) package: seven simple diagrams (the cloud deployment also mapped to Azure and AWS, ADR-E2EPS-051), a 14-slide unbranded deck and a run sheet (ADR-E2EPS-049) | Done |
 
 ## 3. UI/UX
 

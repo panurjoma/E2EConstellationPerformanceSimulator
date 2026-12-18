@@ -135,6 +135,15 @@ views {
         exclude cloud.control.api -> cloud.workers.e2eps
         autoLayout TopBottom
     }
+
+    deployment view cloud_providers {
+        title '7. Cloud deployment on Azure or AWS (reference)'
+        description 'Same deployment and scaling paths as view 6. Each box names the Azure option, then the AWS option; any equivalent provider works.'
+
+        include providers.**, providers.gpu.interference
+        exclude providers.control.api -> providers.workers.e2eps
+        autoLayout TopBottom
+    }
 }
 
 deployment {
@@ -164,5 +173,34 @@ deployment {
         }
     }
 
+    environment providers 'Reference: Azure | AWS' {
+        edge = node 'Edge and SSO - Azure: Front Door, Entra ID | AWS: CloudFront, Cognito' {
+            ui = instanceOf digital_twin.workbench.ui
+        }
+        control = node 'Control plane - Azure: Container Apps | AWS: ECS on Fargate' {
+            api = instanceOf digital_twin.workbench.api
+            assistant = instanceOf digital_twin.workbench.assistant
+            orchestrator = instanceOf digital_twin.workbench.orchestrator
+            planning = instanceOf digital_twin.planning.plan_generator
+            demand = instanceOf digital_twin.planning.service_demand
+        }
+        messaging = node 'Queue - Azure: Service Bus | AWS: SQS' {
+            queue = instanceOf digital_twin.workbench.queue
+        }
+        workers = node 'E2EPS workers, paths 2 and 3 - Azure: Container Apps Jobs (KEDA) | AWS: Batch on Fargate' {
+            e2eps = instanceOf digital_twin.e2eps
+        }
+        gpu = node 'GPU pool, path 4 - Azure: serverless GPU | AWS: Batch on EC2 GPU' {
+            interference = instanceOf digital_twin.e2eps.interference
+        }
+        results = node 'Results - Azure: PostgreSQL Flexible Server | AWS: RDS for PostgreSQL' {
+            results_db = instanceOf digital_twin.data_platform.results_db
+        }
+        history = node 'History - Azure: Blob Storage | AWS: S3' {
+            history = instanceOf digital_twin.data_platform.history
+        }
+    }
+
     cloud.workers.e2eps -[proposed]-> cloud.gpu.interference 'Batch offload (RPC)'
+    providers.workers.e2eps -[proposed]-> providers.gpu.interference 'Batch offload (RPC)'
 }
